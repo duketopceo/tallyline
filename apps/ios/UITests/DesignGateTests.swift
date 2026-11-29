@@ -79,7 +79,7 @@ final class DesignGateTests: TallylineUITestCase {
     @MainActor func testKitGalleryGate() throws { try gate(Self.screen("kit-gallery")) }
 
     @MainActor
-    func testEveryScreenHasAGateTest() {
+    func testExceptionsReferenceGatedScreens() {
         let gated = Set(Self.screens.map(\.name))
         XCTAssertEqual(gated.count, Self.screens.count, "Screen names must be unique")
         for name in Self.exceptions.keys.sorted() + Self.largeTextExceptions.keys.sorted() {

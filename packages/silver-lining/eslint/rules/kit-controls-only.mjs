@@ -1,10 +1,9 @@
 import { attrString, getAttr, tagName } from "./_util.mjs";
 
-// No raw <button>, <input>, <select> or <textarea> outside the kit. The kit is recognised two
-// ways: a control carrying data-sl-control (or sitting inside an element that does), which is
-// what every kit control renders, and imports from the public subpath
-// @tallyline/silver-lining/react. Reaching into the kit's source through a deep import is
-// flagged too, so the subpath stays the only door.
+// No raw <button>, <input>, <select> or <textarea> outside the kit. The kit is recognised by
+// data-sl-control, on the control or on an ancestor (what every kit control renders). The public
+// subpath @tallyline/silver-lining/react is the one door in: a deep import into the kit's source
+// is flagged.
 const RAW = new Set(["button", "input", "select", "textarea"]);
 const KIT = "@tallyline/silver-lining/react";
 const DEEP = /^@tallyline\/silver-lining\/(?:src|dist)(?:\/|$)/;

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { followCore, MOCK_SCREENS } from "../../../apps/web/lib/design-fixtures";
 import {
@@ -40,6 +40,7 @@ const baseline: Baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
 // directory is cleared at the start of every run), not in module state.
 const OBSERVED_DIR = new URL("../test-results/gate-observed/", import.meta.url);
 const SEEDING = process.env.DESIGN_GATE_SEED === "1";
+if (SEEDING && process.env.CI) throw new Error("DESIGN_GATE_SEED records today's state and must never run in CI");
 
 function record(screen: string, variant: string, result: ProbeResult) {
   mkdirSync(OBSERVED_DIR, { recursive: true });
@@ -81,7 +82,25 @@ async function settle(page: Page) {
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
 }
 
+const targets = [
+  ...SCREENS.map((s) => ({ key: s.name, path: s.path, out: s.kind === "out" })),
+  ...MOCK_SCREENS.map((m) => ({ key: `mock:${m.slug}`, path: `/design/mocks/${m.slug}`, out: false })),
+];
+
 const IDS = { issue: "", project: "" };
+
+async function makeFixtures(browser: Browser) {
+  const ctx = await browser.newContext({ storageState: "tests/.auth/session.json" });
+  const page = await ctx.newPage();
+  const issue = await page.request.post("/api/issues", { headers: SAME_ORIGIN, data: { title: `design gate issue ${Date.now()}`, state: "backlog" } });
+  expect(issue.ok(), "design gate issue fixture").toBeTruthy();
+  IDS.issue = ((await issue.json()) as { key: string }).key;
+  const project = await page.request.post("/api/projects", { headers: SAME_ORIGIN, data: { name: `design gate project ${Date.now()}` } });
+  expect(project.ok(), "design gate project fixture").toBeTruthy();
+  IDS.project = ((await project.json()) as { id: string }).id;
+  await ctx.close();
+}
+
 
 test.describe("@design-gate probes catch what they claim to", () => {
   test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: 1440, height: 900 } });
@@ -146,23 +165,12 @@ test.describe("@design-gate probes catch what they claim to", () => {
 });
 
 test.describe("@design-gate screens", () => {
+  test.describe.configure({ timeout: 90_000 });
   test.beforeAll(async ({ browser }) => {
     test.setTimeout(90_000);
-    const ctx = await browser.newContext({ storageState: "tests/.auth/session.json" });
-    const page = await ctx.newPage();
-    const issue = await page.request.post("/api/issues", { headers: SAME_ORIGIN, data: { title: `design gate issue ${Date.now()}`, state: "backlog" } });
-    expect(issue.ok(), "design gate issue fixture").toBeTruthy();
-    IDS.issue = ((await issue.json()) as { key: string }).key;
-    const project = await page.request.post("/api/projects", { headers: SAME_ORIGIN, data: { name: `design gate project ${Date.now()}` } });
-    expect(project.ok(), "design gate project fixture").toBeTruthy();
-    IDS.project = ((await project.json()) as { id: string }).id;
-    await ctx.close();
+    await makeFixtures(browser);
   });
 
-  const targets = [
-    ...SCREENS.map((s) => ({ key: s.name, path: s.path, out: s.kind === "out" })),
-    ...MOCK_SCREENS.map((m) => ({ key: `mock:${m.slug}`, path: `/design/mocks/${m.slug}`, out: false })),
-  ];
 
   for (const vp of VIEWPORTS) {
     for (const target of targets) {
@@ -195,6 +203,10 @@ test.describe("@design-gate screens", () => {
     const observed = readObserved();
     const complete = (v: Set<string>) => VIEWPORTS.every((vp) => THEMES.every((t) => v.has(`${vp.name}-${t}`)));
     const slack: string[] = [];
+    const known = new Set(targets.map((t) => t.key));
+    for (const screen of Object.keys(baseline.screens)) {
+      if (!known.has(screen)) slack.push(`${screen}: not a gated screen any more, delete it from the baseline`);
+    }
     const next: Baseline["screens"] = {};
     for (const [screen, allowed] of Object.entries(baseline.screens)) {
       const o = observed.get(screen);
@@ -217,7 +229,7 @@ test.describe("@design-gate screens", () => {
           const now = o.max[p] ?? 0;
           const had = baseline.screens[screen]?.[p];
           // update mode only lowers; seed mode records today's state
-          const value = SEEDING || had === undefined ? now : Math.min(had, now);
+          const value = SEEDING ? now : Math.min(had ?? 0, now);
           if (value > 0) counts[p] = value;
         }
         if (Object.keys(counts).length > 0) seeded[screen] = counts;
@@ -254,8 +266,12 @@ async function forceFollow(page: Page, state: FollowState) {
 }
 
 test.describe("@design-gate follow state matrix", () => {
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(90_000);
+    await makeFixtures(browser);
+  });
+
   test("pending Follow screens are exactly those that do not exist yet", async ({ page }) => {
-    test.skip(IDS.project === "", "needs the screens fixture");
     await page.goto(`/projects/${IDS.project}`);
     await settle(page);
     const built = await page.locator("[data-follow-panel]").count();

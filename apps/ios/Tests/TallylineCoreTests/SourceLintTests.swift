@@ -82,8 +82,11 @@ final class SourceLintTests: XCTestCase {
         XCTAssertTrue(e == (0.2, 0, 0, 1))
     }
 
+    static let rawColourPatterns = ["Color(red:", "Color(white:", "UIColor(red:", "Color.red", "Color.blue", "Color.green", "Color.orange", "Color.yellow", "Color.pink", "Color.purple", "Color.gray", ".foregroundColor(", "Color(hex"]
+    static let rawColourAllowedPaths = ["TallylineDesign/Theme.swift"]
+
     func testNoSystemColoursOrHexLiterals() {
-        let bad = offenders(["Color(red:", "Color(white:", "UIColor(red:", "Color.red", "Color.blue", "Color.green", "Color.orange", "Color.yellow", "Color.pink", "Color.purple", "Color.gray", ".foregroundColor(", "Color(hex"], allowedPathContains: ["TallylineDesign/Theme.swift"], in: appFiles)
+        let bad = offenders(Self.rawColourPatterns, allowedPathContains: Self.rawColourAllowedPaths, in: appFiles)
         XCTAssertEqual(bad, [], "Colours come from Theme (Silver Lining tokens)")
     }
 
@@ -238,8 +241,7 @@ final class SourceLintTests: XCTestCase {
             (path: "Sources/tallyline_ios/New.swift", text: "Text(\"x\").foregroundStyle(Color(red: 0.1, green: 0.2, blue: 0.3))"),
             (path: "Sources/tallyline_ios/Tokens.swift", text: "Text(\"x\").foregroundStyle(Theme.ink)"),
         ]
-        let patterns = ["Color(red:", "Color(white:", "UIColor(red:", "Color.red", ".foregroundColor(", "Color(hex"]
-        XCTAssertEqual(offenders(patterns, allowedPathContains: ["TallylineDesign/Theme.swift"], in: files).count, 1)
+        XCTAssertEqual(offenders(Self.rawColourPatterns, allowedPathContains: Self.rawColourAllowedPaths, in: files).count, 1)
     }
 
     func testFontsComeFromTheTypeHelper() {

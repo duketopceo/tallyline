@@ -33,7 +33,7 @@ export default {
         const { bases } = classInfo(node);
         for (const b of bases) {
           let m = /^duration-(\d+)$/.exec(b);
-          if (m && !OK_DURATIONS.has(Number(m[1]))) context.report({ node, messageId: "duration", data: { value: b } });
+          if (m && Number(m[1]) !== 0 && !OK_DURATIONS.has(Number(m[1]))) context.report({ node, messageId: "duration", data: { value: b } });
           m = /^duration-\[(.+)\]$/.exec(b);
           if (m) context.report({ node, messageId: "duration", data: { value: b } });
           if (BAD_EASE.test(b)) context.report({ node, messageId: "easing", data: { value: b } });

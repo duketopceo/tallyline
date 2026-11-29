@@ -233,6 +233,8 @@ const FIXTURES: Record<(typeof RULES)[number], { invalid: string[]; valid: strin
       jsx(`<a className="focus:outline-none" href="/">x</a>`),
       jsx(`<input className="focus:ring-2" />`),
       jsx(`<div onClick={go}>x</div>`),
+      jsx(`<button className="outline-none focus-visible:bg-surface-2">x</button>`),
+      jsx(`<button className="outline-none focus-visible:outline-none">x</button>`),
     ],
     valid: [
       jsx(`<button className="outline-none focus-visible:outline-2 focus-visible:outline-accent">x</button>`),
@@ -250,6 +252,7 @@ const FIXTURES: Record<(typeof RULES)[number], { invalid: string[]; valid: strin
     ],
     valid: [
       jsx(`<div className="transition-colors duration-150 ease-standard" />`),
+      jsx(`<div className="duration-0" />`),
       jsx(`<div className="duration-(--duration-base) ease-standard motion-reduce:transition-none" />`),
       jsx(`<div style={{ transitionDuration: "120ms", transitionTimingFunction: "var(--ease-standard)" }} />`),
     ],

@@ -195,4 +195,16 @@ const plugin = {
   },
 };
 
+/** The Design v1 rules that apply to every surface. async-states is components-only and set separately. */
+export const designRules = {
+  "silver-lining/no-nested-card": "error",
+  "silver-lining/no-overlay-shadow": "error",
+  "silver-lining/no-gradient-glass": "error",
+  "silver-lining/no-banned-font": "error",
+  "silver-lining/numeric-tabular": "error",
+  "silver-lining/focus-visible": "error",
+  "silver-lining/motion-budget": "error",
+  "silver-lining/kit-controls-only": "error",
+};
+
 export default plugin;

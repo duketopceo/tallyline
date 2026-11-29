@@ -24,7 +24,8 @@ export default {
       JSXOpeningElement(node) {
         const tag = tagName(node);
         const { tokens, bases } = classInfo(node);
-        const hasVisible = tokens.some((t) => /(?:^|:)focus-visible:/.test(t));
+        // a replacement is a focus-visible ring, outline or border that is itself not a removal
+        const hasVisible = tokens.some((t, i) => /(?:^|:)focus-visible:/.test(t) && /^(?:ring|outline|border|shadow)/.test(bases[i]) && !REMOVES.test(bases[i]));
         for (let i = 0; i < tokens.length; i++) {
           const token = tokens[i];
           if (REMOVES.test(bases[i])) {

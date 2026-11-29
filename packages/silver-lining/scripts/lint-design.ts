@@ -39,8 +39,7 @@ const walk = (dir: string) => {
   }
 };
 walk(resolve(repoRoot, "apps/web"));
-const cssLines: string[] = [];
-const cssLineKeys: string[] = [];
+const entries: { key: string; text: string }[] = [];
 let cssViolationCount = 0;
 const cssCounts = new Map<string, number>();
 for (const file of cssFiles) {
@@ -65,8 +64,7 @@ for (const file of cssFiles) {
   for (const v of cssViolations(root, file)) {
     const key = ruleKey(relative(repoRoot, file), v.rule);
     cssCounts.set(key, (cssCounts.get(key) ?? 0) + 1);
-    cssLines.push(`${relative(repoRoot, file)}:${v.line}:0  ${v.message}`);
-    cssLineKeys.push(key);
+    entries.push({ key, text: `${relative(repoRoot, file)}:${v.line}:0  ${v.message}` });
   }
 }
 console.log(`css lint: ${cssFiles.length} files, ${cssViolationCount} violations`);
@@ -85,8 +83,6 @@ const results = await eslint.lintFiles([
   "packages/silver-lining/src/react/**/*.{ts,tsx}",
 ]);
 const counts = new Map<string, number>(cssCounts);
-const lines: string[] = [...cssLines];
-const lineKeys = new Map<number, string>(cssLineKeys.map((k, i) => [i, k]));
 for (const r of results) {
   const rel = relative(repoRoot, r.filePath);
   if (/\.test\.tsx?$/.test(rel)) continue;
@@ -98,8 +94,7 @@ for (const r of results) {
     }
     const key = ruleKey(rel, m.ruleId ?? "");
     counts.set(key, (counts.get(key) ?? 0) + 1);
-    lines.push(`${rel}:${m.line}:${m.column}  ${m.message}`);
-    lineKeys.set(lines.length - 1, key);
+    entries.push({ key, text: `${rel}:${m.line}:${m.column}  ${m.message}` });
   }
 }
 
@@ -119,15 +114,12 @@ if (update) {
 
 console.log(`\nlint:design violations (${total} total, allowlisted ${allowedTotal}):`);
 const byFile = new Map<string, string[]>();
-lines.forEach((l, i) => {
-  const f = lineKeys.get(i) ?? l.split(":")[0]!;
-  byFile.set(f, [...(byFile.get(f) ?? []), l]);
-});
+for (const e of entries) byFile.set(e.key, [...(byFile.get(e.key) ?? []), e.text]);
 for (const [f, ls] of byFile) {
   const a = allow.files[f]?.count ?? 0;
   console.log(`  ${f}: ${ls.length} (allowed ${a})`);
 }
-if (process.env.LINT_DESIGN_VERBOSE) for (const l of lines) console.log(`    ${l}`);
+if (process.env.LINT_DESIGN_VERBOSE) for (const e of entries) console.log(`    ${e.text}`);
 
 for (const f of ratchetFailures(counts, allow.files)) {
   failed = true;
