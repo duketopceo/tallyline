@@ -22,7 +22,7 @@ export function Checkbox({ label, description, indeterminate = false, id, classN
     <label
       htmlFor={fieldId}
       data-sl-control="checkbox"
-      className={cx("flex min-h-8 items-start gap-2 py-1 text-body text-ink max-[480px]:min-h-11", disabled && "text-ink-disabled", className)}
+      className={cx("flex min-h-8 items-start gap-2 py-1 text-body text-ink max-[480px]:min-h-11 pointer-coarse:min-h-11", disabled && "text-ink-disabled", className)}
     >
       <span className="relative mt-0.5 inline-flex size-4 shrink-0">
         <input
@@ -34,8 +34,8 @@ export function Checkbox({ label, description, indeterminate = false, id, classN
           aria-describedby={description ? `${fieldId}-d` : undefined}
           className="peer absolute inset-0 size-4 cursor-pointer appearance-none rounded-xs border border-control bg-transparent checked:border-accent checked:bg-accent indeterminate:border-accent indeterminate:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-lining-faint disabled:checked:bg-surface-3"
         />
-        <span aria-hidden className={cx("pointer-events-none absolute inset-0", TRANSITION_COLORS)}>
-          <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-on-accent opacity-0 peer-checked:opacity-100" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+        <span aria-hidden className={cx("pointer-events-none absolute inset-0 peer-checked:[&>svg]:opacity-100", TRANSITION_COLORS)}>
+          <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-on-accent opacity-0" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <path d="M4 8.5l2.5 2.5L12 5.5" />
           </svg>
         </span>

@@ -59,9 +59,11 @@ export function Menu({ label, items, variant = "secondary", align = "start", cla
     setOpen(true);
   }, [uid]);
 
+  // items can shrink while the menu is open
+  const current = Math.min(active, Math.max(items.length - 1, 0));
   useEffect(() => {
-    if (open) itemRefs.current[active]?.focus();
-  }, [open, active]);
+    if (open) itemRefs.current[current]?.focus();
+  }, [open, current]);
 
   useEffect(() => {
     if (!open) return;
@@ -141,6 +143,7 @@ export function Menu({ label, items, variant = "secondary", align = "start", cla
     <span ref={root} data-sl-control="menu" className={cx("relative inline-flex", className)}>
       <Button
         ref={trigger}
+        id={`${uid}-trigger`}
         variant={variant}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -154,7 +157,7 @@ export function Menu({ label, items, variant = "secondary", align = "start", cla
         <div
           id={`${uid}-list`}
           role="menu"
-          aria-label={typeof label === "string" ? label : undefined}
+          aria-labelledby={`${uid}-trigger`}
           onKeyDown={onListKey}
           className={cx(
             "absolute top-full z-40 mt-1 min-w-40 rounded-md border border-lining-strong bg-surface-2 py-1 shadow-overlay",
@@ -170,19 +173,18 @@ export function Menu({ label, items, variant = "secondary", align = "start", cla
               }}
               type="button"
               role="menuitem"
-              tabIndex={i === active ? 0 : -1}
+              tabIndex={i === current ? 0 : -1}
               aria-disabled={item.disabled || undefined}
               data-sl-control="menu-item"
-              data-active={i === active || undefined}
+              data-active={i === current || undefined}
               onClick={() => choose(item)}
               onPointerMove={() => !item.disabled && setActive(i)}
               className={cx(
-                "flex h-8 w-full items-center px-3 text-left text-body max-[480px]:h-11",
+                "flex h-8 w-full items-center px-3 text-left text-body max-[480px]:h-11 pointer-coarse:h-11",
                 item.destructive ? "text-urgent" : "text-ink-muted",
                 "hover:bg-surface-3 data-active:bg-surface-3 aria-disabled:pointer-events-none aria-disabled:text-ink-disabled",
                 TRANSITION_COLORS,
                 FOCUS_RING,
-                "focus-visible:-outline-offset-2",
               )}
             >
               {item.label}

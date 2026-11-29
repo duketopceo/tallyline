@@ -21,10 +21,13 @@ export function SkeletonRegion({ label, onRetry, slowAfterMs = 4000, children }:
     return () => clearTimeout(t);
   }, [slowAfterMs]);
   return (
-    <div role="status" aria-busy="true" aria-label={label} data-sl-control="skeleton-region">
-      {children}
+    <div data-sl-control="skeleton-region">
+      <div role="status" aria-busy="true" aria-label={label}>
+        {children}
+      </div>
       {slow ? (
-        <div className="flex items-center gap-3 px-3 py-2">
+        // outside the busy region, so assistive technology announces it
+        <div role="status" className="flex items-center gap-3 px-3 py-2">
           <p className="text-xs text-ink-subtle">Still loading. The server is slow to answer.</p>
           <Button size="sm" onClick={onRetry ?? (() => window.location.reload())}>
             Retry

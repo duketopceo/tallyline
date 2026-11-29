@@ -26,13 +26,13 @@ export function IconButton({
     <span className="group relative inline-flex">
       <button
         {...rest}
-        type={type}
+        type={disabled ? "button" : type}
         aria-label={label}
         aria-keyshortcuts={shortcut}
         aria-disabled={disabled || undefined}
         data-sl-control="icon-button"
         data-size={size}
-        onClick={disabled ? (e) => e.preventDefault() : onClick}
+        onClick={disabled ? undefined : onClick}
         className={cx(
           "inline-flex shrink-0 items-center justify-center rounded-sm text-ink-subtle hover:bg-surface-1 hover:text-ink active:bg-surface-2",
           "aria-disabled:pointer-events-none aria-disabled:text-ink-disabled",

@@ -78,7 +78,7 @@ export function Table<T>({ label, columns, rows, rowKey, density = "default", se
                       type="button"
                       data-sl-control="table-sort"
                       onClick={() => onSortChange(c.key)}
-                      className={cx("max-w-full truncate uppercase hover:text-ink", TRANSITION_COLORS, FOCUS_RING)}
+                      className={cx("max-w-full truncate uppercase hover:text-ink max-[480px]:min-h-11 pointer-coarse:min-h-11", TRANSITION_COLORS, FOCUS_RING)}
                     >
                       {c.header}
                       {sorted ? <span aria-hidden> {sorted === "ascending" ? "↑" : "↓"}</span> : null}

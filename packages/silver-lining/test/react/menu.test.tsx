@@ -126,6 +126,13 @@ describe("Menu", () => {
     expect(screen.queryByRole("menu")).toBeNull();
   });
 
+  it("names the menu from its trigger even when the label is not a string", async () => {
+    const user = userEvent.setup();
+    render(<Menu label={<span>Actions</span>} items={items()} />);
+    await user.click(screen.getByRole("button", { name: "Actions" }));
+    expect(screen.getByRole("menu", { name: "Actions" })).toBeTruthy();
+  });
+
   it("keeps at most one menu open", async () => {
     const user = userEvent.setup();
     render(

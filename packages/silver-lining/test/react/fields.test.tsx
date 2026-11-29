@@ -44,6 +44,14 @@ describe("Input", () => {
     expect(onChange).toHaveBeenCalledTimes(2);
   });
 
+  it("keeps caller-supplied aria-invalid and aria-describedby", () => {
+    render(<Input label="Token" aria-invalid aria-describedby="policy" helper="Shown once" />);
+    const el = screen.getByLabelText("Token");
+    expect(el.getAttribute("aria-invalid")).toBe("true");
+    expect(el.getAttribute("aria-describedby")).toContain("policy");
+    expect(el.getAttribute("aria-describedby")).toContain("helper");
+  });
+
   it("uses tokens only", () => {
     const { container } = render(<Input label="x" />);
     expectTokensOnly(container.innerHTML);
@@ -88,6 +96,13 @@ describe("Checkbox", () => {
     expect((box as HTMLInputElement).checked).toBe(true);
     await user.click(screen.getByText("Write access"));
     expect((box as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("shows the check mark through the peer-checked selector on its own sibling", () => {
+    const { container } = render(<Checkbox label="x" defaultChecked />);
+    const mark = container.querySelector("svg");
+    expect(mark?.parentElement?.getAttribute("class")).toContain("peer-checked:[&>svg]:opacity-100");
+    expect(mark?.parentElement?.previousElementSibling?.tagName).toBe("INPUT");
   });
 
   it("uses the control border and an accent fill, with a focus ring", () => {

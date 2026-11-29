@@ -37,7 +37,7 @@ const OVERVIEW_COLUMNS: Column<OverviewRow>[] = [
     header: "Project",
     width: "26%",
     cell: (r) => (
-      <a href="/design/mocks/follow" className="font-medium text-ink hover:underline">
+      <a href="/design/mocks/follow" className="-my-3 block py-3 font-medium text-ink hover:underline">
         {r.name}
       </a>
     ),

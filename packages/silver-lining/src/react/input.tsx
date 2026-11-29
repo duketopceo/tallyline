@@ -23,8 +23,8 @@ export function Input({ label, labelHidden, helper, error, size = "md", id, clas
         {...rest}
         id={fieldId}
         data-sl-control="input"
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(fieldId, helper, error)}
+        aria-invalid={error ? true : rest["aria-invalid"]}
+        aria-describedby={describedBy(fieldId, helper, error, rest["aria-describedby"])}
         className={cx(fieldClass({ size, invalid: Boolean(error) }), className)}
       />
     </FieldShell>

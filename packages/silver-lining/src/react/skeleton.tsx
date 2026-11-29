@@ -46,7 +46,7 @@ export function SkeletonRows({ rows, columns, density = "default" }: SkeletonRow
   return (
     <div aria-hidden data-sl-control="skeleton-rows">
       {Array.from({ length: rows }, (_, r) => (
-        <div key={r} className={cx("flex items-center gap-3 border-b border-lining-faint px-3", ROW_HEIGHT[density])}>
+        <div key={r} className={cx("flex items-center gap-3 border-b border-lining-faint px-3 max-[480px]:h-11 pointer-coarse:h-11", ROW_HEIGHT[density])}>
           {columns.map((w, c) => (
             <div key={c} {...(w === "fill" ? {} : { style: { width: w } })} className={w === "fill" ? "min-w-0 flex-1" : "shrink-0"}>
               <Skeleton width={c === columns.length - 1 ? "60%" : "80%"} />

@@ -9,9 +9,9 @@ export function cx(...parts: Array<string | false | null | undefined>): string {
 export const FOCUS_RING =
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
-/** Inputs lift the border to lining-strong and sit the ring flush with the edge. */
+/** Inputs lift the border to lining-strong and keep the 2px ring at 2px offset. */
 export const FIELD_FOCUS =
-  "focus-visible:border-lining-strong focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent";
+  "focus-visible:border-lining-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 /** Colour-only transitions at the token duration and easing. Reduced motion drops them. */
 export const TRANSITION_COLORS =

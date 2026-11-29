@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cx, FOCUS_RING, TOUCH_HIT, TRANSITION_COLORS, type Size } from "./shared.ts";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
@@ -75,10 +75,6 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const inert = disabled || loading;
-  // Only an inert button carries a handler of its own, so an enabled Button with no
-  // onClick renders from a server component. preventDefault also blocks implicit form
-  // submission through a submit button.
-  const swallow = (e: MouseEvent<HTMLButtonElement>) => e.preventDefault();
   const content = (
     <>
       {icon ? <span aria-hidden className="inline-flex size-4 shrink-0 items-center justify-center">{icon}</span> : null}
@@ -89,13 +85,14 @@ export function Button({
   return (
     <button
       {...rest}
-      type={type}
+      // an inert button never submits a form and carries no handler, so it also renders from a server component
+      type={inert ? "button" : type}
       data-sl-control="button"
       data-variant={variant}
       data-size={size}
       aria-disabled={inert || undefined}
       aria-busy={loading || undefined}
-      onClick={inert ? swallow : onClick}
+      onClick={inert ? undefined : onClick}
       className={cx(buttonClass({ variant, size, solid }), loading && "relative", className)}
     >
       {loading ? (

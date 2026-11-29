@@ -123,8 +123,11 @@ describe("Button server rendering", () => {
     expect(el.props.onClick).toBeUndefined();
   });
 
-  it("an inert button carries only the swallow handler", () => {
-    const el = Button({ children: "Go", loading: true });
-    expect(el.props.onClick).toBeTypeOf("function");
+  it("an inert button carries no handler either, and never submits", () => {
+    for (const inert of [{ loading: true }, { disabled: true }]) {
+      const el = Button({ children: "Go", type: "submit", onClick: () => undefined, ...inert });
+      expect(el.props.onClick).toBeUndefined();
+      expect(el.props.type).toBe("button");
+    }
   });
 });

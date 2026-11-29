@@ -12,6 +12,8 @@ export function fieldClass({ size = "md", invalid = false }: { size?: Size; inva
   return cx(
     CHROME,
     size === "sm" ? "h-7" : "h-8",
+    // touch layouts: a 44 px target (an input cannot carry the inset hit-region pseudo-element)
+    "max-[480px]:min-h-11 pointer-coarse:min-h-11",
     "px-2.5",
     invalid ? "border-lining-bright" : "border-lining hover:border-lining-strong",
     TRANSITION_COLORS,
@@ -28,8 +30,13 @@ export interface FieldShellProps {
   children: ReactNode;
 }
 
-export function describedBy(id: string, helper: ReactNode, error: string | null | undefined): string | undefined {
-  const ids = [error ? `${id}-error` : null, helper ? `${id}-helper` : null].filter(Boolean);
+export function describedBy(
+  id: string,
+  helper: ReactNode,
+  error: string | null | undefined,
+  external?: string,
+): string | undefined {
+  const ids = [error ? `${id}-error` : null, helper ? `${id}-helper` : null, external].filter(Boolean);
   return ids.length ? ids.join(" ") : undefined;
 }
 

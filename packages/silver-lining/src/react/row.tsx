@@ -18,7 +18,7 @@ export function rowClass({
   return cx(
     "border-b border-lining-faint text-body",
     // table rows keep display: table-row and take a fixed 44 pt height on touch layouts
-    table ? "max-[480px]:h-11" : "flex min-w-0 items-center gap-3 px-3 max-[480px]:h-auto max-[480px]:min-h-11",
+    table ? "max-[480px]:h-11 pointer-coarse:h-11" : "flex min-w-0 items-center gap-3 px-3 max-[480px]:h-auto max-[480px]:min-h-11 pointer-coarse:h-auto pointer-coarse:min-h-11",
     ROW_HEIGHT[density],
     selected ? "bg-accent-soft font-semibold text-ink" : "text-ink-muted hover:bg-surface-1",
     TRANSITION_COLORS,
