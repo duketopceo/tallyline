@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/app/page-header";
-import { EmptyState, ErrorState } from "@/components/primitives";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
 import { isSupportKind } from "@/components/support/kind";
 import {
   SupportBoard,

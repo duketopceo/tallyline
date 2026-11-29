@@ -1,6 +1,6 @@
 "use client";
 
-import { ErrorState } from "@/components/primitives";
+import { ErrorState } from "@/components/error-state";
 
 // Segment-level boundary: a route's own failure, contained — the shell and
 // siblings keep working. Root-level failures still hit (app)/error.tsx.

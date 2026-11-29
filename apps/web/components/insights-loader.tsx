@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { LoadingState } from "./primitives";
+import { LoadingState } from "./loading-state";
 import type { Insights } from "./insights-charts";
 
 // ssr:false keeps recharts (~108 kb gz) out of the initial bundle (R10);

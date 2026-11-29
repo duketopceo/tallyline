@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/app/page-header";
-import { ErrorState } from "@/components/primitives";
+import { ErrorState } from "@/components/error-state";
 import { ReviewQueue, type QueueRow } from "@/components/review-queue";
 import { api, type Me } from "@/lib/api";
 

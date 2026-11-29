@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/app/page-header";
 import { IssueListClient, type ListIssue } from "@/components/issue-list-client";
-import { EmptyState, ErrorState } from "@/components/primitives";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
 import { api, type Me } from "@/lib/api";
 
 export default async function TriagePage() {

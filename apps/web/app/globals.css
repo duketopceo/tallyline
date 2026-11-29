@@ -10,6 +10,10 @@
    text sizes stay defined and are banned by lint:design. */
 @import "@tallyline/silver-lining/theme.generated.css";
 
+/* The control kit ships class names in its own source; Tailwind does not scan node_modules
+   or symlinked workspace packages, so name the directory explicitly. */
+@source "../../../packages/silver-lining/src/react";
+
 @theme inline {
   --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, monospace;

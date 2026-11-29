@@ -2,7 +2,7 @@ import {
   NotificationsClient,
   type InboxRow,
 } from "@/components/notifications-client";
-import { EmptyState } from "@/components/primitives";
+import { EmptyState } from "@/components/empty-state";
 import { api } from "@/lib/api";
 
 interface Me {

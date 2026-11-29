@@ -1,6 +1,7 @@
 import { CycleBar, type CycleOption, type TeamOption } from "@/components/cycle-bar";
 import { IssueListClient, type IssueGroup, type ListIssue } from "@/components/issue-list-client";
-import { EmptyState, ErrorState } from "@/components/primitives";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
 import { PlanNextCycle } from "@/components/plan-next-cycle";
 import { PageHeader } from "@/components/app/page-header";
 import { api, type Me } from "@/lib/api";

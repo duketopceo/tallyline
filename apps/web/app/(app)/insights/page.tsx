@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/app/page-header";
 import type { Insights } from "@/components/insights-charts";
 import { InsightsLoader } from "@/components/insights-loader";
-import { ErrorState } from "@/components/primitives";
+import { ErrorState } from "@/components/error-state";
 import { api, type Me } from "@/lib/api";
 
 export default async function InsightsPage() {

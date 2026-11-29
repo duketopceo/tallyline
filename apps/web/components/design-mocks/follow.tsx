@@ -10,6 +10,18 @@ import type {
 import Link from "next/link";
 import type { ReactNode } from "react";
 import {
+  Button,
+  ButtonLink,
+  EmptyState,
+  ErrorState,
+  rowClass,
+  Section as KitSection,
+  Skeleton,
+  SkeletonRegion,
+  SkeletonRows,
+  Textarea,
+} from "@tallyline/silver-lining/react";
+import {
   FOLLOW_ERROR_MESSAGE,
   followCi,
   followCiPermission,
@@ -29,10 +41,7 @@ import {
   IdChip,
   Meter,
   minutesAgo,
-  PrimaryButton,
   relative,
-  SecondaryButton,
-  Skeleton,
   StatusBadge,
   type Tone,
 } from "./parts";
@@ -85,65 +94,47 @@ function runStatus(run: FollowRun): [Tone, string] {
   }
 }
 
-function Section({ title, count, children }: { title: string; count?: number | string; children: ReactNode }) {
+function Section({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
   return (
-    <section aria-label={title} className="border-t border-lining-faint">
-      <h2 className="flex h-9 items-center gap-2 px-4 text-body font-medium text-ink">
-        {title}
-        {count !== undefined ? <span className="font-mono text-xs font-normal tabular-nums text-ink-subtle">{count}</span> : null}
-      </h2>
+    <KitSection title={title} {...(count === undefined ? {} : { count })} className="mx-4 pb-2">
       {children}
-    </section>
+    </KitSection>
   );
 }
 
 function RowShell({ selected, href, children }: { selected?: boolean; href: string; children: ReactNode }) {
   return (
-    <Link
-      href={href}
-      aria-current={selected ? "true" : undefined}
-      className={`flex min-h-9 items-center gap-2 px-4 text-body transition-colors max-[480px]:min-h-11 ${
-        selected ? "bg-accent-soft" : "hover:bg-surface-1"
-      }`}
-    >
+    <Link href={href} aria-current={selected ? "true" : undefined} className={rowClass({ selected: Boolean(selected) })}>
       {children}
     </Link>
   );
 }
 
 function PanelError({ reason, label }: { reason: string; label: string }) {
+  return <ErrorState title={label} reason={reason} retryHref="?" className="mt-2" />;
+}
+
+function PanelEmpty({ message, detail, action }: { message: string; detail?: ReactNode; action?: ReactNode }) {
   return (
-    <div role="alert" className="mx-4 mb-3 border border-lining-bright px-3 py-2">
-      <p className="text-body font-medium text-urgent">{label}</p>
-      <p className="mt-0.5 text-xs text-ink-subtle">{reason}</p>
-      <div className="mt-2">
-        <SecondaryButton>Retry</SecondaryButton>
-      </div>
-    </div>
+    <EmptyState
+      compact
+      title={message}
+      reason={
+        <>
+          {message}
+          {detail ? <span className="mt-1 block text-xs">{detail}</span> : null}
+        </>
+      }
+      action={action}
+    />
   );
 }
 
-function PanelEmpty({ message, children }: { message: string; children?: ReactNode }) {
+function PanelSkeleton({ n }: { n: number }) {
   return (
-    <div className="px-4 pb-4 text-body text-ink-subtle">
-      <p>{message}</p>
-      {children}
-    </div>
-  );
-}
-
-function SkeletonRows({ n }: { n: number }) {
-  return (
-    <div role="status" aria-label="Loading" className="animate-pulse">
-      {Array.from({ length: n }, (_, i) => (
-        <div key={i} className="flex h-9 items-center gap-2 px-4">
-          <Skeleton className="w-14" />
-          <Skeleton className="w-12" />
-          <Skeleton className="flex-1" />
-          <Skeleton className="w-10" />
-        </div>
-      ))}
-    </div>
+    <SkeletonRegion label="Loading">
+      <SkeletonRows rows={n} columns={["3.5rem", "3rem", "fill", "2.5rem"]} />
+    </SkeletonRegion>
   );
 }
 
@@ -164,7 +155,7 @@ function NeedsInput({ run, selected }: { run: FollowRun; selected: boolean }) {
         </div>
         <p className="mt-2 text-body text-ink">{run.question ?? "Waiting for input"}</p>
         <div className="mt-2">
-          <PrimaryButton href={`?sel=run:${run.id}`}>Answer</PrimaryButton>
+          <ButtonLink variant="primary" href={`?sel=run:${run.id}`}>Answer</ButtonLink>
         </div>
       </div>
     </section>
@@ -204,7 +195,7 @@ function RunsPanel({ core, selected }: { core: FollowCore; selected: string }) {
     <Section title="Runs" count={listed.length}>
       {plan && inPlan.length > 0 ? (
         <div>
-          <div className="flex h-8 items-baseline gap-2 px-4 pt-2">
+          <div className="flex h-8 items-baseline gap-2 px-3 pt-2">
             <span className="shrink-0 text-body font-medium text-ink">{plan.title}</span>
             <span className="min-w-0 truncate font-mono text-micro text-ink-subtle">{plan.path}</span>
           </div>
@@ -212,7 +203,7 @@ function RunsPanel({ core, selected }: { core: FollowCore; selected: string }) {
             const unit = plan.units.find((u) => u.id === r.unitId);
             return (
               <div key={r.id}>
-                <p className="px-4 pt-1 text-xs text-ink-subtle">
+                <p className="px-3 pt-1 text-xs text-ink-subtle">
                   <span className="font-mono">{unit?.id}</span> {unit?.title}
                 </p>
                 <RunRow run={r} selected={selected === r.id} />
@@ -223,7 +214,7 @@ function RunsPanel({ core, selected }: { core: FollowCore; selected: string }) {
       ) : null}
       {outside.length > 0 ? (
         <div>
-          <p className="flex h-8 items-end px-4 text-body font-medium text-ink">Runs outside a plan</p>
+          <p className="flex h-8 items-end px-3 text-body font-medium text-ink">Runs outside a plan</p>
           {outside.map((r) => (
             <RunRow key={r.id} run={r} selected={selected === r.id} />
           ))}
@@ -258,7 +249,7 @@ function PlansPanel({ core }: { core: FollowCore }) {
   if (!plan) return null;
   return (
     <Section title="Plans" count={plan.units.length}>
-      <p className="truncate px-4 pb-1 font-mono text-micro text-ink-subtle">
+      <p className="truncate px-3 pb-1 font-mono text-micro text-ink-subtle">
         {plan.path}{plan.latestImport ? ` @ ${plan.latestImport.sha}` : ""}
       </p>
       {plan.units.map((u) => (
@@ -270,7 +261,7 @@ function PlansPanel({ core }: { core: FollowCore }) {
 
 function CiCell({ state, asOf, noRepo }: { state: FollowCiState | null; asOf: string | null; noRepo: boolean }) {
   if (noRepo) return <StatusBadge tone="neutral" label="No repo bound" />;
-  if (!state) return <Skeleton className="w-16" />;
+  if (!state) return <Skeleton width="4rem" />;
   const [tone, label] = CI_STATUS[state];
   return <StatusBadge tone={tone} label={asOf ? `${label} as of ${asOf}` : label} />;
 }
@@ -301,7 +292,7 @@ function RoadmapPanel({ core }: { core: FollowCore }) {
   if (!current) return null;
   return (
     <Section title="Roadmap phase">
-      <div className="px-4 pb-3">
+      <div className="px-3 pb-3">
         <div className="flex items-baseline gap-2">
           <span className="min-w-0 flex-1 truncate text-body text-ink">{current.title}</span>
           <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">
@@ -328,7 +319,7 @@ function VersionsPanel({ versions }: { versions: FollowVersions }) {
   return (
     <Section title="Versions" count={versions.items.length}>
       {lead.map((v) => (
-        <div key={v.tag} className="flex min-h-9 items-center gap-2 px-4 text-body">
+        <div key={v.tag} className="flex min-h-9 items-center gap-2 px-3 text-body">
           <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-ink">{v.tag}</span>
           <span className="min-w-0 flex-1 truncate text-ink-subtle" title={v.notes}>
             {v.notes}
@@ -340,9 +331,9 @@ function VersionsPanel({ versions }: { versions: FollowVersions }) {
       ))}
       {other.length > 0 ? (
         <>
-          <p className="flex h-8 items-end px-4 text-xs text-ink-subtle">Other series</p>
+          <p className="flex h-8 items-end px-3 text-xs text-ink-subtle">Other series</p>
           {other.map((v) => (
-            <div key={v.tag} className="flex min-h-9 items-center gap-2 px-4 text-body">
+            <div key={v.tag} className="flex min-h-9 items-center gap-2 px-3 text-body">
               <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-ink-muted">{v.tag}</span>
               <span className="min-w-0 flex-1 truncate text-ink-subtle">{v.notes}</span>
               <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">
@@ -363,7 +354,7 @@ function Toolbar({ stale }: { stale: boolean }) {
       <span className="hidden font-mono tabular-nums text-ink-subtle sm:inline" title="12:04:18">
         {stale ? "Updated 6m ago" : "Updated 12s ago"}
       </span>
-      <SecondaryButton>Refresh</SecondaryButton>
+      <Button>Refresh</Button>
     </div>
   );
 }
@@ -424,17 +415,11 @@ function RunDetail({ run }: { run: FollowRun }) {
       {run.question ? (
         <div className="mt-4 border border-lining-bright px-3 py-3">
           <p className="text-body font-medium text-ink">{run.question}</p>
-          <label className="sr-only" htmlFor="answer">
-            Your answer
-          </label>
-          <textarea
-            id="answer"
-            rows={3}
-            defaultValue="Keep failed rows for 30 days."
-            className="mt-2 w-full resize-none rounded-sm border border-lining-strong bg-surface-1 px-2.5 py-1.5 text-body text-ink"
-          />
+          <div className="mt-2">
+            <Textarea id="answer" label="Your answer" labelHidden defaultValue="Keep failed rows for 30 days." />
+          </div>
           <div className="mt-2 flex items-center gap-3">
-            <PrimaryButton>Send answer</PrimaryButton>
+            <Button variant="primary">Send answer</Button>
             <span className="font-mono text-micro text-ink-subtle">Cmd+Enter</span>
           </div>
         </div>
@@ -472,16 +457,18 @@ function ProjectSummary({ core, versions }: { core: FollowCore; versions: Follow
 
 function DetailSkeleton() {
   return (
-    <div role="status" aria-label="Loading run" className="mx-auto w-full max-w-[720px] animate-pulse px-4 py-4">
-      <Skeleton className="w-40" />
-      <Skeleton className="mt-4 h-3 w-2/3" />
-      {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="mt-3 flex gap-3 border-b border-lining-faint pb-3">
-          <Skeleton className="w-14" />
-          <Skeleton className="flex-1" />
-        </div>
-      ))}
-    </div>
+    <SkeletonRegion label="Loading run">
+      <div className="mx-auto w-full max-w-[720px] px-4 py-4">
+        <Skeleton width="10rem" />
+        <Skeleton height="0.75rem" width="66%" className="mt-4" />
+        {Array.from({ length: 4 }, (_, i) => (
+          <div key={i} className="mt-3 flex gap-3 border-b border-lining-faint pb-3">
+            <Skeleton width="3.5rem" />
+            <Skeleton className="flex-1" />
+          </div>
+        ))}
+      </div>
+    </SkeletonRegion>
   );
 }
 
@@ -502,26 +489,27 @@ function MasterColumn({ variant }: { variant: FollowVariant }) {
   return (
     <div className="min-w-0 pb-6">
       {stale ? (
-        <div role="alert" className="mx-4 mt-3 flex items-center gap-3 border border-lining-bright px-3 py-2">
-          <span className="min-w-0 flex-1 text-body text-ink">Couldn&apos;t refresh. Showing data from 12:04.</span>
-          <SecondaryButton>Retry</SecondaryButton>
+        <div className="mx-4 mt-3">
+          <ErrorState title="Couldn't refresh" reason="Showing data from 12:04." retryHref="?" />
         </div>
       ) : null}
 
       {loading ? (
         <>
-          <Section title="Needs input"><SkeletonRows n={1} /></Section>
-          <Section title="Runs"><SkeletonRows n={4} /></Section>
-          <Section title="Plans"><SkeletonRows n={6} /></Section>
-          <Section title="Pull requests"><SkeletonRows n={3} /></Section>
+          <Section title="Needs input"><PanelSkeleton n={1} /></Section>
+          <Section title="Runs"><PanelSkeleton n={4} /></Section>
+          <Section title="Plans"><PanelSkeleton n={6} /></Section>
+          <Section title="Pull requests"><PanelSkeleton n={3} /></Section>
           <Section title="Roadmap phase">
-            <div role="status" aria-label="Loading" className="animate-pulse space-y-2 px-4 pb-3">
-              <Skeleton className="w-3/4" />
-              <Skeleton className="h-1 w-full" />
-              <Skeleton className="w-1/2" />
-            </div>
+            <SkeletonRegion label="Loading">
+              <div className="space-y-2 pb-3">
+                <Skeleton width="75%" />
+                <Skeleton height="0.25rem" width="100%" />
+                <Skeleton width="50%" />
+              </div>
+            </SkeletonRegion>
           </Section>
-          <Section title="Versions"><SkeletonRows n={3} /></Section>
+          <Section title="Versions"><PanelSkeleton n={3} /></Section>
         </>
       ) : coreFailed ? (
         <>
@@ -534,30 +522,36 @@ function MasterColumn({ variant }: { variant: FollowVariant }) {
       ) : empty ? (
         <>
           <Section title="Runs" count={0}>
-            <PanelEmpty message="No agent runs on this project in the last 24 hours.">
-              <p className="mt-1 text-xs">Assign an issue to an agent to start a run.</p>
-              <div className="mt-2"><SecondaryButton href="/issues">Open issues</SecondaryButton></div>
-            </PanelEmpty>
+            <PanelEmpty
+              message="No agent runs on this project in the last 24 hours."
+              detail="Assign an issue to an agent to start a run."
+              action={<ButtonLink href="/issues">Open issues</ButtonLink>}
+            />
           </Section>
           <Section title="Plans" count={0}>
-            <PanelEmpty message="No plan imported for this project.">
-              <p className="mt-1 text-xs">
-                Import a ce-plan document with{" "}
-                <code className="break-words font-mono">tallyline import-plan &lt;path&gt; --project &lt;name&gt; --scope &lt;SCOPE&gt;</code>{" "}
-                or the <code className="font-mono">import_plan</code> MCP tool.
-              </p>
-            </PanelEmpty>
+            <PanelEmpty
+              message="No plan imported for this project."
+              detail={
+                <>
+                  Import a ce-plan document with{" "}
+                  <code className="break-words font-mono">tallyline import-plan &lt;path&gt; --project &lt;name&gt; --scope &lt;SCOPE&gt;</code>{" "}
+                  or the <code className="font-mono">import_plan</code> MCP tool.
+                </>
+              }
+            />
           </Section>
           <Section title="Pull requests" count={0}>
-            <PanelEmpty message="No pull requests linked to this project's runs.">
-              <p className="mt-1 text-xs">A PR appears when a run opens one or a PR link is added to an issue.</p>
-            </PanelEmpty>
+            <PanelEmpty
+              message="No pull requests linked to this project's runs."
+              detail="A PR appears when a run opens one or a PR link is added to an issue."
+            />
           </Section>
           <Section title="Roadmap phase">
-            <PanelEmpty message="No milestones yet.">
-              <p className="mt-1 text-xs">Phases in an imported plan become milestones.</p>
-              <div className="mt-2"><SecondaryButton href="/roadmap">Open roadmap</SecondaryButton></div>
-            </PanelEmpty>
+            <PanelEmpty
+              message="No milestones yet."
+              detail="Phases in an imported plan become milestones."
+              action={<ButtonLink href="/roadmap">Open roadmap</ButtonLink>}
+            />
           </Section>
           <Section title="Versions" count={0}>
             <PanelEmpty message="No releases or tags yet." />
@@ -572,9 +566,10 @@ function MasterColumn({ variant }: { variant: FollowVariant }) {
           <RoadmapPanel core={core} />
           {noRepo ? (
             <Section title="CI and versions">
-              <PanelEmpty message="No repo is bound to this project.">
-                <div className="mt-2"><PrimaryButton href="/settings/integrations">Bind a repo</PrimaryButton></div>
-              </PanelEmpty>
+              <PanelEmpty
+                message="No repo is bound to this project."
+                action={<ButtonLink variant="primary" href="/settings/integrations">Bind a repo</ButtonLink>}
+              />
             </Section>
           ) : stale ? (
             <Section title="Versions">

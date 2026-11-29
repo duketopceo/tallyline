@@ -13,7 +13,8 @@ import {
 } from "react";
 import { usePicker } from "@/components/app/picker";
 import { Kbd } from "@/components/app/ui";
-import { EmptyState, StateDot } from "@/components/primitives";
+import { StateDot } from "@/components/primitives";
+import { EmptyState } from "@/components/empty-state";
 import { PulseBand, useRoadmapPulse } from "@/components/roadmap-pulse";
 import type { RoadmapSummary } from "@/lib/roadmap-pulse";
 

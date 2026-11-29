@@ -1,5 +1,5 @@
 import { PageHeader } from "@/components/app/page-header";
-import { ErrorState } from "@/components/primitives";
+import { ErrorState } from "@/components/error-state";
 import { WelcomeChecklist } from "@/components/welcome-checklist";
 import { api, type Me } from "@/lib/api";
 import { adminChecklist, memberChecklist, type SystemStatus } from "@/lib/setup-checklist";

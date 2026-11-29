@@ -1,74 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Button, Checkbox } from "@tallyline/silver-lining/react";
 import { armSecretExpiry, secretTestId } from "@/lib/secret-expiry";
 import { apiFailure } from "@/lib/secrets-key";
 import { SettingsHeader } from "@/components/settings/settings-header";
 
-export const field =
-  "mt-1 w-full rounded-sm border border-control bg-surface-2 px-3 py-2 text-sm text-ink outline-none focus:border-lining-strong";
-export const labelCls = "mt-4 block text-xs text-ink-subtle";
-export const primaryBtn =
-  "rounded-sm bg-accent px-3 py-1.5 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60";
-export const ghostBtn =
-  "rounded-sm border border-control px-3 py-1.5 text-[13px] text-ink-muted hover:bg-surface-2 hover:text-ink disabled:opacity-60";
-export const dangerBtn =
-  "rounded-sm border border-urgent px-3 py-1.5 text-[13px] font-medium text-urgent hover:bg-surface-2 disabled:opacity-60";
+export { dangerBtn, field, ghostBtn, labelCls, Panel, primaryBtn } from "@/components/kit-compat";
+export { Notice } from "@tallyline/silver-lining/react";
 
 export function PageHeader({ title, meta }: { title: string; meta?: string }) {
   return <SettingsHeader title={title} meta={meta} />;
-}
-
-export function Panel({
-  title,
-  hint,
-  children,
-  id,
-}: {
-  title: string;
-  hint?: ReactNode;
-  children: ReactNode;
-  id?: string;
-}) {
-  return (
-    <section
-      aria-labelledby={id}
-      className="rounded-md border border-lining bg-surface-1 p-5"
-    >
-      <h2 id={id} className="text-sm font-semibold">
-        {title}
-      </h2>
-      {hint && <p className="mt-1 text-xs text-ink-subtle">{hint}</p>}
-      {children}
-    </section>
-  );
-}
-
-// DESIGN.md: attention/error = lit lining + status color + a recommended action
-export function Notice({
-  tone,
-  title,
-  children,
-}: {
-  tone: "error" | "attention" | "healthy";
-  title: string;
-  children?: ReactNode;
-}) {
-  const color =
-    tone === "error"
-      ? "text-urgent"
-      : tone === "attention"
-        ? "text-attention"
-        : "text-healthy";
-  return (
-    <div
-      role={tone === "healthy" ? "status" : "alert"}
-      className="rounded-md border border-lining-bright bg-surface-1 p-4"
-    >
-      <p className={`text-sm font-medium ${color}`}>{title}</p>
-      {children && <div className="mt-2 text-[13px] text-ink-muted">{children}</div>}
-    </div>
-  );
 }
 
 export async function errorMessage(res: Response, fallback: string): Promise<string> {
@@ -115,12 +57,12 @@ export function ConfirmDialog({
         </h2>
         <div className="mt-2 text-sm text-ink-subtle">{children}</div>
         <div className="mt-4 flex justify-end gap-2">
-          <button type="button" ref={cancelRef} onClick={onCancel} className={ghostBtn}>
+          <Button ref={cancelRef} onClick={onCancel}>
             cancel
-          </button>
-          <button type="button" onClick={onConfirm} className={dangerBtn}>
+          </Button>
+          <Button variant="danger" solid onClick={onConfirm}>
             {confirmLabel}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -175,12 +117,10 @@ export function SecretReveal({
         </p>
       )}
       <div className="mt-3 flex gap-2">
-        <button type="button" onClick={copy} className={primaryBtn}>
+        <Button variant="primary" onClick={copy}>
           {copied ? "Copied" : `Copy ${label}`}
-        </button>
-        <button type="button" onClick={onDismiss} className={ghostBtn}>
-          I have saved it
-        </button>
+        </Button>
+        <Button onClick={onDismiss}>I have saved it</Button>
       </div>
     </div>
   );
@@ -202,41 +142,26 @@ export function ScopePicker({
   return (
     <fieldset className="mt-4">
       <legend className="text-xs text-ink-subtle">Scopes</legend>
-      <label className="mt-2 flex items-start gap-2 text-sm text-ink">
-        <input
-          type="checkbox"
-          name={`${name}-read`}
-          checked
-          disabled
-          className="mt-0.5"
-          aria-describedby={`${name}-read-d`}
-        />
-        <span>
-          read{" "}
-          <span className="font-mono text-[11px] uppercase tracking-wider text-healthy">
-            default
-          </span>
-          <span id={`${name}-read-d`} className="block text-xs text-ink-subtle">
-            View issues, comments, cycles and events. Always included.
-          </span>
-        </span>
-      </label>
-      <label className="mt-2 flex items-start gap-2 text-sm text-ink">
-        <input
-          type="checkbox"
-          name={`${name}-write`}
-          checked={write}
-          onChange={(e) => onChange(e.target.checked ? ["read", "write"] : ["read"])}
-          className="mt-0.5"
-          aria-describedby={`${name}-write-d`}
-        />
-        <span>
-          write
-          <span id={`${name}-write-d`} className="block text-xs text-ink-subtle">
-            Create and change issues and post comments. Leave off unless needed.
-          </span>
-        </span>
-      </label>
+      <Checkbox
+        name={`${name}-read`}
+        checked
+        disabled
+        readOnly
+        label={
+          <>
+            read{" "}
+            <span className="font-mono text-micro uppercase tracking-wider text-healthy">default</span>
+          </>
+        }
+        description="View issues, comments, cycles and events. Always included."
+      />
+      <Checkbox
+        name={`${name}-write`}
+        checked={write}
+        onChange={(e) => onChange(e.target.checked ? ["read", "write"] : ["read"])}
+        label="write"
+        description="Create and change issues and post comments. Leave off unless needed."
+      />
     </fieldset>
   );
 }
@@ -300,9 +225,9 @@ export function UndoToast({
       className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-md border border-lining-bright bg-surface-3 px-4 py-2 text-sm text-ink"
     >
       <span>{message}</span>
-      <button type="button" onClick={onUndo} className="rounded-sm border border-control px-2 py-1 font-medium text-ink hover:bg-surface-4">
+      <Button size="sm" onClick={onUndo}>
         Undo
-      </button>
+      </Button>
     </div>
   );
 }
