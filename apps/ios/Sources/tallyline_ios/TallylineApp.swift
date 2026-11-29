@@ -63,6 +63,19 @@ struct RootView: View {
     var session: SessionModel
 
     var body: some View {
+        #if DEBUG
+        if FixtureMode.isActive, FixtureMode.screen == .kitGallery {
+            KitGalleryView()
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch session.state {
         case .signedOut:
             InstancePickerView(session: session)

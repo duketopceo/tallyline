@@ -95,4 +95,77 @@ final class SourceLintTests: XCTestCase {
         XCTAssertTrue(script.contains("\"MinimumOSVersion\": \"18.0\""))
         XCTAssertFalse(script.contains("\"MinimumOSVersion\": \"26.0\""))
     }
+
+    // ── Control kit (R12, DESIGN.md Control Kit) ────────────────────────
+
+    /// System button styles are allowed only inside TallylineDesign/Kit/. Files
+    /// that predate the kit keep a ceiling on how many they may hold; U12
+    /// migrates each screen onto the kit and deletes its entry. The count can
+    /// only go down: a new use in an unlisted file, or one more in a listed
+    /// file, fails.
+    static let buttonStyleBaseline: [String: Int] = [
+        "Sources/tallyline_ios/Compose/CreateIssueView.swift": 1,
+        "Sources/tallyline_ios/Detail/IssueDetailView.swift": 2,
+        "Sources/tallyline_ios/Home/HomeView.swift": 2,
+        "Sources/tallyline_ios/Projects/ProjectListView.swift": 1,
+        "Sources/tallyline_ios/Roadmap/RoadmapView.swift": 1,
+        "Sources/tallyline_ios/SignInViews.swift": 4,
+        "Sources/TallylineDesign/Components/PulseBar.swift": 1,
+    ]
+
+    private func buttonStyleCounts(in files: [(path: String, text: String)]) -> [String: Int] {
+        var counts: [String: Int] = [:]
+        for file in files where !file.path.contains("TallylineDesign/Kit/") {
+            let n = file.text.split(separator: "\n", omittingEmptySubsequences: false).filter { line in
+                (line.split(separator: "//", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? "").contains("buttonStyle(")
+            }.count
+            if n > 0 { counts[file.path] = n }
+        }
+        return counts
+    }
+
+    func testButtonStyleOnlyInTheKitWithinTheBaseline() {
+        let counts = buttonStyleCounts(in: appFiles)
+        let over = counts.filter { $0.value > (Self.buttonStyleBaseline[$0.key] ?? 0) }
+            .map { "\($0.key): \($0.value) uses, baseline \(Self.buttonStyleBaseline[$0.key] ?? 0). Use TLButton or a TL*ButtonStyle from TallylineDesign/Kit" }
+        XCTAssertEqual(over.sorted(), [])
+        let stale = Self.buttonStyleBaseline.filter { (counts[$0.key] ?? 0) < $0.value }.keys.sorted()
+        XCTAssertEqual(stale, [], "Lower these baseline entries (or delete them): the file now uses fewer system button styles")
+    }
+
+    func testButtonStyleRuleCatchesFixtures() {
+        let files = [
+            (path: "Sources/tallyline_ios/New.swift", text: "Button(\"x\") {}.buttonStyle(.borderedProminent)"),
+            (path: "Sources/TallylineDesign/Kit/TLX.swift", text: "x.buttonStyle(TLPlainButtonStyle())"),
+            (path: "Sources/tallyline_ios/Commented.swift", text: "// .buttonStyle(.plain)"),
+        ]
+        XCTAssertEqual(buttonStyleCounts(in: files), ["Sources/tallyline_ios/New.swift": 1])
+    }
+
+    func testFontsComeFromTheTypeHelper() {
+        let bad = offenders(["Font.custom(", ".custom(\""], allowedPathContains: ["TallylineDesign/Kit/TLFont.swift"], in: appFiles)
+        XCTAssertEqual(bad, [], "Use .font(.tl(style)); only TLFont resolves a face (DESIGN.md iOS Mapping, Fonts)")
+    }
+
+    func testKitIsExtensionSafeAndTokenOnly() {
+        let kit = appFiles.filter { $0.path.contains("TallylineDesign/Kit/") }
+        XCTAssertGreaterThanOrEqual(kit.count, 12, "The kit files must be part of the scanned tree")
+        let bad = offenders(["UIApplication", "UIScreen.main", "openURL", "UIDevice.current", "import tallyline_ios"], allowedPathContains: [], in: kit)
+        XCTAssertEqual(bad, [], "Kit code is compiled into the widget: no app-only API")
+        let literals = offenders([".font(.system(", ".font(.body", ".font(.caption", ".font(.title", ".font(.headline", ".font(.footnote", "Color(uiColor", "Color(.system"], allowedPathContains: [], in: kit)
+        XCTAssertEqual(literals, [], "Kit text uses .tl(style); kit colour uses Theme")
+    }
+
+    func testKitShipsEveryPartDESIGNNames() throws {
+        let kit = Set(appFiles.filter { $0.path.contains("TallylineDesign/Kit/") }.map { URL(fileURLWithPath: $0.path).lastPathComponent })
+        for name in ["TLButtonStyle", "TLIconButton", "TLField", "TLRow", "TLSection", "TLMenu", "TLToggleStyle", "TLPickerStyle", "TLSkeleton", "TLEmptyState", "TLErrorState", "TLFont"] {
+            XCTAssertTrue(kit.contains("\(name).swift"), "Kit/\(name).swift is missing")
+        }
+    }
+
+    func testFixtureModeIsDebugOnly() throws {
+        let app = appFiles.filter { $0.path.contains("tallyline_ios/App/") }
+        XCTAssertGreaterThanOrEqual(app.count, 2)
+        for file in app { XCTAssertTrue(file.text.hasPrefix("#if os(iOS) && DEBUG"), "\(file.path) must be compiled out of Release builds") }
+    }
 }

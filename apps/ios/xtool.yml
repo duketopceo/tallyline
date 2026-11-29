@@ -6,3 +6,9 @@ infoPath: Info.plist
 entitlementsPath: App.entitlements
 resources:
   - Resources/PrivacyInfo.xcprivacy
+  - Resources/Fonts/AtkinsonHyperlegibleNext-Regular.ttf
+  - Resources/Fonts/AtkinsonHyperlegibleNext-Medium.ttf
+  - Resources/Fonts/AtkinsonHyperlegibleNext-SemiBold.ttf
+  - Resources/Fonts/CommitMono-Regular.ttf
+  - Resources/Fonts/AtkinsonHyperlegibleNext-OFL.txt
+  - Resources/Fonts/CommitMono-OFL.txt

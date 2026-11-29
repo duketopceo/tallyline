@@ -19,11 +19,28 @@ targets:
       - AppTarget
       - path: Resources/Assets.xcassets
       - path: Resources/PrivacyInfo.xcprivacy
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-Regular.ttf
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-Medium.ttf
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-SemiBold.ttf
+      - path: Resources/Fonts/CommitMono-Regular.ttf
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-OFL.txt
+      - path: Resources/Fonts/CommitMono-OFL.txt
     dependencies:
       - package: TallylineIOS
         product: tallyline_ios
       - target: TallylineWidgets
       - target: TallylineShare
+    postBuildScripts:
+      # Debug only: fixture mode (-TallylineFixtureMode) serves these from the app bundle.
+      - name: Bundle fixtures (Debug only)
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$CONFIGURATION" = "Debug" ]; then
+            dest="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Fixtures"
+            rm -rf "$dest"
+            mkdir -p "$dest"
+            cp "$SRCROOT"/Tests/TallylineCoreTests/Fixtures/*.json "$dest/"
+          fi
     scheme:
       # The CI accessibility audit runs these with test-without-building.
       testTargets:
@@ -66,6 +83,12 @@ targets:
       - path: Extensions/Widgets
         excludes:
           - Info.plist
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-Regular.ttf
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-Medium.ttf
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-SemiBold.ttf
+      - path: Resources/Fonts/CommitMono-Regular.ttf
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-OFL.txt
+      - path: Resources/Fonts/CommitMono-OFL.txt
     dependencies:
       - package: TallylineIOS
         product: TallylineKit

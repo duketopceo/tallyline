@@ -15,7 +15,12 @@ enum SignInState {
 @MainActor @Observable
 final class SessionModel {
     /// The one session for the app process; Shortcuts reach it here.
-    static let shared = SessionModel(store: KeychainCredentialStore())
+    static let shared: SessionModel = {
+        #if DEBUG
+        if FixtureMode.isActive { return FixtureMode.makeSession() }
+        #endif
+        return SessionModel(store: KeychainCredentialStore())
+    }()
 
     private(set) var state: SignInState = .signedOut
     private(set) var lastError: String?
@@ -46,14 +51,20 @@ final class SessionModel {
         await workspace.refresh(client: client, workspaceSlug: credential.workspaceSlug)
     }
 
+    /// The HTTP session behind every authorised client. Fixture mode swaps it
+    /// for one that answers from bundled JSON.
+    private let urlSession: URLSession
+
     init(
         store: any CredentialStore,
         shelf: CredentialShelf = CredentialShelf(index: JSONFileStore<[String]>.standard(named: "workspace-shelf")) { slug in
             KeychainCredentialStore(account: "workspace-\(slug)")
-        }
+        },
+        urlSession: URLSession = .shared
     ) {
         self.store = store
         self.shelf = shelf
+        self.urlSession = urlSession
         if let credential = try? store.load() {
             state = .signedIn(credential)
         }
@@ -107,7 +118,7 @@ final class SessionModel {
 
     var client: APIClient? {
         guard case let .signedIn(credential) = state else { return nil }
-        return APIClient(baseURL: credential.serverURL, bearerToken: credential.token)
+        return APIClient(baseURL: credential.serverURL, bearerToken: credential.token, session: urlSession)
     }
 
     /// Redeem a pairing code against a server URL and sign in on success.

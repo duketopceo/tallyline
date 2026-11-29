@@ -16,6 +16,8 @@ public enum Theme {
     public static let liningFaint = token(\.liningFaint)
     public static let lining = token(\.lining)
     public static let liningStrong = token(\.liningStrong)
+    /// The lit lining: errors and invalid fields, always with a recommended action.
+    public static let liningBright = token(\.liningBright)
 
     public static let ink = token(\.ink)
     public static let inkMuted = token(\.inkMuted)
@@ -23,6 +25,7 @@ public enum Theme {
     public static let inkDisabled = token(\.inkDisabled)
 
     public static let accent = token(\.accent)
+    public static let accentPressed = token(\.accentPressed)
     public static let accentSoft = token(\.accentSoft)
     public static let onAccent = token(\.onAccent)
 

@@ -15,6 +15,14 @@ A build uploaded by `.github/workflows/ios-release.yml` (the supported path) car
 
 `SourceLintTests` fails on custom glass (`glassEffect`, materials) outside `Shell/`, raw animation curves outside `TallylineDesign/Motion.swift`, every spring or bounce (Motion.swift included), and system or literal colours outside `Theme.swift`. Motion goes through `MotionToken`; colour through `Theme`.
 
+It also fails on `buttonStyle(` outside `TallylineDesign/Kit/` (older files keep a per-file ceiling that only goes down; U12 migrates them), on `Font.custom` outside `Kit/TLFont.swift`, and on app-only API inside the kit, because the kit is compiled into the widget.
+
+## Control kit, fonts and fixture mode
+
+- `Sources/TallylineDesign/Kit` is the SwiftUI control kit (`TLButton` and the `TL*ButtonStyle`s, `TLIconButton`, `TLField`, `TLRow`, `TLSection`, `TLMenu`, `TLToggleStyle`, `TLPicker`, `TLSkeleton`, `TLEmptyState`, `TLErrorState`). Text is `.font(.tl(style))`; colour is `Theme`; motion is `MotionToken`. See DESIGN.md "Control Kit".
+- `Resources/Fonts` holds Atkinson Hyperlegible Next and Commit Mono (OFL, licence texts beside them; see its README). Fonts are listed in `Info.plist` and the widget `Info.plist` (`UIAppFonts`), `project.yml` (app and widget) and `xtool.yml`; `FontRegistrationTests` keeps those in agreement.
+- Fixture mode (Debug builds only): launch with `-TallylineFixtureMode` for a signed-in stub session that answers every API call from `Tests/TallylineCoreTests/Fixtures/*.json` (copied into the Debug app by a build phase). Writes are refused with 403. Add `-TallylineFixtureScreen kit-gallery` to open the kit gallery. `FixtureRoutes` (TallylineCore) maps requests to fixtures.
+
 ## Layout
 
 - `Sources/TallylineCore` — pure-Foundation API client, pairing/auth, models.
