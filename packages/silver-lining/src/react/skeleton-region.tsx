@@ -6,6 +6,7 @@ import { Button } from "./button.tsx";
 export interface SkeletonRegionProps {
   /** Accessible name of the loading region, for example "Loading issues". */
   label: string;
+  /** Retry action of the slow-load line. Defaults to reloading the page. */
   onRetry?: () => void;
   /** After this long the region adds the slow-load line and a Retry. Default 4000 ms. */
   slowAfterMs?: number;
@@ -25,11 +26,9 @@ export function SkeletonRegion({ label, onRetry, slowAfterMs = 4000, children }:
       {slow ? (
         <div className="flex items-center gap-3 px-3 py-2">
           <p className="text-xs text-ink-subtle">Still loading. The server is slow to answer.</p>
-          {onRetry ? (
-            <Button size="sm" onClick={onRetry}>
-              Retry
-            </Button>
-          ) : null}
+          <Button size="sm" onClick={onRetry ?? (() => window.location.reload())}>
+            Retry
+          </Button>
         </div>
       ) : null}
     </div>

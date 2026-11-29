@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { buttonClass, fieldClass, labelClass, Section } from "@tallyline/silver-lining/react";
 
 // Class-string adapters over the Silver Lining kit for call sites that still put a
@@ -25,9 +25,8 @@ export function Panel({
   id?: string;
   tone?: "danger";
 }) {
-  const fallback = useId();
   return (
-    <Section title={title} hint={hint} id={id ?? fallback} tone={tone ?? "default"}>
+    <Section title={title} hint={hint} {...(id ? { id } : {})} tone={tone ?? "default"}>
       {children}
     </Section>
   );

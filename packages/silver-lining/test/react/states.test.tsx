@@ -115,6 +115,22 @@ describe("Skeleton", () => {
     expect(onRetry).toHaveBeenCalled();
   });
 
+  it("the slow-load line offers Retry even without an onRetry (reloads the page)", () => {
+    vi.useFakeTimers();
+    render(
+      <SkeletonRegion label="Loading">
+        <Skeleton />
+      </SkeletonRegion>,
+    );
+    act(() => vi.advanceTimersByTime(4000));
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("Section without an id still names its region from the heading", () => {
+    render(<Section title="Tokens">x</Section>);
+    expect(screen.getByRole("region", { name: "Tokens" })).toBeTruthy();
+  });
+
   it("never renders a spinner", () => {
     const { container } = render(
       <SkeletonRegion label="Loading">

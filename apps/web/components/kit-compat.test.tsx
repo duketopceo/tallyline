@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
 
-describe("settings/ui and account/ui share the kit", () => {
+describe("settings/ui and account/ui delegate to the kit", () => {
   it("export the same control classes, built by the kit", () => {
     for (const ui of [settingsUi, accountUi]) {
       expect(ui.primaryBtn).toBe(buttonClass({ variant: "primary" }));

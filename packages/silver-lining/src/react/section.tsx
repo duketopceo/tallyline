@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { cx } from "./shared.ts";
 
 export interface SectionProps {
@@ -20,14 +20,16 @@ export interface SectionProps {
  * than one level.
  */
 export function Section({ title, count, action, hint, tone = "default", id, className, children }: SectionProps) {
+  const fallbackId = useId();
+  const headingId = id ?? fallbackId;
   return (
     <section
-      aria-labelledby={id}
+      aria-labelledby={headingId}
       data-sl-control="section"
       className={cx("border-t pt-3", tone === "danger" ? "border-lining-bright" : "border-lining-faint", className)}
     >
       <header className="flex min-h-7 items-center gap-2">
-        <h2 id={id} className={cx("min-w-0 truncate text-body font-semibold", tone === "danger" ? "text-urgent" : "text-ink")}>
+        <h2 id={headingId} className={cx("min-w-0 truncate text-body font-semibold", tone === "danger" ? "text-urgent" : "text-ink")}>
           {title}
         </h2>
         {count === undefined ? null : <span className="font-mono text-xs tabular-nums text-ink-subtle">{count}</span>}
