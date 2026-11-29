@@ -26,6 +26,13 @@ public struct TLField: View {
         self.isReadOnly = isReadOnly
     }
 
+    /// VoiceOver reads the typed text as the value, then this: the error (as
+    /// invalid) or the helper.
+    private var hint: String {
+        if let error { return "Invalid. \(error)" }
+        return helper ?? ""
+    }
+
     private var border: Color {
         if error != nil { return Theme.liningBright }
         if !isEnabled { return Theme.liningFaint }
@@ -53,6 +60,8 @@ public struct TLField: View {
                             .padding(-TLMetrics.focusRing)
                     }
                 }
+                .contentShape(Rectangle())
+                .onTapGesture { if !isReadOnly { focused = true } }
                 .motion(.quick, value: focused)
             if let error {
                 Text(error)
@@ -78,13 +87,14 @@ public struct TLField: View {
                 .lineLimit(3...8)
                 .focused($focused)
                 .accessibilityLabel(label)
-                .accessibilityHint(helper ?? "")
-                .accessibilityValue(error.map { Text("Invalid. \($0)") } ?? Text(text))
+                .accessibilityHint(hint)
+                .accessibilityValue(Text(text))
         } else {
             TextField("", text: $text, prompt: prompt.map { Text($0).foregroundStyle(Theme.inkSubtle) })
                 .focused($focused)
                 .accessibilityLabel(label)
-                .accessibilityHint(helper ?? "")
+                .accessibilityHint(hint)
+                .accessibilityValue(Text(text))
         }
     }
 }

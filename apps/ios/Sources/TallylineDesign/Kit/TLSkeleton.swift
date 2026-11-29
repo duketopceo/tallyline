@@ -16,8 +16,14 @@ struct TLSkeletonModifier: ViewModifier {
                 .redacted(reason: isLoading ? .placeholder : [])
                 .tlPulse(isLoading)
                 .allowsHitTesting(!isLoading)
-                .accessibilityElement(children: isLoading ? .ignore : .contain)
-                .accessibilityLabel(isLoading ? Text("Loading") : Text(""))
+                .accessibilityHidden(isLoading)
+                .overlay {
+                    if isLoading {
+                        Color.clear
+                            .accessibilityElement()
+                            .accessibilityLabel(Text("Loading"))
+                    }
+                }
             if isLoading, slow {
                 HStack(spacing: Theme.spacing3) {
                     Text("Still loading. The server is slow to answer.")

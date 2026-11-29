@@ -24,13 +24,4 @@ public enum BrandFonts {
 
     /// Licence texts that ship beside the fonts (OFL 1.1 requires them).
     public static let licenceFiles: [String] = ["AtkinsonHyperlegibleNext-OFL.txt", "CommitMono-OFL.txt"]
-
-    /// The UI face closest to a token weight.
-    public static func ui(weight: Int) -> BrandFontFace {
-        switch weight {
-        case ..<450: uiRegular
-        case 450..<550: uiMedium
-        default: uiSemiBold
-        }
-    }
 }

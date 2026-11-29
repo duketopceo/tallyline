@@ -26,6 +26,11 @@ public enum TLControlSize: Sendable {
 
 /// Opacity-only pulse for skeletons and loading labels. It stays still under
 /// Reduce Motion (`Motion.animation(.ambient)` is nil there).
+private struct PulseKey: Hashable {
+    let active: Bool
+    let reduced: Bool
+}
+
 struct TLPulse: ViewModifier {
     let active: Bool
     @State private var dim = false
@@ -35,7 +40,7 @@ struct TLPulse: ViewModifier {
     func body(content: Content) -> some View {
         content
             .opacity(dim ? 0.45 : 1)
-            .task(id: active) {
+            .task(id: PulseKey(active: active, reduced: systemReduces || appReduces)) {
                 guard active, let animation = Motion.animation(.ambient, reduceMotion: systemReduces || appReduces) else {
                     dim = false
                     return

@@ -17,6 +17,11 @@ final class KitGalleryTests: TallylineUITestCase {
         launchFixtureMode(screen: "kit-gallery")
         XCTAssertTrue(app.otherElements["kit-gallery"].waitForExistence(timeout: 20) || app.scrollViews["kit-gallery"].waitForExistence(timeout: 5))
         try app.performAccessibilityAudit(for: [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped]) { issue in Self.report(issue) }
+        // The gallery is one tall scroll view: audit what scrolls into view too.
+        for _ in 0..<3 {
+            app.swipeUp(velocity: .fast)
+            try app.performAccessibilityAudit(for: [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped]) { issue in Self.report(issue) }
+        }
     }
 
     @MainActor
@@ -38,6 +43,7 @@ final class KitGalleryTests: TallylineUITestCase {
 
     @MainActor
     func testGalleryScreenshotsInLightAndDark() {
+        addTeardownBlock { XCUIDevice.shared.appearance = .light }
         for (name, appearance) in [("light", XCUIDevice.Appearance.light), ("dark", XCUIDevice.Appearance.dark)] {
             XCUIDevice.shared.appearance = appearance
             launchFixtureMode(screen: "kit-gallery")
@@ -55,6 +61,21 @@ final class KitGalleryTests: TallylineUITestCase {
         launchFixtureMode()
         XCTAssertFalse(app.staticTexts["Sign in to a workspace"].waitForExistence(timeout: 5), "Fixture mode must skip sign-in")
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        let fixtureProject = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Project tlysentinelios'")).firstMatch
+        XCTAssertTrue(fixtureProject.waitForExistence(timeout: 20), "The shell must show data served from the bundled fixtures")
+    }
+
+    @MainActor
+    func testButtonsRespondAndALoadingButtonDoesNot() {
+        launchFixtureMode(screen: "kit-gallery")
+        let taps = app.staticTexts["kit-taps"]
+        XCTAssertTrue(taps.waitForExistence(timeout: 20))
+        XCTAssertEqual(taps.label, "Taps: 0")
+        app.buttons["Create"].tap()
+        XCTAssertEqual(taps.label, "Taps: 1")
+        XCTAssertTrue(app.buttons["Saving…"].exists)
+        app.buttons["Saving…"].tap()
+        XCTAssertEqual(taps.label, "Taps: 1", "A loading button must ignore input")
     }
 
     /// Logs which element failed so a CI failure names it; never suppresses.

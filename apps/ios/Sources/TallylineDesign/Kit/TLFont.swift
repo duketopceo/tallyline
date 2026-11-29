@@ -44,13 +44,20 @@ public enum TLFont {
     /// The registered PostScript name for a style, or nil when the bundled face
     /// did not load. The UI test reads this to prove the fonts are registered.
     public static func resolvedName(_ style: TLTextStyle) -> String? {
-        let face = spec(style).face
-        return UIFont(name: face.postScriptName, size: spec(style).size)?.fontName
+        let spec = spec(style)
+        return UIFont(name: spec.face.postScriptName, size: spec.size)?.fontName
     }
 
     /// The font for a style. A face that failed to load falls back to the
     /// system face and logs once per face.
     public static func font(_ style: TLTextStyle) -> Font {
+        fonts[style, default: .body]
+    }
+
+    /// Resolved once: `font(_:)` runs on every render of every kit view.
+    private static let fonts: [TLTextStyle: Font] = Dictionary(uniqueKeysWithValues: TLTextStyle.allCases.map { ($0, resolve($0)) })
+
+    private static func resolve(_ style: TLTextStyle) -> Font {
         let spec = spec(style)
         guard UIFont(name: spec.face.postScriptName, size: spec.size) != nil else {
             let first = warned.withLock { $0.insert(spec.face.postScriptName).inserted }

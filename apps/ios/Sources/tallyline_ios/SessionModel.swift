@@ -36,6 +36,9 @@ final class SessionModel {
     func setError(_ message: String) { lastError = message }
 
     private let store: any CredentialStore
+    /// The HTTP session behind every client. Fixture mode swaps it for one
+    /// that answers from bundled JSON.
+    private let urlSession: URLSession
     /// Credentials for other workspaces this phone is paired with. A device
     /// credential is bound to one workspace, so switching swaps credentials.
     private let shelf: CredentialShelf
@@ -50,10 +53,6 @@ final class SessionModel {
         try? await offline.syncIssues(workspaceSlug: credential.workspaceSlug)
         await workspace.refresh(client: client, workspaceSlug: credential.workspaceSlug)
     }
-
-    /// The HTTP session behind every authorised client. Fixture mode swaps it
-    /// for one that answers from bundled JSON.
-    private let urlSession: URLSession
 
     init(
         store: any CredentialStore,
@@ -116,9 +115,13 @@ final class SessionModel {
         state = .signedIn(credential)
     }
 
+    private func makeClient(baseURL: URL, bearerToken: String? = nil) -> APIClient {
+        APIClient(baseURL: baseURL, bearerToken: bearerToken, session: urlSession)
+    }
+
     var client: APIClient? {
         guard case let .signedIn(credential) = state else { return nil }
-        return APIClient(baseURL: credential.serverURL, bearerToken: credential.token, session: urlSession)
+        return makeClient(baseURL: credential.serverURL, bearerToken: credential.token)
     }
 
     /// Redeem a pairing code against a server URL and sign in on success.
@@ -129,7 +132,7 @@ final class SessionModel {
     func pair(code: String, deviceName: String, serverURL: URL) async throws {
         lastError = nil
         let clean = PairingCode.normalize(code)
-        let client = APIClient(baseURL: serverURL)
+        let client = makeClient(baseURL: serverURL)
         let redeemed: PairingRedeemResponse
         do {
             redeemed = try await client.redeemPairingCode(clean, deviceName: deviceName)
@@ -143,7 +146,7 @@ final class SessionModel {
     /// Cloud Sign in with Apple → same device PAT as pairing.
     func signInWithApple(identityToken: String, rawNonce: String, deviceName: String, serverURL: URL = TallylineConfig.defaultServerURL) async throws {
         lastError = nil
-        let client = APIClient(baseURL: serverURL)
+        let client = makeClient(baseURL: serverURL)
         let redeemed: PairingRedeemResponse
         do {
             redeemed = try await client.signInWithApple(
@@ -161,7 +164,7 @@ final class SessionModel {
     private func finishSignIn(redeemed: PairingRedeemResponse, serverURL: URL) async throws {
         let me: Whoami
         do {
-            me = try await APIClient(baseURL: serverURL, bearerToken: redeemed.token).whoami()
+            me = try await makeClient(baseURL: serverURL, bearerToken: redeemed.token).whoami()
         } catch {
             lastError = Self.describe(error, step: "new credential rejected")
             throw error

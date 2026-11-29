@@ -9,8 +9,7 @@ final class FixtureRoutesTests: XCTestCase {
         URL(fileURLWithPath: #filePath).deletingLastPathComponent().appendingPathComponent("Fixtures")
     }
 
-    func testRoutesMapToFixtures() {
-        let cases: [(String, FixtureRoutes.Resolution)] = [
+    private static let cases: [(String, FixtureRoutes.Resolution)] = [
             ("/v1/whoami", .file("whoami")),
             ("/v1/workspaces/w/issues", .file("issues_list")),
             ("/v1/workspaces/w/issues/ENG-1", .file("issue_detail")),
@@ -21,11 +20,18 @@ final class FixtureRoutesTests: XCTestCase {
             ("/v1/workspaces/w/projects/p/follow", .file("follow_core")),
             ("/v1/workspaces/w/projects/p/follow/ci", .file("follow_ci")),
             ("/v1/workspaces/w/projects/p/follow/versions", .file("follow_versions")),
+            ("/v1/workspaces/w/milestones", .file("milestones")),
+            ("/v1/workspaces/w/cycles", .file("cycles")),
+            ("/v1/workspaces/w/labels", .file("labels")),
+            ("/v1/workspaces/w/teams", .file("teams")),
+            ("/v1/workspaces/w/members", .file("members")),
             ("/v1/workspaces/w/agents", .emptyList(key: "agents")),
             ("/v1/workspaces/w/unknown", .missing),
             ("/other", .missing),
-        ]
-        for (path, expected) in cases {
+    ]
+
+    func testRoutesMapToFixtures() {
+        for (path, expected) in Self.cases {
             XCTAssertEqual(FixtureRoutes.resolve(method: "GET", path: path), expected, path)
         }
     }
@@ -48,10 +54,14 @@ final class FixtureRoutesTests: XCTestCase {
     }
 
     func testEveryRoutedFixtureFileExists() throws {
-        let names = ["whoami", "issues_list", "issues_delta", "issue_detail", "comments_list", "projects", "roadmap_summary", "milestones", "cycles", "labels", "teams", "members", "review_queue", "follow_core", "follow_ci", "follow_versions"]
-        for name in names {
-            let url = fixtures.appendingPathComponent("\(name).json")
-            let data = try Data(contentsOf: url)
+        var names = Set(Self.cases.compactMap { _, resolution -> String? in
+            if case let .file(name) = resolution { return name }
+            return nil
+        })
+        names.insert("issues_delta")
+        XCTAssertGreaterThanOrEqual(names.count, 15)
+        for name in names.sorted() {
+            let data = try Data(contentsOf: fixtures.appendingPathComponent("\(name).json"))
             XCTAssertNoThrow(try JSONSerialization.jsonObject(with: data), name)
         }
     }

@@ -2,8 +2,8 @@
 import SwiftUI
 
 /// Nothing here yet: what belongs here, why it is empty, and one action. The
-/// four flavours stay distinct in copy (first-run, filtered, permission) and an
-/// error is never an empty state; use `TLErrorState`. The compact form is one
+/// three flavours stay distinct in copy (first-run, filtered, permission), and
+/// an error is never an empty state; use `TLErrorState`. The compact form is one
 /// line and the action, for panels inside a list.
 public struct TLEmptyState: View {
     private let title: String

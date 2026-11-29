@@ -123,7 +123,7 @@ public struct TLButton: View {
     }
 
     public var body: some View {
-        Button(action: action) { Text(isLoading ? (loadingTitle ?? title) : title) }
+        Button(action: { if !isLoading { action() } }) { Text(isLoading ? (loadingTitle ?? title) : title) }
             .tlButtonStyle(variant, size: size, isLoading: isLoading)
     }
 }

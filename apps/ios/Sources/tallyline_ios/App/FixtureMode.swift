@@ -17,15 +17,16 @@ enum FixtureMode {
         case kitGallery = "kit-gallery"
     }
 
-    static var isActive: Bool { ProcessInfo.processInfo.arguments.contains(argument) }
+    static let isActive = ProcessInfo.processInfo.arguments.contains(argument)
 
-    static var screen: Screen {
+    /// The start screen; `.app` unless fixture mode is on and names another.
+    static let screen: Screen = {
         let args = ProcessInfo.processInfo.arguments
-        guard let index = args.firstIndex(of: screenArgument), args.indices.contains(index + 1) else { return .app }
+        guard isActive, let index = args.firstIndex(of: screenArgument), args.indices.contains(index + 1) else { return .app }
         return Screen(rawValue: args[index + 1]) ?? .app
-    }
+    }()
 
-    static let credential = DeviceCredential(
+    private static let credential = DeviceCredential(
         token: "tly_pat_fixture",
         expiresAt: Date(timeIntervalSinceNow: 365 * 86_400),
         deviceId: "fixture-device",

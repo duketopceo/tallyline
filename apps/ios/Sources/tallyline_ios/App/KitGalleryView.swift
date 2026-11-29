@@ -26,6 +26,11 @@ struct KitGalleryView: View {
                     .accessibilityAddTraits(.isHeader)
                     .padding(.horizontal, Theme.spacing3)
                 fonts
+                Text("Taps: \(taps)")
+                    .font(.tl(.mono))
+                    .foregroundStyle(Theme.ink)
+                    .padding(.horizontal, Theme.spacing3)
+                    .accessibilityIdentifier("kit-taps")
                 buttons
                 fields
                 controls
@@ -58,7 +63,7 @@ struct KitGalleryView: View {
     }
 
     private var buttons: some View {
-        TLSection("Buttons", count: taps) {
+        TLSection("Buttons") {
             VStack(alignment: .leading, spacing: Theme.spacing2) {
                 HStack {
                     TLButton("Create", variant: .primary) { taps += 1 }
@@ -72,7 +77,7 @@ struct KitGalleryView: View {
                 }
                 HStack {
                     TLButton("Save", variant: .primary) {}.disabled(true)
-                    TLButton("Save", loadingTitle: "Saving…", variant: .primary, isLoading: true) {}
+                    TLButton("Save", loadingTitle: "Saving…", variant: .primary, isLoading: true) { taps += 1 }
                 }
             }
             .padding(.horizontal, Theme.spacing3)

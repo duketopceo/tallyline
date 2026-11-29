@@ -64,7 +64,7 @@ struct RootView: View {
 
     var body: some View {
         #if DEBUG
-        if FixtureMode.isActive, FixtureMode.screen == .kitGallery {
+        if FixtureMode.screen == .kitGallery {
             KitGalleryView()
         } else {
             content

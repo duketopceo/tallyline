@@ -45,11 +45,10 @@ final class FontRegistrationTests: XCTestCase {
     }
 
     private func plistFonts(_ plist: String) -> Set<String> {
-        guard let start = plist.range(of: "<key>UIAppFonts</key>"),
-              let end = plist.range(of: "</array>", range: start.upperBound..<plist.endIndex)
+        guard let object = try? PropertyListSerialization.propertyList(from: Data(plist.utf8), format: nil),
+              let fonts = (object as? [String: Any])?["UIAppFonts"] as? [String]
         else { return [] }
-        let block = plist[start.upperBound..<end.lowerBound]
-        return Set(block.components(separatedBy: "<string>").dropFirst().compactMap { $0.components(separatedBy: "</string>").first })
+        return Set(fonts)
     }
 
     private var expected: Set<String> { Set(BrandFonts.all.map(\.fileName)) }
@@ -92,13 +91,15 @@ final class FontRegistrationTests: XCTestCase {
             XCTAssertTrue(text.contains("SIL OPEN FONT LICENSE Version 1.1"), name)
         }
         let xtool = try read("xtool.yml")
-        for name in BrandFonts.licenceFiles { XCTAssertTrue(xtool.contains(name), "\(name) missing from xtool.yml") }
+        let project = try read("project.yml")
+        for name in BrandFonts.licenceFiles {
+            XCTAssertTrue(xtool.contains(name), "\(name) missing from xtool.yml")
+            XCTAssertEqual(project.components(separatedBy: "Resources/Fonts/\(name)").count - 1, 2, "\(name) must ship in both the app and the widget")
+        }
     }
 
-    func testTokenWeightsPickABundledUIFace() {
-        XCTAssertEqual(BrandFonts.ui(weight: 400), BrandFonts.uiRegular)
-        XCTAssertEqual(BrandFonts.ui(weight: 500), BrandFonts.uiMedium)
-        XCTAssertEqual(BrandFonts.ui(weight: 600), BrandFonts.uiSemiBold)
+    func testFacesAreUniqueAndCoverTheTokenWeights() {
         XCTAssertEqual(Set(BrandFonts.all.map(\.postScriptName)).count, BrandFonts.all.count)
+        XCTAssertEqual(Set(BrandFonts.all.filter { $0.fileName.hasPrefix("Atkinson") }.map(\.weight)), [400, 500, 600])
     }
 }

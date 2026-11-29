@@ -55,8 +55,8 @@ public enum FixtureRoutes {
         default:
             status = 404; code = "FIXTURE_MISSING"; message = "No fixture for \(method) \(path)."
         }
-        let body: [String: Any] = ["error": ["code": code, "message": message]]
-        let data = (try? JSONSerialization.data(withJSONObject: body)) ?? Data()
+        let envelope = APIErrorEnvelope(error: .init(code: code, message: message))
+        let data = (try? JSONEncoder().encode(envelope)) ?? Data()
         return (status, data)
     }
 }
