@@ -40,8 +40,5 @@ if (startedStack) {
 
 const budget = sh("node", ["scripts/bundle-budget.mjs"], { env });
 if (budget.status !== 0) process.exit(budget.status ?? 1);
-// The design gate has its own entry point (`pnpm test:design-gate`); a bare run leaves it out.
-const args = process.argv.slice(2);
-if (!args.some((a) => a.startsWith("--grep"))) args.push("--grep-invert", "@design-gate");
-const pw = sh("pnpm", ["exec", "playwright", "test", ...args], { env });
+const pw = sh("pnpm", ["exec", "playwright", "test", ...process.argv.slice(2)], { env });
 process.exit(pw.status ?? 1);

@@ -23,8 +23,8 @@ import { forceTheme, SAME_ORIGIN } from "./helpers";
 // (DESIGN_GATE_UPDATE=1), so migrated screens cannot regress. DESIGN_GATE_SEED=1 records
 // today's state and is how the file was first written. U13 deletes the baseline.
 //
-// Run with `pnpm test:design-gate`. Everything here is tagged @design-gate; `pnpm test:e2e`
-// leaves the tag out so the gate does not run twice.
+// Run with `pnpm test:design-gate` (the design-gate project). `pnpm test:e2e` runs this project
+// first, then the rest, in one Playwright run.
 
 const BASELINE_PATH = new URL("../design-gate-baseline.json", import.meta.url);
 
