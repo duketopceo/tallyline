@@ -735,7 +735,7 @@ The agent-provenance mark is a **four-point concave star**: 8 vertices — 4 out
 
 ## Motion
 
-Binds R9, KTD2. Motion communicates cause: a selection moved, a menu opened, a pane arrived. It never celebrates and never decorates. The values are generated from `packages/silver-lining/src/motion.ts` to CSS (`--sl-duration-*`, `--sl-ease-standard`), JSON, TypeScript and Swift (`SilverLiningTokens.MotionTokens`). A test pins this table to those values.
+Binds R9, KTD2. Motion communicates cause: a selection moved, a menu opened, a pane arrived. It never celebrates and never decorates. The values are generated from `packages/silver-lining/src/motion.ts` to CSS (`--sl-duration-*`, `--sl-ease-standard`), JSON, TypeScript and Swift (`SilverLiningMotion`). A test pins this table to those values.
 
 | Token | Value | Use |
 |---|---|---|
@@ -1012,7 +1012,7 @@ Binds R7, R10, R12, R14, KTD11. The iOS app consumes the same generated tokens a
 | Colour | `SilverLiningTokens` (generated) | `Theme.*`, selected by `SilverLiningAppearance` for dark, light and high-contrast. No `Color(red:)`, `Color.red`, hex literals or `.foregroundColor(` |
 | Spacing, radius | `{spacing.*}`, `{rounded.*}` | Constants in `Theme`; values equal the web tokens |
 | Type | `{typography.*}` | `Font.custom(_:size:relativeTo:)` through one helper in `TallylineDesign` |
-| Motion | `SilverLiningTokens.MotionTokens` | `MotionToken` and `Motion` in `Motion.swift` |
+| Motion | `SilverLiningMotion` | `MotionToken` and `Motion` in `Motion.swift` |
 | Status | The four status tokens plus neutral | `Theme.urgent`, `.attention`, `.healthy`, `.neutral`, always with a text label |
 
 ### Fonts

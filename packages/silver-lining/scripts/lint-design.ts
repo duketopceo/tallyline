@@ -26,7 +26,8 @@ interface Allowlist {
 let failed = false;
 
 // 1. CSS: raw colours and off-scale font-size (postcss; zero tolerance, no allowlist)
-const FONT_SCALE = [11, 12, 13, 14, 15, 17, 24];
+const tokens = JSON.parse(readFileSync(here("tokens.json"), "utf8")) as { type: Record<string, { size: string }> };
+const FONT_SCALE = Object.values(tokens.type).map((t) => Number.parseFloat(t.size));
 const cssFiles: string[] = [];
 const walk = (dir: string) => {
   for (const e of readdirSync(dir, { withFileTypes: true })) {

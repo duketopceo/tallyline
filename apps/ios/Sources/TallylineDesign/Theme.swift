@@ -35,12 +35,20 @@ public enum Theme {
     public static let glint = token(\.glint)
     public static let scrim = token(\.scrim)
 
-    // DESIGN.md radius scale. 8 is the default; nothing above 14.
-    public static let radiusXs: CGFloat = 4
-    public static let radiusSm: CGFloat = 6
-    public static let radiusMd: CGFloat = 8
-    public static let radiusLg: CGFloat = 10
-    public static let radiusXl: CGFloat = 14
+    // DESIGN.md radius and spacing scales, generated from packages/silver-lining.
+    // 8 is the default radius; nothing above 14.
+    public static let radiusXs = CGFloat(SilverLiningRadius.xs)
+    public static let radiusSm = CGFloat(SilverLiningRadius.sm)
+    public static let radiusMd = CGFloat(SilverLiningRadius.md)
+    public static let radiusLg = CGFloat(SilverLiningRadius.lg)
+    public static let radiusXl = CGFloat(SilverLiningRadius.xl)
+
+    public static let spacing1 = CGFloat(SilverLiningSpacing.step1)
+    public static let spacing2 = CGFloat(SilverLiningSpacing.step2)
+    public static let spacing3 = CGFloat(SilverLiningSpacing.step3)
+    public static let spacing4 = CGFloat(SilverLiningSpacing.step4)
+    public static let spacing6 = CGFloat(SilverLiningSpacing.step6)
+    public static let spacing8 = CGFloat(SilverLiningSpacing.step8)
 
     /// A colour that follows light, dark and Increase Contrast.
     public static func token(_ path: KeyPath<SilverLiningPalette, String>) -> Color {

@@ -1,50 +1,21 @@
 @import "tailwindcss";
 @import "@tallyline/silver-lining/silver-lining.css";
 
-/* Colours come from Silver Lining (packages/silver-lining): every value below
-   is a var() into the generated, theme-aware token CSS. Variable names are the
-   ones this app already used, so existing utilities (bg-canvas, text-ink-muted,
-   border-lining, ...) keep working. Do not add raw colours here. */
+/* Colour, spacing, radius, type and motion theme values are GENERATED from
+   packages/silver-lining (src/scale.ts, src/motion.ts, src/generator.ts) into
+   theme.generated.css. Class names stay Tailwind's; values snap to the spec, so
+   rounded-sm is 6px, text-xs is 12px and p-3 is 12px. Change a value in the
+   package and run `pnpm --filter @tallyline/silver-lining generate`; do not
+   add raw colours or scale values here. Tailwind's default base/lg/xl/3xl..
+   text sizes stay defined and are banned by lint:design. */
+@import "@tallyline/silver-lining/theme.generated.css";
+
 @theme inline {
-  --color-canvas: var(--sl-canvas);
-  --color-surface-1: var(--sl-surface-1);
-  --color-surface-2: var(--sl-surface-2);
-  --color-surface-3: var(--sl-surface-3);
-  --color-surface-4: var(--sl-surface-4);
-  --color-lining-faint: var(--sl-lining-faint);
-  --color-lining: var(--sl-lining);
-  --color-lining-strong: var(--sl-lining-strong);
-  --color-lining-bright: var(--sl-lining-bright);
-  --color-control: var(--sl-control);
-  --color-ink: var(--sl-ink);
-  --color-ink-muted: var(--sl-ink-muted);
-  --color-ink-subtle: var(--sl-ink-subtle);
-  --color-ink-tertiary: var(--sl-ink-tertiary);
-  --color-ink-disabled: var(--sl-ink-disabled);
-  --color-accent: var(--sl-accent);
-  --color-accent-hover: var(--sl-accent-hover);
-  --color-accent-pressed: var(--sl-accent-pressed);
-  --color-accent-soft: var(--sl-accent-soft);
-  --color-on-accent: var(--sl-on-accent);
-  --color-glint: var(--sl-glint);
-  --color-glint-silver: var(--sl-glint-silver);
-  --color-overlay: var(--sl-overlay);
-  --color-scrim: var(--sl-scrim);
-  --color-urgent: var(--sl-status-urgent);
-  --color-attention: var(--sl-status-attention);
-  --color-healthy: var(--sl-status-healthy);
-  --color-neutral: var(--sl-status-neutral);
-  --color-urgent-soft: var(--sl-status-urgent-soft);
-  --color-attention-soft: var(--sl-status-attention-soft);
-  --color-healthy-soft: var(--sl-status-healthy-soft);
-  --color-neutral-soft: var(--sl-status-neutral-soft);
   --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* Scale tokens (DESIGN.md typography / rounded / shadows / motion). Class names stay
-   Tailwind's; the values snap to the spec, so rounded-sm is 6px and text-xs is 12px.
-   Type mapping (px -> class, line-height, DESIGN token):
+/* Type mapping (px -> class, line-height, DESIGN token):
      11 text-micro (alias text-2xs)  1.3   micro, mono-sm
      12 text-xs                      1.4   caption, mono
      13 text-body                    1.5   body, button
@@ -52,47 +23,9 @@
      15 text-title                   1.4   title
      17 text-headline                1.35  headline
      24 text-2xl                     1.25  display
-   Mono 12/11 reuse text-xs/text-micro line-height (DESIGN: 1.45/1.4); shadow-overlay's ring and
-   scrim follow the neutral tokens instead of DESIGN's old blue-grey rgba values.
-   Tailwind's default base/lg/xl/3xl.. sizes are deliberately left defined (existing sites
-   keep rendering until U4 migrates them) and are banned by lint:design instead.
-   Radius: only xs..xl are redefined; 2xl+ are unused and unchanged. Bare `rounded` is one
-   legacy site (0.25rem) and is left for U4. */
+   shadow-overlay's ring and scrim follow the neutral tokens instead of DESIGN's old
+   blue-grey rgba values. */
 @theme {
-  --text-micro: 11px;
-  --text-micro--line-height: 1.3;
-  --text-micro--letter-spacing: 0.4px;
-  --text-2xs: 11px;
-  --text-2xs--line-height: 1.3;
-  --text-2xs--letter-spacing: 0.4px;
-  --text-xs: 12px;
-  --text-xs--line-height: 1.4;
-  --text-xs--letter-spacing: 0.1px;
-  --text-body: 13px;
-  --text-body--line-height: 1.5;
-  --text-sm: 14px;
-  --text-sm--line-height: 1.55;
-  --text-title: 15px;
-  --text-title--line-height: 1.4;
-  --text-title--letter-spacing: -0.1px;
-  --text-headline: 17px;
-  --text-headline--line-height: 1.35;
-  --text-headline--letter-spacing: -0.2px;
-  --text-2xl: 24px;
-  --text-2xl--line-height: 1.25;
-  --text-2xl--letter-spacing: -0.4px;
-
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 14px;
-  --radius-pill: 9999px;
-  --radius-full: 9999px;
-
-  --ease-standard: var(--sl-ease-standard);
-  --default-transition-duration: var(--sl-duration-base);
-  --default-transition-timing-function: var(--sl-ease-standard);
   --animate-pulse: sl-pulse var(--sl-pulse) var(--sl-ease-standard) infinite alternate;
 
   @keyframes sl-pulse {
@@ -104,14 +37,6 @@
      theme-aware scrim and lining tokens so they follow light/dark without raw colours. */
   --shadow-overlay: 0 8px 28px var(--sl-scrim), 0 0 0 1px var(--sl-lining-strong);
   --shadow-tooltip: 0 4px 12px color-mix(in srgb, var(--sl-scrim) 80%, transparent);
-}
-
-/* Tailwind v4 has no --duration-* theme namespace, so durations are plain variables used
-   as duration-(--duration-base) / [transition-duration:var(--duration-base)]. */
-:root {
-  --duration-fast: var(--sl-duration-fast);
-  --duration-base: var(--sl-duration-base);
-  --duration-slow: var(--sl-duration-slow);
 }
 
 body {

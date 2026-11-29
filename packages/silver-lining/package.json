@@ -11,6 +11,7 @@
       "default": "./dist/index.js"
     },
     "./silver-lining.css": "./silver-lining.css",
+    "./theme.generated.css": "./theme.generated.css",
     "./tokens.json": "./tokens.json",
     "./eslint": "./eslint/index.mjs"
   },
@@ -30,6 +31,7 @@
   "files": [
     "dist",
     "silver-lining.css",
+    "theme.generated.css",
     "tokens.json",
     "eslint"
   ],
