@@ -190,9 +190,7 @@ final class OfflineModel {
 
     /// Bytes the issue cache and outbox use on this phone.
     func storageBytes() -> Int {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("Tallyline", isDirectory: true)
-        guard let base, let files = try? FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
+        guard let files = try? FileManager.default.contentsOfDirectory(at: StorageRoot.folder(), includingPropertiesForKeys: [.fileSizeKey]) else { return 0 }
         return files.reduce(0) { $0 + ((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
     }
 

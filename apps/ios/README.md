@@ -15,6 +15,14 @@ A build uploaded by `.github/workflows/ios-release.yml` (the supported path) car
 
 `SourceLintTests` fails on custom glass (`glassEffect`, materials) outside `Shell/`, raw animation curves outside `TallylineDesign/Motion.swift`, every spring or bounce (Motion.swift included), and system or literal colours outside `Theme.swift`. Motion goes through `MotionToken`; colour through `Theme`.
 
+It also fails on `buttonStyle(` outside `TallylineDesign/Kit/` (older files keep a per-file ceiling that only goes down; U12 migrates them), on `Font.custom` outside `Kit/TLFont.swift`, and on app-only API inside the kit, because the kit is compiled into the widget.
+
+## Control kit, fonts and fixture mode
+
+- `Sources/TallylineDesign/Kit` is the SwiftUI control kit (`TLButton` and the `TL*ButtonStyle`s, `TLIconButton`, `TLField`, `TLRow`, `TLSection`, `TLMenu`, `TLToggleStyle`, `TLPicker`, `TLSkeleton`, `TLEmptyState`, `TLErrorState`). Text is `.font(.tl(style))`; colour is `Theme`; motion is `MotionToken`. See DESIGN.md "Control Kit".
+- `Resources/Fonts` holds Atkinson Hyperlegible Next and Commit Mono (OFL, licence texts beside them; see its README). Fonts are listed in `Info.plist` and the widget `Info.plist` (`UIAppFonts`), `project.yml` (app and widget) and `xtool.yml`; `FontRegistrationTests` keeps those in agreement.
+- Fixture mode (Debug builds only): launch with `-TallylineFixtureMode` for a signed-in stub session that answers every API call from `Tests/TallylineCoreTests/Fixtures/*.json` (copied into the Debug app by a build phase). Writes are refused with 403. Add `-TallylineFixtureScreen kit-gallery` to open the kit gallery. `FixtureRoutes` (TallylineCore) maps requests to fixtures.
+
 ## Layout
 
 - `Sources/TallylineCore` — pure-Foundation API client, pairing/auth, models.
@@ -95,7 +103,7 @@ The device credential lives in the App Group keychain access group so the extens
 Links: "Copy link" (issue context menu and detail menu) copies the API's `url` field exactly and is hidden when the server sends none (`IssueLink`, TallylineCore). `https://<web origin>/issues/<KEY>` opens that issue in the app (`IssueLink.key(fromUniversalLink:)`); a key that no longer resolves shows a not-found state. iOS only hands these links to the app once the associated-domains entitlement and the web origin's association file exist (owner step, not in `project.yml` yet), so the routing is dark until then. Moving an issue to another team writes through the outbox as a `teamId` patch; the team pill shows when the server sends `teamId` and the workspace has more than one team.
 - Text uses Dynamic Type styles only; the agent glint scales with it, and row titles get more lines at accessibility sizes.
 - `ContrastTests` checks the generated tokens against the DESIGN.md floors in light, dark and high-contrast dark (4.5:1 text, 3:1 glyphs).
-- The app has no custom animation, so Reduce Motion needs nothing extra. Haptics fire only for a finished create or review, or a failed review.
+- The only ambient animation is the opacity pulse on skeletons, loading labels and the live glint; it is static under Reduce Motion or the app's own switch. Haptics fire only for a finished create or review, or a failed review.
 - CI runs Xcode's accessibility audit on the sign-in screen, at default and the largest text size.
 - Strings are SwiftUI literals and `SWIFT_EMIT_LOC_STRINGS` is on, so a string catalog can be added without code changes. English only ships.
 

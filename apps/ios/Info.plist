@@ -23,6 +23,13 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>This app uses the camera to scan the pairing QR code your Tallyline workspace shows, so the phone can sign in without typing anything.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>AtkinsonHyperlegibleNext-Regular.ttf</string>
+		<string>AtkinsonHyperlegibleNext-Medium.ttf</string>
+		<string>AtkinsonHyperlegibleNext-SemiBold.ttf</string>
+		<string>CommitMono-Regular.ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiredDeviceCapabilities</key>

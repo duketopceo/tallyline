@@ -139,3 +139,21 @@ final class TrackerModelTests: XCTestCase {
         XCTAssertNil(obj["title"])
     }
 }
+
+final class StorageRootTests: XCTestCase {
+    func testRedirectMovesEveryStoreAndRestores() throws {
+        let redirected = FileManager.default.temporaryDirectory.appendingPathComponent("storage-root-\(UUID().uuidString)", isDirectory: true)
+        defer { StorageRoot.redirect(to: nil); try? FileManager.default.removeItem(at: redirected) }
+        let normal = StorageRoot.folder()
+        StorageRoot.redirect(to: redirected)
+        XCTAssertEqual(StorageRoot.folder(), redirected.appendingPathComponent("Tallyline", isDirectory: true))
+        let store = JSONFileStore<[String]>.standard(named: "probe")
+        try store.write(["x"])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: redirected.appendingPathComponent("Tallyline/probe.json").path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: normal.appendingPathComponent("probe.json").path))
+        StorageRoot.redirect(to: nil)
+        XCTAssertEqual(StorageRoot.folder(), normal)
+        let group = redirected.appendingPathComponent("group", isDirectory: true)
+        XCTAssertEqual(StorageRoot.folder(in: group), group.appendingPathComponent("Tallyline", isDirectory: true))
+    }
+}
