@@ -1,0 +1,19 @@
+{
+  "name": "@tallyline/design-audit",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Static surface and control audit for Tallyline Design v1 (reads source as text)",
+  "type": "module",
+  "scripts": {
+    "audit": "node --experimental-strip-types audit.ts",
+    "audit:md": "node --experimental-strip-types audit.ts --format md",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "vitest": "^5.0.3"
+  },
+  "license": "MIT"
+}
