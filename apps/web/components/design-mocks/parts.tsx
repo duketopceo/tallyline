@@ -53,7 +53,7 @@ export function duration(startIso: string, endIso: string | null): string {
 
 export function PrimaryButton({ children, href }: { children: ReactNode; href?: string }) {
   const cls =
-    "inline-flex h-8 shrink-0 items-center rounded-sm bg-accent px-3 text-body font-medium text-on-accent transition-colors hover:bg-accent-hover active:bg-accent-pressed";
+    "inline-flex h-8 shrink-0 items-center max-[480px]:h-11 rounded-sm bg-accent px-3 text-body font-medium text-on-accent transition-colors hover:bg-accent-hover active:bg-accent-pressed";
   return href ? (
     <a href={href} className={cls}>
       {children}
@@ -67,7 +67,7 @@ export function PrimaryButton({ children, href }: { children: ReactNode; href?: 
 
 export function SecondaryButton({ children, href }: { children: ReactNode; href?: string }) {
   const cls =
-    "inline-flex h-8 shrink-0 items-center rounded-sm border border-lining px-3 text-body font-medium text-ink transition-colors hover:border-lining-strong";
+    "inline-flex h-8 shrink-0 items-center max-[480px]:h-11 rounded-sm border border-lining px-3 text-body font-medium text-ink transition-colors hover:border-lining-strong";
   return href ? (
     <a href={href} className={cls}>
       {children}

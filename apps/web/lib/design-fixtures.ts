@@ -113,8 +113,8 @@ export const followCore: FollowCore = {
     { repo: MOCK_REPO, number: 112, title: "feat(export): streaming CSV writer", state: "merged", url: `https://github.com/${MOCK_REPO}/pull/112`, unitId: "U2", runIds: [] },
   ],
   milestones: [
-    { id: "ms_1", title: "Phase 1: export core", targetDate: "2026-01-09", progress: { done: 3, total: 3 } },
-    { id: "ms_2", title: "Phase 2: delivery and recovery", targetDate: "2026-01-23", progress: { done: 1, total: 3 } },
+    { id: "ms_1", title: "Phase 1: export core", targetDate: "2026-01-09", progress: { done: 2, total: 3 } },
+    { id: "ms_2", title: "Phase 2: delivery and recovery", targetDate: "2026-01-23", progress: { done: 0, total: 3 } },
     { id: "ms_3", title: "Phase 3: scheduling", targetDate: null, progress: { done: 0, total: 2 } },
   ],
 };
@@ -206,7 +206,7 @@ interface MockOverviewRow {
 }
 
 export const overviewRows: MockOverviewRow[] = [
-  { id: "prj_harbor", name: "Harbor Ledger", repo: MOCK_REPO, waiting: 1, live: 1, openIssues: 12, phase: "Phase 2: delivery and recovery", phaseProgress: { done: 1, total: 3 } },
+  { id: "prj_harbor", name: "Harbor Ledger", repo: MOCK_REPO, waiting: 1, live: 1, openIssues: 12, phase: "Phase 1: export core", phaseProgress: { done: 2, total: 3 } },
   { id: "prj_lantern", name: "Lantern Docs", repo: "acme-labs/lantern-docs", waiting: 0, live: 2, openIssues: 7, phase: "Phase 1: content model", phaseProgress: { done: 4, total: 6 } },
   { id: "prj_quarry", name: "Quarry Sync", repo: "acme-labs/quarry-sync", waiting: 0, live: 0, openIssues: 3, phase: "Phase 3: hardening", phaseProgress: { done: 5, total: 5 } },
   { id: "prj_mobile", name: "Ledger Mobile", repo: "acme-labs/ledger-mobile", waiting: 0, live: 0, openIssues: 9, phase: "Phase 1: shell", phaseProgress: { done: 0, total: 4 } },
@@ -238,8 +238,8 @@ export const boardColumns: { state: MockIssueState; label: string }[] = [
 ];
 
 export const roadmapPhases = [
-  { id: "ms_1", title: "Phase 1: export core", target: "Jan 9", done: 3, total: 3 },
-  { id: "ms_2", title: "Phase 2: delivery and recovery", target: "Jan 23", done: 1, total: 3 },
+  { id: "ms_1", title: "Phase 1: export core", target: "Jan 9", done: 2, total: 3 },
+  { id: "ms_2", title: "Phase 2: delivery and recovery", target: "Jan 23", done: 0, total: 3 },
   { id: "ms_3", title: "Phase 3: scheduling", target: "No date", done: 0, total: 2 },
 ];
 

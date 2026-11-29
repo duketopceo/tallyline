@@ -21,6 +21,8 @@ export const MOCK_SLUGS = [
   "follow-error-core", "follow-ci-permission", "follow-no-repo", "issues", "issue-detail",
   "board", "roadmap", "settings",
 ];
+const unknown = (only ?? []).filter((s) => !MOCK_SLUGS.includes(s));
+if (unknown.length) throw new Error(`unknown SHOOT_ONLY slug(s): ${unknown.join(", ")}`);
 const sizes = [["1440", 1440, 900], ["390", 390, 844]];
 
 const browser = await chromium.launch();
@@ -45,14 +47,21 @@ for (const slug of MOCK_SLUGS) {
       const ctx = await browser.newContext({ baseURL: WEB, viewport: { width, height }, storageState: state, colorScheme: theme, reducedMotion: "reduce" });
       const page = await ctx.newPage();
       const res = await page.goto(`/design/mocks/${slug}`, { waitUntil: "networkidle" });
-      if (!res || res.status() !== 200) {
-        console.error(`${slug} ${label} ${theme}: HTTP ${res?.status()}`);
+      if (!res || res.status() !== 200 || !page.url().endsWith(`/design/mocks/${slug}`)) {
+        console.error(`${slug} ${label} ${theme}: HTTP ${res?.status()} at ${page.url()}`);
         failed++;
         await ctx.close();
         continue;
       }
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
       await page.evaluate(() => document.fonts.ready);
+      const overlay = await page.evaluate(
+        () => document.querySelector("nextjs-portal")?.shadowRoot?.querySelector("[role=dialog], dialog, [data-nextjs-dialog]")?.textContent?.trim() ?? "",
+      );
+      if (/(Runtime|Build|Console|Server) Error|Unhandled|Application error/i.test(overlay)) {
+        console.error(`${slug} ${label} ${theme}: Next error overlay present: ${overlay.slice(0, 120)}`);
+        failed++;
+      }
       await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
       await page.screenshot({ path: path.join(out, `${slug}-${label}-${theme}.png`) });
       await ctx.close();

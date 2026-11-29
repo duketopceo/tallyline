@@ -102,7 +102,7 @@ function RowShell({ selected, href, children }: { selected?: boolean; href: stri
     <Link
       href={href}
       aria-current={selected ? "true" : undefined}
-      className={`flex min-h-9 items-center gap-2 px-4 text-body transition-colors ${
+      className={`flex min-h-9 items-center gap-2 px-4 text-body transition-colors max-[480px]:min-h-11 ${
         selected ? "bg-accent-soft" : "hover:bg-surface-1"
       }`}
     >
@@ -177,6 +177,7 @@ function RunRow({ run, selected }: { run: FollowRun; selected: boolean }) {
     <RowShell href={`?sel=run:${run.id}`} selected={selected}>
       <StatusBadge tone={tone} label={label} />
       <Glint size={12} />
+      <span className="hidden shrink-0 text-xs text-ink-muted md:inline">{run.agentName}</span>
       <IdChip>{run.issueKey}</IdChip>
       <span className="min-w-0 flex-1 truncate text-ink" title={run.issueTitle}>
         {run.issueTitle}
@@ -192,7 +193,10 @@ function RunRow({ run, selected }: { run: FollowRun; selected: boolean }) {
 }
 
 function RunsPanel({ core, selected }: { core: FollowCore; selected: string }) {
-  const listed = core.runs.filter((r) => r.status !== "awaitingInput");
+  const isLive = (r: FollowRun) => ["pending", "active", "stopping"].includes(r.status);
+  const listed = core.runs
+    .filter((r) => r.status !== "awaitingInput")
+    .sort((a, b) => Number(isLive(b)) - Number(isLive(a)) || Date.parse(b.lastActivityAt) - Date.parse(a.lastActivityAt));
   const inPlan = listed.filter((r) => r.planPath);
   const outside = listed.filter((r) => !r.planPath);
   const plan = core.plans[0];
@@ -380,7 +384,7 @@ function FollowHeader({ stale }: { stale: boolean }) {
             key={t}
             href="#"
             aria-current={t === "Follow" ? "page" : undefined}
-            className={`flex h-8 items-center border-b-2 text-body transition-colors ${
+            className={`flex h-8 items-center max-[480px]:h-11 border-b-2 text-body transition-colors ${
               t === "Follow" ? "border-accent text-ink" : "border-transparent text-ink-subtle hover:text-ink"
             }`}
           >

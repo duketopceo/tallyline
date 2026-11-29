@@ -21,6 +21,20 @@ for (const vp of VIEWPORTS) {
         });
         expect(overflow.x, "horizontal overflow").toBeLessThanOrEqual(0);
         expect(overflow.y, "the app frame owns scrolling, not the document").toBeLessThanOrEqual(0);
+        // the frame owns scrolling, so the document check alone cannot see clipped or overflowing content
+        const offenders = await page.evaluate(() => {
+          const vw = window.innerWidth;
+          const out: string[] = [];
+          for (const el of document.querySelectorAll<HTMLElement>("body *")) {
+            if (el.closest("[data-scroll-x], nextjs-portal, svg")) continue;
+            const r = el.getBoundingClientRect();
+            if (r.width === 0) continue;
+            if (r.right > vw + 1 || r.left < -1) out.push(`${el.tagName} ${el.className.toString().slice(0, 60)} right=${Math.round(r.right)}`);
+            else if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX === "visible" && el.clientWidth > 0 && !el.matches("a, span, p, h1, h2, dd, dt, label, code, li")) out.push(`${el.tagName} scrollWidth ${el.scrollWidth} > ${el.clientWidth}`);
+          }
+          return out.slice(0, 5);
+        });
+        expect(offenders, "elements outside the viewport or overflowing their box").toEqual([]);
       });
     }
   });
@@ -34,6 +48,6 @@ test("an unknown mock screen is a 404", async ({ page }) => {
 test("the index lists every screen", async ({ page }) => {
   await page.goto("/design/mocks");
   for (const { slug } of MOCK_SCREENS) {
-    await expect(page.getByRole("link", { name: new RegExp(slug) }).first()).toBeVisible();
+    await expect(page.locator(`a[href="/design/mocks/${slug}"]`)).toBeVisible();
   }
 });

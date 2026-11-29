@@ -15,7 +15,7 @@ function NavItem({ label, current, hint, badge }: { label: string; current?: boo
     <a
       href="#"
       aria-current={current ? "page" : undefined}
-      className={`flex min-h-8 items-center gap-2 rounded-sm px-2 text-body transition-colors ${
+      className={`flex min-h-8 items-center max-[480px]:min-h-11 gap-2 rounded-sm px-2 text-body transition-colors ${
         current ? "bg-accent-soft text-ink" : "text-ink-subtle hover:bg-surface-2 hover:text-ink"
       }`}
     >

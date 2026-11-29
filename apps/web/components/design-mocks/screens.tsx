@@ -36,7 +36,6 @@ export function OverviewScreen() {
       <PageTitle sub="4 projects">Overview</PageTitle>
       <div className="min-h-0 flex-1 overflow-y-auto scroll-quiet">
         <div
-          role="row"
           className="sticky top-0 grid h-8 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 border-b border-lining-faint bg-canvas px-4 text-xs font-medium text-ink-subtle md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_88px_88px_88px_minmax(0,1.2fr)]"
         >
           <span>Project</span>
@@ -87,7 +86,7 @@ function IssueRow({ issue }: { issue: MockIssue }) {
   return (
     <a
       href="/design/mocks/issue-detail"
-      className="flex min-h-9 items-center gap-2 border-b border-lining-faint px-4 text-body transition-colors hover:bg-surface-1"
+      className="flex min-h-9 items-center gap-2 border-b border-lining-faint px-4 max-[480px]:min-h-11 text-body transition-colors hover:bg-surface-1"
     >
       <IdChip>{issue.key}</IdChip>
       <span className="min-w-0 flex-1 truncate text-ink" title={issue.title}>
@@ -174,7 +173,7 @@ export function BoardScreen() {
   return (
     <MockFrame current="board" title="Board">
       <PageTitle sub="Harbor Ledger">Board</PageTitle>
-      <div className="min-h-0 flex-1 snap-x overflow-x-auto overflow-y-hidden scroll-quiet lg:overflow-x-hidden">
+      <div data-scroll-x className="min-h-0 flex-1 snap-x overflow-x-auto overflow-y-hidden scroll-quiet lg:overflow-x-hidden">
         <div className="grid h-full w-max grid-cols-[repeat(4,min(300px,82vw))] gap-3 px-4 py-3 lg:w-auto lg:grid-cols-4">
           {columns.map((c) => {
             const items = mockIssues.filter((i) => i.state === c.state);
@@ -237,7 +236,7 @@ export function SettingsScreen() {
     <MockFrame current="settings" title="Settings">
       <PageTitle>Settings</PageTitle>
       <div className="min-h-0 flex-1 overflow-y-auto scroll-quiet md:grid md:grid-cols-[200px_minmax(0,1fr)]">
-        <nav aria-label="Settings" className="flex gap-1 overflow-x-auto border-b border-lining-faint px-2 py-2 md:block md:border-b-0 md:border-r">
+        <nav aria-label="Settings" data-scroll-x className="flex gap-1 overflow-x-auto border-b border-lining-faint px-2 py-2 md:block md:border-b-0 md:border-r">
           {settingsSections.map((s, i) => (
             <a
               key={s.name}

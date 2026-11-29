@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import {
   followCiSchema,
   followCoreSchema,
@@ -66,6 +67,13 @@ describe("design fixtures", () => {
   it("uses only invented hosts and github.com links", () => {
     const urls = JSON.stringify([followCore, followVersions]).match(/https?:\/\/[^"\s]+/g) ?? [];
     for (const u of urls) expect(new URL(u).host).toBe("github.com");
+  });
+
+  it("keeps the screenshot script slug list in step with MOCK_SCREENS", () => {
+    const src = readFileSync(new URL("../../../tools/e2e/scripts/shoot-mocks.mjs", import.meta.url), "utf8");
+    const block = /MOCK_SLUGS = \[([\s\S]*?)\];/.exec(src)?.[1] ?? "";
+    const slugs = [...block.matchAll(/"([a-z-]+)"/g)].map((m) => m[1]);
+    expect(slugs).toEqual(MOCK_SCREENS.map((s) => s.slug));
   });
 
   it("registers every screen slug exactly once", () => {
