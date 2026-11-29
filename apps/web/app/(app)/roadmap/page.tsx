@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/app/page-header";
 import type { RoadmapCycle, RoadmapMilestone, RoadmapProject, RoadmapTeam } from "@/components/roadmap-client";
 import { PushLoader, RoadmapLoader } from "@/components/roadmap-loader";
-import { ErrorState } from "@/components/primitives";
+import { ErrorState } from "@/components/error-state";
 import { api, type Me } from "@/lib/api";
 import { EMPTY_SUMMARY, type RoadmapSummary } from "@/lib/roadmap-pulse";
 

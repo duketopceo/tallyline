@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { MOCK_NOW } from "@/lib/design-fixtures";
 
-// Mock-only markup shaped like the planned control kit (Design v1, U5 replaces it
-// with real kit components). Tokens only: no raw colours, no off-scale sizes.
+// Mock-only atoms with no kit equivalent yet (status badge, glint, id chip, meter).
+// Controls, rows, tables, sections and async states come from @tallyline/silver-lining/react.
+// Tokens only: no raw colours, no off-scale sizes.
 
 export type Tone = "urgent" | "attention" | "healthy" | "neutral";
 
@@ -49,38 +50,6 @@ export function duration(startIso: string, endIso: string | null): string {
   const end = endIso ? Date.parse(endIso) : Date.parse(MOCK_NOW);
   const m = Math.max(0, Math.round((end - Date.parse(startIso)) / 60_000));
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, "0")}m`;
-}
-
-export function PrimaryButton({ children, href }: { children: ReactNode; href?: string }) {
-  const cls =
-    "inline-flex h-8 shrink-0 items-center max-[480px]:h-11 rounded-sm bg-accent px-3 text-body font-medium text-on-accent transition-colors hover:bg-accent-hover active:bg-accent-pressed";
-  return href ? (
-    <a href={href} className={cls}>
-      {children}
-    </a>
-  ) : (
-    <button type="button" className={cls}>
-      {children}
-    </button>
-  );
-}
-
-export function SecondaryButton({ children, href }: { children: ReactNode; href?: string }) {
-  const cls =
-    "inline-flex h-8 shrink-0 items-center max-[480px]:h-11 rounded-sm border border-lining px-3 text-body font-medium text-ink transition-colors hover:border-lining-strong";
-  return href ? (
-    <a href={href} className={cls}>
-      {children}
-    </a>
-  ) : (
-    <button type="button" className={cls}>
-      {children}
-    </button>
-  );
-}
-
-export function Skeleton({ className = "" }: { className?: string }) {
-  return <div aria-hidden className={`h-2 rounded-xs bg-surface-2 ${className}`} />;
 }
 
 export function IdChip({ children }: { children: ReactNode }) {

@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/app/page-header";
 import { PortfolioOverview } from "@/components/portfolio-overview";
-import { EmptyState, ErrorState } from "@/components/primitives";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
 import { api, type Me } from "@/lib/api";
 import type { Portfolio } from "@/lib/portfolio";
 

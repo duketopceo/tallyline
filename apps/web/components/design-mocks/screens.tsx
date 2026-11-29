@@ -1,3 +1,4 @@
+import { Button, ButtonLink, Input, Row, rowClass, Section, Table, type Column } from "@tallyline/silver-lining/react";
 import {
   boardColumns,
   issueDetail,
@@ -15,9 +16,7 @@ import {
   IdChip,
   Meter,
   PageTitle,
-  PrimaryButton,
   relative,
-  SecondaryButton,
   StatusBadge,
   type Tone,
 } from "./parts";
@@ -30,52 +29,58 @@ const ISSUE_STATE: Record<MockIssueState, [Tone, string]> = {
   done: ["healthy", "Done"],
 };
 
+type OverviewRow = (typeof overviewRows)[number];
+
+const OVERVIEW_COLUMNS: Column<OverviewRow>[] = [
+  {
+    key: "project",
+    header: "Project",
+    width: "26%",
+    cell: (r) => (
+      <a href="/design/mocks/follow" className="font-medium text-ink hover:underline">
+        {r.name}
+      </a>
+    ),
+    title: (r) => r.name,
+  },
+  { key: "repo", header: "Repo", width: "22%", mono: true, cell: (r) => r.repo },
+  {
+    key: "waiting",
+    header: "Waiting",
+    width: "12%",
+    numeric: true,
+    cell: (r) => (r.waiting > 0 ? <StatusBadge tone="urgent" label={`${r.waiting} waiting`} /> : "0"),
+    title: (r) => String(r.waiting),
+  },
+  {
+    key: "live",
+    header: "Live",
+    width: "10%",
+    numeric: true,
+    cell: (r) => (r.live > 0 ? <StatusBadge tone="healthy" label={`${r.live} live`} /> : "0"),
+    title: (r) => String(r.live),
+  },
+  { key: "open", header: "Open", width: "8%", numeric: true, cell: (r) => r.openIssues },
+  {
+    key: "phase",
+    header: "Roadmap phase",
+    width: "22%",
+    cell: (r) => (
+      <span className="flex flex-col gap-1">
+        <span className="truncate text-xs text-ink-subtle">{r.phase}</span>
+        <Meter done={r.phaseProgress.done} total={r.phaseProgress.total} />
+      </span>
+    ),
+    title: (r) => r.phase,
+  },
+];
+
 export function OverviewScreen() {
   return (
     <MockFrame current="overview" title="Overview">
       <PageTitle sub="4 projects">Overview</PageTitle>
       <div className="min-h-0 flex-1 overflow-y-auto scroll-quiet">
-        <div
-          className="sticky top-0 grid h-8 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 border-b border-lining-faint bg-canvas px-4 text-xs font-medium text-ink-subtle md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_88px_88px_88px_minmax(0,1.2fr)]"
-        >
-          <span>Project</span>
-          <span className="hidden md:block">Repo</span>
-          <span className="text-right">Waiting</span>
-          <span className="text-right">Live</span>
-          <span className="hidden text-right md:block">Open</span>
-          <span className="hidden md:block">Roadmap phase</span>
-        </div>
-        {overviewRows.map((r) => (
-          <a
-            key={r.id}
-            href="/design/mocks/follow"
-            className="grid min-h-9 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-4 border-b border-lining-faint px-4 text-body transition-colors hover:bg-surface-1 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_88px_88px_88px_minmax(0,1.2fr)]"
-          >
-            <span className="min-w-0 truncate font-medium text-ink">{r.name}</span>
-            <span className="hidden min-w-0 truncate font-mono text-xs text-ink-subtle md:block">{r.repo}</span>
-            <span className="flex justify-end">
-              {r.waiting > 0 ? (
-                <StatusBadge tone="urgent" label={`${r.waiting} waiting`} />
-              ) : (
-                <span className="font-mono text-xs tabular-nums text-ink-tertiary">0</span>
-              )}
-            </span>
-            <span className="flex justify-end">
-              {r.live > 0 ? (
-                <StatusBadge tone="healthy" label={`${r.live} live`} />
-              ) : (
-                <span className="font-mono text-xs tabular-nums text-ink-tertiary">0</span>
-              )}
-            </span>
-            <span className="hidden text-right font-mono text-xs tabular-nums text-ink md:block">{r.openIssues}</span>
-            <span className="hidden min-w-0 md:block">
-              <span className="block truncate text-xs text-ink-subtle">{r.phase}</span>
-              <span className="mt-1 block">
-                <Meter done={r.phaseProgress.done} total={r.phaseProgress.total} />
-              </span>
-            </span>
-          </a>
-        ))}
+        <Table label="Projects" columns={OVERVIEW_COLUMNS} rows={overviewRows} rowKey={(r) => r.id} density="comfortable" />
       </div>
     </MockFrame>
   );
@@ -84,10 +89,7 @@ export function OverviewScreen() {
 function IssueRow({ issue }: { issue: MockIssue }) {
   const [tone, label] = ISSUE_STATE[issue.state];
   return (
-    <a
-      href="/design/mocks/issue-detail"
-      className="flex min-h-9 items-center gap-2 border-b border-lining-faint px-4 max-[480px]:min-h-11 text-body transition-colors hover:bg-surface-1"
-    >
+    <a href="/design/mocks/issue-detail" className={rowClass()}>
       <IdChip>{issue.key}</IdChip>
       <span className="min-w-0 flex-1 truncate text-ink" title={issue.title}>
         {issue.title}
@@ -109,8 +111,8 @@ export function IssuesScreen() {
     <MockFrame current="issues" title="Issues">
       <PageTitle sub={`${mockIssues.length} issues`}>Issues</PageTitle>
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-lining-faint px-4">
-        <SecondaryButton>Project: {MOCK_PROJECT.name}</SecondaryButton>
-        <SecondaryButton>State</SecondaryButton>
+        <Button>Project: {MOCK_PROJECT.name}</Button>
+        <Button>State</Button>
         <span className="ml-auto hidden font-mono text-micro text-ink-subtle sm:block">j / k to move</span>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto scroll-quiet">
@@ -149,7 +151,7 @@ export function IssueDetailScreen() {
               ))}
             </ol>
             <div className="mt-4">
-              <PrimaryButton href="/design/mocks/follow">Answer on Follow</PrimaryButton>
+              <ButtonLink variant="primary" href="/design/mocks/follow">Answer on Follow</ButtonLink>
             </div>
           </div>
         </div>
@@ -178,12 +180,8 @@ export function BoardScreen() {
           {columns.map((c) => {
             const items = mockIssues.filter((i) => i.state === c.state);
             return (
-              <section key={c.state} aria-label={c.label} className="min-w-0 snap-start overflow-y-auto border-t border-lining">
-                <h2 className="flex h-9 items-center gap-2 text-body font-medium text-ink">
-                  {c.label}
-                  <span className="font-mono text-xs font-normal tabular-nums text-ink-subtle">{items.length}</span>
-                </h2>
-                <div className="space-y-2">
+              <Section key={c.state} title={c.label} count={items.length} className="min-w-0 snap-start overflow-y-auto">
+                <div className="mt-1 space-y-2">
                   {items.map((i) => (
                     <a
                       key={i.key}
@@ -198,7 +196,7 @@ export function BoardScreen() {
                     </a>
                   ))}
                 </div>
-              </section>
+              </Section>
             );
           })}
         </div>
@@ -254,32 +252,20 @@ export function SettingsScreen() {
           <div className="max-w-[560px]">
             <h2 className="text-headline font-semibold text-ink">Workspace</h2>
             <p className="mt-1 text-body text-ink-subtle">{settingsSections[0]?.detail}</p>
-            <label htmlFor="ws-name" className="mt-4 block text-xs font-medium text-ink-muted">
-              Name
-            </label>
-            <input
-              id="ws-name"
-              defaultValue="Acme Labs"
-              className="mt-1 h-8 w-full rounded-sm border border-lining bg-surface-1 px-2.5 text-body text-ink"
-            />
-            <label htmlFor="ws-slug" className="mt-3 block text-xs font-medium text-ink-muted">
-              Slug
-            </label>
-            <input
-              id="ws-slug"
-              defaultValue="acme-labs"
-              className="mt-1 h-8 w-full rounded-sm border border-lining bg-surface-1 px-2.5 font-mono text-body text-ink"
-            />
+            <div className="mt-4 flex flex-col gap-3">
+              <Input id="ws-name" label="Name" defaultValue="Acme Labs" />
+              <Input id="ws-slug" label="Slug" defaultValue="acme-labs" className="font-mono" />
+            </div>
             <div className="mt-4 flex gap-2">
-              <PrimaryButton>Save</PrimaryButton>
-              <SecondaryButton>Cancel</SecondaryButton>
+              <Button variant="primary">Save</Button>
+              <Button>Cancel</Button>
             </div>
             <ul className="mt-8 border-t border-lining-faint">
               {settingsSections.slice(1).map((s) => (
-                <li key={s.name} className="flex min-h-9 items-center justify-between gap-3 border-b border-lining-faint text-body">
+                <Row as="li" key={s.name} className="justify-between">
                   <span className="text-ink">{s.name}</span>
                   <span className="min-w-0 truncate text-xs text-ink-subtle">{s.detail}</span>
-                </li>
+                </Row>
               ))}
             </ul>
           </div>

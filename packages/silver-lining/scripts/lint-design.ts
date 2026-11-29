@@ -71,6 +71,7 @@ const results = await eslint.lintFiles([
   "apps/web/app/**/*.{ts,tsx}",
   "apps/web/components/**/*.{ts,tsx}",
   "apps/web/lib/**/*.{ts,tsx}",
+  "packages/silver-lining/src/react/**/*.{ts,tsx}",
 ]);
 const counts = new Map<string, number>();
 const lines: string[] = [];

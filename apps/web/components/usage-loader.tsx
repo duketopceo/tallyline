@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { LoadingState } from "./primitives";
+import { LoadingState } from "./loading-state";
 import type { UsageDay } from "./usage-charts";
 
 // ssr:false keeps recharts out of the initial bundle, like insights (R10)

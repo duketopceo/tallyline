@@ -1,8 +1,6 @@
 import type { IssueState, Priority } from "@tallyline/types";
-import type { ReactNode } from "react";
 import type { ActorRef } from "@/lib/actors";
 import { PRIORITY_ICONS } from "./app/icons";
-import { TallyMark } from "./tally-mark";
 
 // DESIGN.md signature primitives — the "silver lining" system.
 // Sparkle = agent provenance ONLY. Render it where an agent acted, never as decoration.
@@ -159,94 +157,3 @@ export function RelativeTime({ iso }: { iso: string }) {
   );
 }
 
-// DESIGN.md invariant: attention/error states ship all three together —
-// lit lining (border-lining-bright) + status color + a recommended action.
-export function ErrorState({
-  title,
-  detail,
-  actionLabel,
-  onAction,
-  actionHref,
-}: {
-  title: string;
-  detail: string;
-  actionLabel: string;
-  onAction?: () => void;
-  actionHref?: string;
-}) {
-  const action = actionHref ? (
-    <a
-      href={actionHref}
-      className="h-7 rounded-sm bg-accent px-3 text-[13px] font-medium leading-7 text-on-accent hover:bg-accent-hover"
-    >
-      {actionLabel}
-    </a>
-  ) : (
-    <button
-      type="button"
-      onClick={onAction}
-      className="h-7 rounded-sm bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover"
-    >
-      {actionLabel}
-    </button>
-  );
-  return (
-    <div
-      className="rounded-md border border-lining-bright bg-surface-2 p-4"
-      role="alert"
-    >
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-sm font-medium text-urgent">{title}</p>
-          <p className="mt-1 text-[13px] text-ink-subtle">{detail}</p>
-        </div>
-        {action}
-      </div>
-    </div>
-  );
-}
-
-export function EmptyState({
-  title,
-  detail,
-  icon,
-}: {
-  title: string;
-  detail: ReactNode;
-  icon?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center px-8 py-12 text-center">
-      {icon ?? (
-        <TallyMark size={40} quiet />
-      )}
-      <p className="mt-4 text-sm font-medium text-ink">{title}</p>
-      <p className="mt-1 max-w-sm text-[13px] text-ink-subtle">{detail}</p>
-    </div>
-  );
-}
-
-// Loading state: quiet hairline skeleton rows, shimmer-free (DESIGN.md motion rules);
-// opacity pulse is disabled under prefers-reduced-motion by globals.css.
-export function LoadingState({ label }: { label: string }) {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="flex flex-1 flex-col gap-2 p-6"
-    >
-      <span className="font-mono text-[11px] text-ink-subtle">{label}</span>
-      {[72, 56, 64, 40].map((w, i) => (
-        <div
-          key={i}
-          className="h-9 rounded-xs border-b border-lining-faint"
-        >
-          <div
-            className="mt-3 h-2 rounded-full bg-surface-3"
-            style={{ width: `${w}%` }}
-          />
-        </div>
-      ))}
-    </div>
-  );
-}

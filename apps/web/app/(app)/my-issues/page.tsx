@@ -1,6 +1,7 @@
 import { PageHeader } from "@/components/app/page-header";
 import { IssueListClient, type IssueGroup, type ListIssue } from "@/components/issue-list-client";
-import { EmptyState, ErrorState } from "@/components/primitives";
+import { EmptyState } from "@/components/empty-state";
+import { ErrorState } from "@/components/error-state";
 import { api, type Me } from "@/lib/api";
 
 const RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3, none: 4 };

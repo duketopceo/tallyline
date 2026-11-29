@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { EmptyState, Sparkle } from "@/components/primitives";
+import { Sparkle } from "@/components/primitives";
+import { EmptyState } from "@/components/empty-state";
 
 export interface FeedEvent {
   id: string;

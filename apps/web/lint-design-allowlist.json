@@ -118,7 +118,7 @@
       "tracking": "U4 migration (frontend polish plan)"
     },
     "apps/web/components/account/ui.tsx": {
-      "count": 7,
+      "count": 2,
       "tracking": "U4 migration (frontend polish plan)"
     },
     "apps/web/components/account/workspace-settings.tsx": {
@@ -242,7 +242,7 @@
       "tracking": "U4 migration (frontend polish plan)"
     },
     "apps/web/components/primitives.tsx": {
-      "count": 9,
+      "count": 4,
       "tracking": "U4 migration (frontend polish plan)"
     },
     "apps/web/components/project-updates.tsx": {
@@ -294,7 +294,7 @@
       "tracking": "U4 migration (frontend polish plan)"
     },
     "apps/web/components/settings/ui.tsx": {
-      "count": 6,
+      "count": 1,
       "tracking": "U4 migration (frontend polish plan)"
     },
     "apps/web/components/welcome-checklist.tsx": {

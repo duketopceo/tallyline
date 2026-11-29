@@ -1,2 +1,7 @@
 import { defineConfig } from "vitest/config";
-export default defineConfig({ test: { include: ["test/**/*.test.ts", "src/**/*.test.ts"] } });
+
+// React kit tests (test/react/*.test.tsx) opt into jsdom with a `@vitest-environment` docblock.
+export default defineConfig({
+  oxc: { jsx: { runtime: "automatic" } },
+  test: { include: ["test/**/*.test.ts", "test/**/*.test.tsx", "src/**/*.test.ts"] },
+});

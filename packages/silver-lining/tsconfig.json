@@ -4,6 +4,7 @@
     "noEmit": true,
     "rootDir": ".",
     "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
     "types": ["node"],
     "tsBuildInfoFile": ".tsbuildinfo"
   },

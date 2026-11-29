@@ -2,7 +2,7 @@ import { FilterBar } from "@/components/app/filter-bar";
 import { PageHeader } from "@/components/app/page-header";
 import { BoardLoader } from "@/components/board-loader";
 import type { ListIssue } from "@/components/issue-list-client";
-import { ErrorState } from "@/components/primitives";
+import { ErrorState } from "@/components/error-state";
 import { api, type Me } from "@/lib/api";
 import { apiQuery, parseFilters } from "@/lib/filters";
 

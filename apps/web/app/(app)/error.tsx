@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { ErrorState } from "@/components/primitives";
+import { ErrorState } from "@/components/error-state";
 import { captureWebException } from "@/lib/telemetry";
 
 export default function AppError({ error, reset }: { error: Error; reset: () => void }) {

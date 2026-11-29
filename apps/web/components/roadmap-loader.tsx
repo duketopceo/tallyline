@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { LoadingState } from "./primitives";
+import { LoadingState } from "./loading-state";
 import type { RoadmapSummary } from "@/lib/roadmap-pulse";
 import type {
   RoadmapCycle,
