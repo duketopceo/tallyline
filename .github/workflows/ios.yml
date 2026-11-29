@@ -56,7 +56,7 @@ jobs:
         id: sim
         env:
           SIM_DEVICE: iPhone 17
-          SIM_RUNTIME: iOS 26.6
+          SIM_RUNTIME: iOS 26.5
         run: |
           xcrun simctl list runtimes
           udid=$(xcrun simctl list devices available -j | SIM_RUNTIME_KEY="${SIM_RUNTIME// /-}" python3 -c '
