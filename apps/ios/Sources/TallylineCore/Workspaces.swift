@@ -107,10 +107,7 @@ extension IssueCacheDirectory {
     /// Every cache file, including the pre-switcher single `issue-cache.json`.
     /// Sign-out: nothing from any workspace stays on the phone.
     public func deleteAll() {
-        let base = directory
-            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        let folder = base.appendingPathComponent("Tallyline", isDirectory: true)
+        let folder = StorageRoot.folder(in: directory)
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
         for file in files where file.lastPathComponent.hasPrefix(Self.prefix) && file.pathExtension == "json" {
             try? FileManager.default.removeItem(at: file)

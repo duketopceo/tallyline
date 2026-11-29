@@ -1,5 +1,30 @@
 import Foundation
 
+/// Where the app keeps its JSON files: `<base>/Tallyline`. The base is
+/// Application Support unless something (fixture mode) points it elsewhere, so
+/// a stub session never touches the real outbox or cache.
+public enum StorageRoot {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var overrideBase: URL?
+
+    /// Redirects every store to `<url>/Tallyline`. Call before any store is made.
+    public static func redirect(to url: URL?) {
+        lock.lock(); defer { lock.unlock() }
+        overrideBase = url
+    }
+
+    /// The folder holding the files, for `directory` (an explicit base, such as
+    /// an App Group container) or the default base.
+    public static func folder(in directory: URL? = nil) -> URL {
+        lock.lock(); defer { lock.unlock() }
+        let base = directory
+            ?? overrideBase
+            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        return base.appendingPathComponent("Tallyline", isDirectory: true)
+    }
+}
+
 /// A small Codable value persisted as one JSON file, written atomically.
 ///
 /// The plan named SwiftData (GRDB as fallback). A JSON file was chosen instead:
@@ -16,10 +41,7 @@ public final class JSONFileStore<Value: Codable & Sendable>: @unchecked Sendable
 
     /// Store under Application Support (or the App Group container when given).
     public static func standard(named name: String, in directory: URL? = nil) -> JSONFileStore<Value> {
-        let base = directory
-            ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        return JSONFileStore(url: base.appendingPathComponent("Tallyline", isDirectory: true).appendingPathComponent("\(name).json"))
+        JSONFileStore(url: StorageRoot.folder(in: directory).appendingPathComponent("\(name).json"))
     }
 
     public func read() throws -> Value? {

@@ -36,11 +36,11 @@ enum FixtureMode {
         serverURL: URL(string: "https://fixture.invalid")!
     )
 
-    /// A signed-in session whose HTTP goes to `FixtureURLProtocol`. Local state
-    /// from earlier launches is cleared first so every launch starts the same.
+    /// A signed-in session whose HTTP goes to `FixtureURLProtocol`. Storage is
+    /// redirected to a fresh fixture-only folder first.
     @MainActor
     static func makeSession() -> SessionModel {
-        resetLocalState()
+        useFreshStorage()
         let store = InMemoryCredentialStore()
         try? store.save(credential)
         let configuration = URLSessionConfiguration.ephemeral
@@ -52,9 +52,13 @@ enum FixtureMode {
         )
     }
 
-    private static func resetLocalState() {
-        guard let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return }
-        try? FileManager.default.removeItem(at: base.appendingPathComponent("Tallyline", isDirectory: true))
+    /// Fixture data lives in its own temporary folder, never in the real
+    /// Application Support store, so a Debug run with the fixture argument cannot
+    /// delete a developer's pending writes. It starts empty on every launch.
+    private static func useFreshStorage() {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("tallyline-fixture-mode", isDirectory: true)
+        try? FileManager.default.removeItem(at: root)
+        StorageRoot.redirect(to: root)
     }
 }
 
