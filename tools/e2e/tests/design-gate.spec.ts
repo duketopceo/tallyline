@@ -168,7 +168,6 @@ test.describe("@design-gate screens", () => {
     for (const target of targets) {
       test(`${target.key} @${vp.name}`, async ({ browser }) => {
         const ctx = await browser.newContext({
-          baseURL: `http://localhost:${process.env.E2E_WEB_PORT ?? "3110"}`,
           viewport: { width: vp.width, height: vp.height },
           storageState: target.out ? { cookies: [], origins: [] } : "tests/.auth/session.json",
         });

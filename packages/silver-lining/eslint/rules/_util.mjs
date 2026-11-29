@@ -94,3 +94,8 @@ export function enclosingComponent(node) {
   }
   return null;
 }
+
+/** Name of an object property key, whether written as an identifier or a string. */
+export function propKey(node) {
+  return node.key.type === "Identifier" ? node.key.name : node.key.value;
+}

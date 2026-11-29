@@ -1,4 +1,4 @@
-import { classInfo, readStrings } from "./_util.mjs";
+import { classInfo, propKey, readStrings } from "./_util.mjs";
 
 // No gradients and no glass (backdrop-filter) in content.
 const GRADIENT_CLASS = /^(?:bg-(?:gradient-to-\w+|linear-.+|radial(?:-.+)?|conic(?:-.+)?)|(?:from|via|to)-.+)$/;
@@ -28,7 +28,7 @@ export default {
         }
       },
       Property(node) {
-        const key = node.key.type === "Identifier" ? node.key.name : node.key.value;
+        const key = propKey(node);
         if (key === "backdropFilter" || key === "WebkitBackdropFilter") {
           context.report({ node, messageId: "glass", data: { value: key } });
         } else if (key === "background" || key === "backgroundImage") {

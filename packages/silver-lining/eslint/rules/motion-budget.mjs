@@ -1,8 +1,11 @@
-import { classInfo, readStrings } from "./_util.mjs";
+import { readFileSync } from "node:fs";
+import { classInfo, propKey, readStrings } from "./_util.mjs";
 
-// Motion budget (DESIGN.md, rule 5): 120, 150 or 180 ms (the duration tokens) on the token
+const MOTION = JSON.parse(readFileSync(new URL("../../tokens.json", import.meta.url), "utf8")).motion;
+
+// Motion budget (DESIGN.md, rule 5): the duration tokens (tokens.json motion) on the token
 // easing, for state changes only. No bounce, ping or springs, no stock easings.
-const OK_DURATIONS = new Set([120, 150, 180]);
+const OK_DURATIONS = new Set(Object.values(MOTION.duration).map((d) => Number.parseFloat(d)));
 const BAD_EASE = /^ease-(?:in|out|in-out|linear)$/;
 const BAD_ANIMATE = /^animate-(?:bounce|ping)$/;
 
@@ -39,7 +42,7 @@ export default {
         }
       },
       Property(node) {
-        const key = node.key.type === "Identifier" ? node.key.name : node.key.value;
+        const key = propKey(node);
         if (key === "transitionDuration" || key === "animationDuration") {
           const v = node.value;
           if (v.type === "Literal") {

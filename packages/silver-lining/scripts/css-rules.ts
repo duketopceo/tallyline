@@ -4,7 +4,8 @@
 //   css/outline-removed    outline: none/0 with no replacement in the same rule
 //   css/overlay-shadow     box-shadow outside an overlay selector or an overlay token
 //   css/gradient-glass     gradients and backdrop-filter
-import postcss, { type AtRule, type Container, type Declaration, type Document, type Rule } from "postcss";
+import { readFileSync } from "node:fs";
+import postcss, { type AtRule, type Container, type Declaration, type Document, type Root, type Rule } from "postcss";
 
 export type CssRuleId = "css/banned-font" | "css/motion-budget" | "css/outline-removed" | "css/overlay-shadow" | "css/gradient-glass";
 
@@ -14,12 +15,13 @@ export interface CssViolation {
   message: string;
 }
 
-const OK_MS = new Set([120, 150, 180]);
+const MOTION = (JSON.parse(readFileSync(new URL("../tokens.json", import.meta.url), "utf8")) as { motion: { duration: Record<string, string>; easing: string } }).motion;
+const OK_MS = new Set(Object.values(MOTION.duration).map((d) => Number.parseFloat(d)));
 const OVERLAY_SELECTOR = /dialog|popover|menu|tooltip|overlay|toast|modal|listbox|palette/i;
 const OVERLAY_SHADOW = /^var\(--(?:shadow-(?:overlay|tooltip)|sl-shadow-(?:overlay|tooltip))\)$/;
 const STOCK_EASING = /(?<![\w-])(?:ease|ease-in|ease-out|ease-in-out|linear)(?![\w-])/;
 const CURVE = /cubic-bezier\(([^)]*)\)/g;
-const TOKEN_CURVE = /^0?\.2,0,0,1$/;
+const TOKEN_CURVE = MOTION.easing.replace(/\s+/g, "");
 
 function durationsOf(value: string): number[] {
   const out: number[] = [];
@@ -40,17 +42,18 @@ function ruleSelector(decl: Declaration): string {
   return decl.parent?.type === "rule" ? (decl.parent as Rule).selector : "";
 }
 
-function siblings(decl: Declaration, props: RegExp): boolean {
+function hasReplacementDecl(decl: Declaration, props: RegExp): boolean {
   let found = false;
   decl.parent?.walkDecls((d) => {
-    if (d !== decl && props.test(d.prop) && !/^(?:none|0|initial)$/.test(d.value.trim())) found = true;
+    if (!found && d !== decl && props.test(d.prop) && !/^(?:none|0|initial)$/.test(d.value.trim())) found = true;
   });
   return found;
 }
 
-export function cssViolations(source: string, file = "input.css"): CssViolation[] {
+/** Takes source text, or a root the caller already parsed. */
+export function cssViolations(source: string | Root, file = "input.css"): CssViolation[] {
   const out: CssViolation[] = [];
-  const root = postcss.parse(source, { from: file });
+  const root = typeof source === "string" ? postcss.parse(source, { from: file }) : source;
   root.walkDecls((decl) => {
     const line = decl.source?.start?.line ?? 0;
     const value = decl.value.replace(/url\([^)]*\)/g, "").trim();
@@ -71,24 +74,25 @@ export function cssViolations(source: string, file = "input.css"): CssViolation[
         const bare = value.replace(CURVE, "");
         if (STOCK_EASING.test(bare)) add("css/motion-budget", "stock easing: use var(--ease-standard)");
         for (const m of value.matchAll(CURVE)) {
-          if (!TOKEN_CURVE.test(m[1]!.replace(/\s+/g, ""))) add("css/motion-budget", "curve is not cubic-bezier(0.2, 0, 0, 1)");
+          if (`cubic-bezier(${m[1]!.replace(/\s+/g, "")})` !== TOKEN_CURVE) add("css/motion-budget", "curve is not cubic-bezier(0.2, 0, 0, 1)");
         }
       }
     }
 
     if (prop === "outline" || prop === "outline-style" || prop === "outline-width") {
       const none = /^(?:none|0|0px)$/.test(value) || (prop === "outline" && /^(?:none|0)\b/.test(value));
-      const replaced = siblings(decl, /^(?:box-shadow|border(?:-color)?|outline-color)$/) || /:not\(:focus-visible\)/.test(ruleSelector(decl));
+      const replaced = hasReplacementDecl(decl, /^(?:box-shadow|border(?:-color)?|outline-color)$/) || /:not\(:focus-visible\)/.test(ruleSelector(decl));
       if (none && !replaced) add("css/outline-removed", "outline removed with no replacement: keep the focus ring");
     }
 
     if (prop === "box-shadow") {
-      const ok = value === "none" || OVERLAY_SHADOW.test(value) || OVERLAY_SELECTOR.test(ruleSelector(decl)) || /^0 0 0 \d+px var\(--[\w-]+\)$/.test(value) && /:focus/.test(ruleSelector(decl));
+      const isFocusRing = /^0 0 0 \d+px var\(--[\w-]+\)$/.test(value) && /:focus/.test(ruleSelector(decl));
+      const ok = value === "none" || OVERLAY_SHADOW.test(value) || OVERLAY_SELECTOR.test(ruleSelector(decl)) || isFocusRing;
       if (!ok) add("css/overlay-shadow", "shadow outside an overlay: use a hairline");
     }
 
-    if (/(?:linear|radial|conic)-gradient\(/.test(value) && /^(?:background|background-image|mask|mask-image|border-image)/.test(prop)) {
-      if (!/mask/.test(prop)) add("css/gradient-glass", "gradient: surfaces are flat tokens");
+    if (/(?:linear|radial|conic)-gradient\(/.test(value) && /^(?:background|background-image|border-image)/.test(prop)) {
+      add("css/gradient-glass", "gradient: surfaces are flat tokens");
     }
     if (prop === "backdrop-filter" || prop === "-webkit-backdrop-filter") {
       if (value !== "none") add("css/gradient-glass", "backdrop-filter: no glass in content");

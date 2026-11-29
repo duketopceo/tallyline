@@ -2,7 +2,10 @@
 // Commit Mono for IDs, timestamps, code and numeric columns.
 const BANNED = /(?<![\w-])(?:Inter|Roboto)(?![\w-])/i;
 const FONT_CLASS = /(?<![\w-])font-\[[^\]]*(?:Inter|Roboto)[^\]]*\]/i;
+const FONT_FAMILY_DECL = /font-family\s*:[^;]*(?:Inter|Roboto)/i;
 const BANNED_IMPORT = /^(?:@fontsource(?:-variable)?\/(?:inter|roboto)(?:[-/].*)?|geist(?:\/.*)?)$/i;
+
+const hasBannedFontText = (text) => FONT_CLASS.test(text) || FONT_FAMILY_DECL.test(text);
 
 export default {
   meta: {
@@ -20,11 +23,11 @@ export default {
         const p = node.parent;
         const inFontProp = p?.type === "Property" && ["fontFamily", "font-family", "font"].includes(p.key.name ?? p.key.value);
         if (inFontProp && BANNED.test(node.value)) report(node, node.value);
-        else if (FONT_CLASS.test(node.value) || /font-family\s*:[^;]*(?:Inter|Roboto)/i.test(node.value)) report(node, node.value);
+        else if (hasBannedFontText(node.value)) report(node, node.value);
       },
       TemplateElement(node) {
         const text = node.value.cooked ?? "";
-        if (FONT_CLASS.test(text) || /font-family\s*:[^;]*(?:Inter|Roboto)/i.test(text)) report(node, text.trim());
+        if (hasBannedFontText(text)) report(node, text.trim());
       },
       ImportDeclaration(node) {
         const src = String(node.source.value);

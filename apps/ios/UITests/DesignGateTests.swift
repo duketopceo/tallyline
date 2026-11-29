@@ -63,15 +63,20 @@ final class DesignGateTests: TallylineUITestCase {
         }
     }
 
+    static func screen(_ name: String) -> PrimaryScreen {
+        guard let found = screens.first(where: { $0.name == name }) else { fatalError("No primary screen named \(name)") }
+        return found
+    }
+
     // MARK: Screens
 
-    @MainActor func testHomeGate() throws { try gate(Self.screens[0]) }
-    @MainActor func testNowGate() throws { try gate(Self.screens[1]) }
-    @MainActor func testIssuesGate() throws { try gate(Self.screens[2]) }
-    @MainActor func testProjectsGate() throws { try gate(Self.screens[3]) }
-    @MainActor func testReviewGate() throws { try gate(Self.screens[4]) }
-    @MainActor func testSearchGate() throws { try gate(Self.screens[5]) }
-    @MainActor func testKitGalleryGate() throws { try gate(Self.screens[6]) }
+    @MainActor func testHomeGate() throws { try gate(Self.screen("home")) }
+    @MainActor func testNowGate() throws { try gate(Self.screen("now")) }
+    @MainActor func testIssuesGate() throws { try gate(Self.screen("issues")) }
+    @MainActor func testProjectsGate() throws { try gate(Self.screen("projects")) }
+    @MainActor func testReviewGate() throws { try gate(Self.screen("review")) }
+    @MainActor func testSearchGate() throws { try gate(Self.screen("search")) }
+    @MainActor func testKitGalleryGate() throws { try gate(Self.screen("kit-gallery")) }
 
     @MainActor
     func testEveryScreenHasAGateTest() {

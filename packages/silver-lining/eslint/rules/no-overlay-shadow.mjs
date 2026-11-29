@@ -1,4 +1,4 @@
-import { attrString, classInfo, getAttr, tagName } from "./_util.mjs";
+import { attrString, classInfo, getAttr, propKey, tagName } from "./_util.mjs";
 
 // Depth is hairlines. The only shadows are shadow-overlay and shadow-tooltip, and only on
 // an overlay: a positioned element, a dialog/menu/listbox/tooltip role, or a popover.
@@ -35,7 +35,7 @@ export default {
         }
       },
       Property(node) {
-        const key = node.key.type === "Identifier" ? node.key.name : node.key.value;
+        const key = propKey(node);
         if (key !== "boxShadow" && key !== "filter") return;
         const v = node.value;
         if (v.type !== "Literal" || typeof v.value !== "string") return;

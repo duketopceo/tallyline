@@ -6,7 +6,7 @@ const CONTAINERS = new Set(["div", "section", "article", "aside", "li", "Section
 const RADIUS = /^rounded(?:-(?:md|lg|xl|2xl|3xl|\[[^\]]+\]))?$/;
 const BOX_BORDER = /^border(?:-\d+)?$/;
 
-export function isCard(opening) {
+function isCard(opening) {
   const tag = tagName(opening);
   if (tag === "Card") return true;
   if (!CONTAINERS.has(tag)) return false;

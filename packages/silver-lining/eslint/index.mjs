@@ -21,6 +21,7 @@ import noGradientGlass from "./rules/no-gradient-glass.mjs";
 import noNestedCard from "./rules/no-nested-card.mjs";
 import noOverlayShadow from "./rules/no-overlay-shadow.mjs";
 import numericTabular from "./rules/numeric-tabular.mjs";
+import { propKey } from "./rules/_util.mjs";
 
 // The scale comes from tokens.json (generated from src/scale.ts), never a hand-kept list.
 const TOKENS = JSON.parse(readFileSync(new URL("../tokens.json", import.meta.url), "utf8"));
@@ -163,7 +164,7 @@ const noOffscaleFont = {
         check(node, node.value.cooked ?? "");
       },
       Property(node) {
-        const key = node.key.type === "Identifier" ? node.key.name : node.key.value;
+        const key = propKey(node);
         if (key !== "fontSize") return;
         const v = node.value;
         if (v.type === "Literal" && typeof v.value === "number") checkPx(v, v.value);

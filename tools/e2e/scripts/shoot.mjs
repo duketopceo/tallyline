@@ -21,6 +21,7 @@ await ctx0.close();
 
 const ISSUE = process.env.SHOOT_ISSUE ?? "TLY-37";
 const screens = SCREENS.filter((s) => !s.path.includes(":project")).map((s) => [s.name, resolvePath(s.path, { issue: ISSUE, project: "" }), s.kind === "out" ? "out" : undefined]);
+const FULL = new Set(SCREENS.filter((s) => s.full).map((s) => s.name));
 const sizes = [["1440", 1440, 900], ["390", 390, 844]];
 for (const [name, path, kind] of screens) {
   if (only && !only.includes(name)) continue;
@@ -36,7 +37,7 @@ for (const [name, path, kind] of screens) {
       await page.evaluate((t) => document.documentElement.setAttribute("data-theme", t), theme);
       await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
       await page.waitForTimeout(500);
-      const full = name === "landing";
+      const full = FULL.has(name);
       await page.screenshot({ path: `${out}/${prefix}${name}-${sz}-${theme}.png`, fullPage: full });
       await ctx.close();
     }

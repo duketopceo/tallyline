@@ -28,6 +28,7 @@ export async function probeOverflow(page: Page): Promise<string[]> {
       if (el.closest("[data-scroll-x], nextjs-portal, svg, [aria-hidden='true']")) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
+      if (!(r.right > vw + 1 || r.left < -1)) continue;
       const style = getComputedStyle(el);
       if (style.visibility === "hidden" || style.display === "none" || style.position === "fixed") continue;
       // an ancestor that scrolls or clips owns this overflow on purpose
@@ -40,9 +41,7 @@ export async function probeOverflow(page: Page): Promise<string[]> {
         }
       }
       if (owned) continue;
-      if (r.right > vw + 1 || r.left < -1) {
-        out.set(sig(el), `${sig(el).slice(0, 60)} spans ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`);
-      }
+      out.set(sig(el), `${sig(el).slice(0, 60)} spans ${Math.round(r.left)}..${Math.round(r.right)} of ${vw}`);
     }
     return [...out.values()];
   });

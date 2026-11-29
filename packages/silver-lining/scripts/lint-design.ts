@@ -62,7 +62,7 @@ for (const file of cssFiles) {
     }
   });
   // Design v1 CSS rules run as a ratchet: baselined per file and rule, new ones fail.
-  for (const v of cssViolations(readFileSync(file, "utf8"), file)) {
+  for (const v of cssViolations(root, file)) {
     const key = ruleKey(relative(repoRoot, file), v.rule);
     cssCounts.set(key, (cssCounts.get(key) ?? 0) + 1);
     cssLines.push(`${relative(repoRoot, file)}:${v.line}:0  ${v.message}`);
