@@ -46,7 +46,6 @@ final class DesignGateTests: TallylineUITestCase {
     /// The same, for the largest accessibility text size. Shrink only.
     static let largeTextExceptions: [String: Set<String>] = [
         "projects": ["textClipped"],
-        "search": ["textClipped"],
     ]
 
     static let auditTypes: XCUIAccessibilityAuditType = [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped]
