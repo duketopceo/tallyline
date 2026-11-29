@@ -5,7 +5,7 @@ import { attrString, classInfo, getAttr, propKey, tagName } from "./_util.mjs";
 const OVERLAY_ROLES = new Set(["dialog", "alertdialog", "menu", "listbox", "tooltip", "combobox"]);
 const SHADOW = /^(?:inset-|drop-|text-)?shadow(?:-.+)?$/;
 const OVERLAY_TOKEN = /^shadow-(?:overlay|tooltip)$/;
-const OVERLAY_VAR = /var\(--(?:shadow-(?:overlay|tooltip))\)/;
+const OVERLAY_VAR = /^var\(--shadow-(?:overlay|tooltip)\)$/;
 
 function isOverlay(opening) {
   const { bases } = classInfo(opening);
@@ -40,7 +40,7 @@ export default {
         const v = node.value;
         if (v.type !== "Literal" || typeof v.value !== "string") return;
         if (key === "filter" && !/drop-shadow\(/.test(v.value)) return;
-        if (v.value === "none" || OVERLAY_VAR.test(v.value)) return;
+        if (v.value === "none" || OVERLAY_VAR.test(v.value.trim())) return;
         context.report({ node, messageId: "shadow", data: { value: `${key}: ${v.value}` } });
       },
     };

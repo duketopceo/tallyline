@@ -21,7 +21,7 @@ export default {
         const { bases } = classInfo(node);
         const hasGradient = bases.some((b) => /^bg-(?:gradient|linear|radial|conic)/.test(b));
         for (const b of bases) {
-          if (GLASS_CLASS.test(b)) context.report({ node, messageId: "glass", data: { value: b } });
+          if (GLASS_CLASS.test(b) && !/-none$/.test(b)) context.report({ node, messageId: "glass", data: { value: b } });
           else if (GRADIENT_CLASS.test(b) && (!GRADIENT_STOP.test(b) || hasGradient)) {
             context.report({ node, messageId: "gradient", data: { value: b } });
           }
@@ -30,6 +30,7 @@ export default {
       Property(node) {
         const key = propKey(node);
         if (key === "backdropFilter" || key === "WebkitBackdropFilter") {
+          if (node.value.type === "Literal" && node.value.value === "none") return;
           context.report({ node, messageId: "glass", data: { value: key } });
         } else if (key === "background" || key === "backgroundImage") {
           const { text } = readStrings(node.value);

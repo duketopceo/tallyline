@@ -33,7 +33,7 @@ function durationsOf(value: string): number[] {
 
 function inReducedMotion(decl: Declaration): boolean {
   for (let p: Container | Document | undefined = decl.parent; p; p = p.parent) {
-    if (p.type === "atrule" && (p as AtRule).name === "media" && /prefers-reduced-motion/.test((p as AtRule).params)) return true;
+    if (p.type === "atrule" && (p as AtRule).name === "media" && /prefers-reduced-motion:\s*reduce/.test((p as AtRule).params)) return true;
   }
   return false;
 }
@@ -81,12 +81,12 @@ export function cssViolations(source: string | Root, file = "input.css"): CssVio
 
     if (prop === "outline" || prop === "outline-style" || prop === "outline-width") {
       const none = /^(?:none|0|0px)$/.test(value) || (prop === "outline" && /^(?:none|0)\b/.test(value));
-      const replaced = hasReplacementDecl(decl, /^(?:box-shadow|border(?:-color)?|outline-color)$/) || /:not\(:focus-visible\)/.test(ruleSelector(decl));
+      const replaced = hasReplacementDecl(decl, /^(?:box-shadow|border(?:-color)?)$/) || /:not\(:focus-visible\)/.test(ruleSelector(decl));
       if (none && !replaced) add("css/outline-removed", "outline removed with no replacement: keep the focus ring");
     }
 
     if (prop === "box-shadow") {
-      const isFocusRing = /^0 0 0 \d+px var\(--[\w-]+\)$/.test(value) && /:focus/.test(ruleSelector(decl));
+      const isFocusRing = value.split(",").every((part) => /^(?:inset )?0 0 0 \d+px var\(--[\w-]+\)$/.test(part.trim())) && /:focus/.test(ruleSelector(decl));
       const ok = value === "none" || OVERLAY_SHADOW.test(value) || OVERLAY_SELECTOR.test(ruleSelector(decl)) || isFocusRing;
       if (!ok) add("css/overlay-shadow", "shadow outside an overlay: use a hairline");
     }

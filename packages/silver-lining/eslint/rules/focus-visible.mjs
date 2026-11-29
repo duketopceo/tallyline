@@ -7,6 +7,9 @@ import { classInfo, getAttr, hasSpread, tagName } from "./_util.mjs";
 //   - a click handler on a non-focusable element (nothing to focus, no keyboard path)
 const REMOVES = /^(?:outline-none|outline-hidden|outline-0|ring-0)$/;
 const FOCUS_ONLY = /^focus:(?:ring|outline|border|shadow)/;
+// a focus indicator that actually draws: a ring, a border, a shadow or an outline with a width or style
+// (offset-only and colour-only utilities draw nothing)
+const DRAWS_FOCUS = /^(?:ring|border|shadow|outline-(?:\d+|solid|dashed|dotted|double|\[))/;
 const NATIVE = new Set(["button", "a", "input", "select", "textarea", "summary", "label", "option", "form"]);
 
 export default {
@@ -25,7 +28,7 @@ export default {
         const tag = tagName(node);
         const { tokens, bases } = classInfo(node);
         // a replacement is a focus-visible ring, outline or border that is itself not a removal
-        const hasVisible = tokens.some((t, i) => /(?:^|:)focus-visible:/.test(t) && /^(?:ring|outline|border|shadow)/.test(bases[i]) && !REMOVES.test(bases[i]));
+        const hasVisible = tokens.some((t, i) => /(?:^|:)focus-visible:/.test(t) && DRAWS_FOCUS.test(bases[i]) && !REMOVES.test(bases[i]));
         for (let i = 0; i < tokens.length; i++) {
           const token = tokens[i];
           if (REMOVES.test(bases[i])) {
@@ -37,8 +40,8 @@ export default {
           }
         }
         if (/^[a-z]/.test(tag) && !NATIVE.has(tag) && getAttr(node, "onClick") && !hasSpread(node)) {
-          const role = getAttr(node, "role");
-          if (!role && !getAttr(node, "tabIndex")) context.report({ node, messageId: "unfocusable", data: { tag } });
+          // a role does not make an element focusable: it needs a tabIndex
+          if (!getAttr(node, "tabIndex")) context.report({ node, messageId: "unfocusable", data: { tag } });
         }
       },
     };

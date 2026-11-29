@@ -18,6 +18,7 @@ const here = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 const repoRoot = resolve(here("."), "../..");
 const allowlistPath = resolve(repoRoot, "apps/web/lint-design-allowlist.json");
 const update = process.argv.includes("--update-allowlist");
+const seed = process.argv.includes("--seed-allowlist");
 
 interface Allowlist {
   _comment?: string;
@@ -102,13 +103,28 @@ const allow: Allowlist = JSON.parse(readFileSync(allowlistPath, "utf8"));
 const total = [...counts.values()].reduce((a, b) => a + b, 0);
 const allowedTotal = Object.values(allow.files).reduce((a, e) => a + e.count, 0);
 
-if (update) {
+if (update || seed) {
+  if (seed && process.env.CI) {
+    console.error("--seed-allowlist records today's state and must never run in CI");
+    process.exit(1);
+  }
   const next: Allowlist = { ...(allow._comment ? { _comment: allow._comment } : {}), files: {} };
+  const refused: string[] = [];
   for (const [f, n] of [...counts].sort()) {
+    const had = allow.files[f]?.count;
+    // --update-allowlist only ever lowers a count; --seed-allowlist records new keys and raises
+    if (!seed && (had === undefined || n > had)) {
+      refused.push(`${f}: ${n} found, baseline ${had ?? "none"}`);
+      continue;
+    }
     next.files[f] = { count: n, tracking: allow.files[f]?.tracking ?? (f.includes("#") ? "U8-U12 migration (design v1 plan)" : "U4 migration (frontend polish plan)") };
   }
+  if (refused.length > 0) {
+    console.error(`Refusing to raise the baseline (fix these instead):\n  ${refused.join("\n  ")}`);
+    process.exit(1);
+  }
   writeFileSync(allowlistPath, `${JSON.stringify(next, null, 2)}\n`);
-  console.log(`allowlist rewritten: ${total} violations in ${counts.size} files`);
+  console.log(`allowlist rewritten: ${total} violations in ${Object.keys(next.files).length} entries`);
   process.exit(0);
 }
 

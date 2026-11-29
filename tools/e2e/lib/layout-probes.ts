@@ -62,7 +62,7 @@ export async function probeClipping(page: Page): Promise<string[]> {
       if (!clippedX && !clippedY) continue;
       let titled = false;
       for (let p: HTMLElement | null = el; p && p !== document.body && !titled; p = p.parentElement) {
-        titled = p.hasAttribute("title") || p.hasAttribute("data-full-text");
+        titled = (p.getAttribute("title") ?? "").trim() !== "" || p.hasAttribute("data-full-text");
         if (p !== el && p.getAttribute("data-sl-control") === "row") break;
       }
       const key = `${el.tagName.toLowerCase()}.${String(el.className)}`;
@@ -142,7 +142,8 @@ export async function probeRowHeight(page: Page, max = MAX_ROW_PX): Promise<stri
 
 export async function probeAxe(page: Page): Promise<string[]> {
   const results = await new AxeBuilder({ page }).withTags(AXE_TAGS).exclude("nextjs-portal").analyze();
-  return results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.length} node(s)`);
+  // one entry per violating element, so a second bad element on a baselined screen is a new violation
+  return results.violations.flatMap((v) => v.nodes.map((n) => `${v.id} (${v.impact}): ${n.target.join(" ")}`));
 }
 
 export async function runProbes(page: Page): Promise<ProbeResult> {

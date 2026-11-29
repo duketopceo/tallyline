@@ -173,6 +173,7 @@ const FIXTURES: Record<(typeof RULES)[number], { invalid: string[]; valid: strin
       jsx(`<div className="rounded-lg shadow-sm" />`),
       jsx(`<div className="shadow-overlay" />`),
       jsx(`<div style={{ boxShadow: "0 1px 2px black" }} />`),
+      jsx(`<div role="dialog" style={{ boxShadow: "var(--shadow-overlay), 0 0 24px red" }} />`),
     ],
     valid: [
       jsx(`<div role="dialog" className="shadow-overlay" />`),
@@ -188,7 +189,11 @@ const FIXTURES: Record<(typeof RULES)[number], { invalid: string[]; valid: strin
       jsx(`<div style={{ backdropFilter: "blur(8px)" }} />`),
       jsx(`<div style={{ background: "linear-gradient(red, blue)" }} />`),
     ],
-    valid: [jsx(`<div className="bg-surface-2 border border-lining" />`), jsx(`<div className="to-do from-here" />`)],
+    valid: [
+      jsx(`<div className="bg-surface-2 border border-lining" />`),
+      jsx(`<div className="to-do from-here" />`),
+      jsx(`<div className="backdrop-filter-none" style={{ backdropFilter: "none" }} />`),
+    ],
   },
   "no-banned-font": {
     invalid: [
@@ -196,6 +201,7 @@ const FIXTURES: Record<(typeof RULES)[number], { invalid: string[]; valid: strin
       jsx(`<div style={{ fontFamily: "Roboto, sans-serif" }} />`),
       `import { Inter } from "next/font/google";`,
       `import "@fontsource/inter/400.css";`,
+      jsx("<div style={{ fontFamily: `Roboto, sans-serif` }} />"),
     ],
     valid: [
       jsx(`<div className="font-mono" />`),
@@ -235,6 +241,8 @@ const FIXTURES: Record<(typeof RULES)[number], { invalid: string[]; valid: strin
       jsx(`<div onClick={go}>x</div>`),
       jsx(`<button className="outline-none focus-visible:bg-surface-2">x</button>`),
       jsx(`<button className="outline-none focus-visible:outline-none">x</button>`),
+      jsx(`<button className="outline-none focus-visible:outline-offset-2">x</button>`),
+      jsx(`<div role="button" onClick={go}>x</div>`),
     ],
     valid: [
       jsx(`<button className="outline-none focus-visible:outline-2 focus-visible:outline-accent">x</button>`),
@@ -302,6 +310,8 @@ describe("css rules", () => {
     ["content shadow", ".panel { box-shadow: 0 1px 3px var(--sl-scrim); }", "css/overlay-shadow"],
     ["gradient", ".hero { background: linear-gradient(red, blue); }", "css/gradient-glass"],
     ["glass", ".card { backdrop-filter: blur(8px); }", "css/gradient-glass"],
+    ["motion for users who allow it", "@media (prefers-reduced-motion: no-preference) { a { transition-duration: 500ms; } }", "css/motion-budget"],
+    ["outline colour is not a replacement", "a:focus-visible { outline: none; outline-color: var(--color-accent); }", "css/outline-removed"],
   ])("fails %s", (_name, css, rule) => {
     expect(rules(css)).toContain(rule);
   });
@@ -311,6 +321,7 @@ describe("css rules", () => {
     "a { transition: color 150ms cubic-bezier(0.2, 0, 0, 1); }",
     "a:focus:not(:focus-visible) { outline: none; }",
     "a:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-accent); }",
+    "a:focus-visible { box-shadow: 0 0 0 2px var(--color-accent), inset 0 0 0 1px var(--color-accent); }",
     ".menu { box-shadow: var(--shadow-overlay); }",
     ".dialog-frame { box-shadow: 0 8px 28px var(--sl-scrim); }",
     "@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms; transition-duration: 0.01ms; } }",

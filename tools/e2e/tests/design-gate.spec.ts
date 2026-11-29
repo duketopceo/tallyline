@@ -222,7 +222,8 @@ test.describe("@design-gate screens", () => {
       }
     }
     if (SEEDING || process.env.DESIGN_GATE_UPDATE === "1") {
-      const seeded: Baseline["screens"] = {};
+      // screens this run did not observe keep their allowance
+      const seeded: Baseline["screens"] = { ...baseline.screens };
       for (const [screen, o] of observed) {
         const counts: Partial<Record<ProbeName, number>> = {};
         for (const p of PROBES) {
@@ -233,6 +234,7 @@ test.describe("@design-gate screens", () => {
           if (value > 0) counts[p] = value;
         }
         if (Object.keys(counts).length > 0) seeded[screen] = counts;
+        else delete seeded[screen];
       }
       writeFileSync(BASELINE_PATH, `${JSON.stringify({ ...baseline, screens: seeded }, null, 2)}\n`);
       return;

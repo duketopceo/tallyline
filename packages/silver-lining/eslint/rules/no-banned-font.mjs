@@ -1,3 +1,4 @@
+import { propKey } from "./_util.mjs";
 // Inter and Roboto are banned (DESIGN.md, rule 6): Atkinson Hyperlegible Next for UI,
 // Commit Mono for IDs, timestamps, code and numeric columns.
 const BANNED = /(?<![\w-])(?:Inter|Roboto)(?![\w-])/i;
@@ -21,13 +22,15 @@ export default {
       Literal(node) {
         if (typeof node.value !== "string") return;
         const p = node.parent;
-        const inFontProp = p?.type === "Property" && ["fontFamily", "font-family", "font"].includes(p.key.name ?? p.key.value);
+        const inFontProp = p?.type === "Property" && ["fontFamily", "font-family", "font"].includes(p.computed ? "" : propKey(p));
         if (inFontProp && BANNED.test(node.value)) report(node, node.value);
         else if (hasBannedFontText(node.value)) report(node, node.value);
       },
       TemplateElement(node) {
         const text = node.value.cooked ?? "";
-        if (hasBannedFontText(text)) report(node, text.trim());
+        const prop = node.parent?.parent;
+        const inFontProp = prop?.type === "Property" && !prop.computed && ["fontFamily", "font-family", "font"].includes(propKey(prop));
+        if (hasBannedFontText(text) || (inFontProp && BANNED.test(text))) report(node, text.trim());
       },
       ImportDeclaration(node) {
         const src = String(node.source.value);

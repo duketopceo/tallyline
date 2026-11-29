@@ -152,10 +152,13 @@ final class SourceLintTests: XCTestCase {
         guard let regex = try? NSRegularExpression(pattern: pattern) else { return [:] }
         var out: [String: Int] = [:]
         for file in files where !file.path.contains("TallylineDesign/Kit/") {
-            let n = file.text.split(separator: "\n", omittingEmptySubsequences: false).reduce(0) { total, line in
-                let code = String(line.split(separator: "//", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
-                return total + regex.numberOfMatches(in: code, range: NSRange(code.startIndex..., in: code))
-            }
+            // strip block comments, then // comments line by line, and match across the rest so a call
+            // split over several lines still counts
+            let withoutBlocks = file.text.replacingOccurrences(of: #"/\*[\s\S]*?\*/"#, with: "", options: .regularExpression)
+            let code = withoutBlocks.split(separator: "\n", omittingEmptySubsequences: false)
+                .map { String($0.split(separator: "//", maxSplits: 1, omittingEmptySubsequences: false).first ?? "") }
+                .joined(separator: "\n")
+            let n = regex.numberOfMatches(in: code, range: NSRange(code.startIndex..., in: code))
             if n > 0 { out[file.path] = n }
         }
         return out
@@ -213,6 +216,15 @@ final class SourceLintTests: XCTestCase {
             (path: "Sources/tallyline_ios/Commented.swift", text: "// .padding(8)"),
         ]
         XCTAssertEqual(counts(of: Self.spacingPattern, in: files), ["Sources/tallyline_ios/New.swift": 3])
+    }
+
+    func testRatchetCountersSeeMultilineCallsAndSkipBlockComments() {
+        let files = [
+            (path: "Sources/tallyline_ios/Split.swift", text: "Text(\"x\")\n    .padding(\n        12\n    )\n    .pickerStyle(\n        .segmented\n    )"),
+            (path: "Sources/tallyline_ios/Block.swift", text: "/* .padding(12)\n   .pickerStyle(.segmented) */\nText(\"x\")"),
+        ]
+        XCTAssertEqual(counts(of: Self.spacingPattern, in: files), ["Sources/tallyline_ios/Split.swift": 1])
+        XCTAssertEqual(counts(of: Self.systemControlStylePattern, in: files), ["Sources/tallyline_ios/Split.swift": 1])
     }
 
     /// System picker, toggle and menu styles (`.pickerStyle(.segmented)`) are allowed only through
