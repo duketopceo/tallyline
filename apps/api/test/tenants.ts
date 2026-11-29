@@ -36,6 +36,7 @@ import {
   notifications,
   oauthCodes,
   oauthGrants,
+  planImports,
   projectMilestones,
   projectUpdates,
   projects,
@@ -637,6 +638,22 @@ export async function mkKeyAlias(t: Tenant, issueId: string) {
   return row!;
 }
 
+export async function mkPlanImport(t: Tenant, projectId: string) {
+  const [row] = await db
+    .insert(planImports)
+    .values({
+      workspaceId: t.ws.id,
+      projectId,
+      repo: `matrix/${t.sentinel}`,
+      path: "docs/plans/matrix-plan.md",
+      sha: "abc1234",
+      title: `Plan ${t.sentinel}`,
+      units: [{ id: "U1", title: `Unit ${t.sentinel}`, phase: null }],
+    })
+    .returning();
+  return row!;
+}
+
 export async function mkSlackLink(t: Tenant, issueId: string) {
   const [row] = await db
     .insert(slackLinks)
@@ -730,6 +747,7 @@ export interface Entities {
   oauthGrant: Awaited<ReturnType<typeof mkOauthGrant>>;
   notification: Awaited<ReturnType<typeof mkNotification>>;
   usage: Awaited<ReturnType<typeof mkUsageDaily>>;
+  planImport: Awaited<ReturnType<typeof mkPlanImport>>;
 }
 
 /** one row in every tenant-scoped table (except sessions: see newSession) */
@@ -812,5 +830,6 @@ export async function seedEntities(t: Tenant): Promise<Entities> {
     oauthGrant: await mkOauthGrant(t, t.people.owner.id),
     notification: await mkNotification(t, t.people.owner.id, issue.id),
     usage: await mkUsageDaily(t),
+    planImport: await mkPlanImport(t, project.id),
   };
 }

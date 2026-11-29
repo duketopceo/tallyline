@@ -24,7 +24,11 @@ const CONVERSION = {
 async function manifest() {
   const res = await api(cookie, `/v1/workspaces/${SLUG}/github/manifest`);
   expect(res.status).toBe(200);
-  return res.body as { redirect_url: string; hook_attributes: { url: string } };
+  return res.body as {
+    redirect_url: string;
+    hook_attributes: { url: string };
+    default_permissions: Record<string, string>;
+  };
 }
 
 const callback = (path: string, accept?: string) =>
@@ -48,6 +52,17 @@ describe("GitHub App manifest flow (PLAN-005)", () => {
     const res = await callback(`${url.pathname}?code=nope`, "application/json");
     expect(res.status).toBe(400);
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe("INVALID_CODE");
+  });
+
+  it("asks for checks: read so the Follow screen can show CI, and nothing broader", async () => {
+    const m = await manifest();
+    expect(m.default_permissions).toEqual({
+      issues: "write",
+      pull_requests: "read",
+      checks: "read",
+      contents: "read",
+      metadata: "read",
+    });
   });
 
   it("webhook url and hook events still point at /webhooks/github", async () => {

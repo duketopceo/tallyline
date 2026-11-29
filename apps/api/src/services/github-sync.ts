@@ -43,6 +43,9 @@ export function setGithubApiFetcher(fetcher: Fetcher | null): void {
   ghFetcher = fetcher ?? defaultFetcher;
 }
 
+/** The current transport (the real fetch, or the test double). */
+export const githubApiFetch: Fetcher = (url, init) => ghFetcher(url, init);
+
 export function configureGithubApp(input: {
   appId?: string;
   privateKey?: string;
@@ -87,7 +90,7 @@ function appJwt(): string {
   return `${unsigned}.${signature}`;
 }
 
-async function installationToken(installationId: number): Promise<string> {
+export async function installationToken(installationId: number): Promise<string> {
   const cached = tokenCache.get(installationId);
   if (cached && cached.expiresAt - TOKEN_REFRESH_BUFFER_MS > clock.ms()) {
     return cached.token;

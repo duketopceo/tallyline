@@ -26,8 +26,7 @@ export const followCore: FollowCore = {
       path: PLAN_PATH,
       title: "Ledger export and reconciliation",
       repo: MOCK_REPO,
-      sha: "3f9c2ab",
-      importedAt: at(60 * 52),
+      latestImport: { sha: "3f9c2ab", importedAt: at(60 * 52) },
       units: [
         { id: "U1", title: "Export schema and fixtures", state: "done", issueKey: "HBL-41", phase: "Phase 1", liveRunId: null, movedTo: null },
         { id: "U2", title: "CSV writer with streaming", state: "done", issueKey: "HBL-42", phase: "Phase 1", liveRunId: null, movedTo: null },
@@ -52,6 +51,8 @@ export const followCore: FollowCore = {
       startedAt: at(38),
       lastActivityAt: at(4),
       endedAt: null,
+      group: "pinned",
+      stuck: false,
       question: "The dead-letter queue can keep failed rows for 7 or 30 days. Which retention should I use?",
     },
     {
@@ -65,6 +66,8 @@ export const followCore: FollowCore = {
       startedAt: at(21),
       lastActivityAt: at(1),
       endedAt: null,
+      group: "live",
+      stuck: false,
       question: null,
     },
     {
@@ -78,6 +81,8 @@ export const followCore: FollowCore = {
       startedAt: at(190),
       lastActivityAt: at(142),
       endedAt: at(142),
+      group: "recent",
+      stuck: false,
       question: null,
     },
     {
@@ -91,6 +96,8 @@ export const followCore: FollowCore = {
       startedAt: at(310),
       lastActivityAt: at(296),
       endedAt: at(296),
+      group: "recent",
+      stuck: false,
       question: null,
     },
     {
@@ -104,6 +111,8 @@ export const followCore: FollowCore = {
       startedAt: at(40),
       lastActivityAt: at(40),
       endedAt: null,
+      group: "live",
+      stuck: true,
       question: null,
     },
   ],
@@ -112,6 +121,8 @@ export const followCore: FollowCore = {
     { repo: MOCK_REPO, number: 116, title: "feat(export): export endpoint and auth", state: "open", url: `https://github.com/${MOCK_REPO}/pull/116`, unitId: "U4", runIds: ["run_4"] },
     { repo: MOCK_REPO, number: 112, title: "feat(export): streaming CSV writer", state: "merged", url: `https://github.com/${MOCK_REPO}/pull/112`, unitId: "U2", runIds: [] },
   ],
+  runsOutsidePlan: ["run_5", "run_6"],
+  currentMilestoneId: "ms_1",
   milestones: [
     { id: "ms_1", title: "Phase 1: export core", targetDate: "2026-01-09", progress: { done: 2, total: 3 } },
     { id: "ms_2", title: "Phase 2: delivery and recovery", targetDate: "2026-01-23", progress: { done: 0, total: 3 } },
@@ -121,24 +132,27 @@ export const followCore: FollowCore = {
 
 export const followCi: FollowCi = {
   state: "ok",
+  asOf: null,
   message: null,
-  pulls: [
-    { repo: MOCK_REPO, number: 118, state: "pending", asOf: null },
-    { repo: MOCK_REPO, number: 116, state: "failing", asOf: null },
-    { repo: MOCK_REPO, number: 112, state: "passing", asOf: null },
+  items: [
+    { repo: MOCK_REPO, number: 118, state: "pending", reason: null, asOf: null },
+    { repo: MOCK_REPO, number: 116, state: "failing", reason: null, asOf: null },
+    { repo: MOCK_REPO, number: 112, state: "passing", reason: null, asOf: null },
   ],
 };
 
 export const followCiPermission: FollowCi = {
   state: "ok",
+  asOf: null,
   message: null,
-  pulls: followCi.pulls.map((p) => ({ ...p, state: "unavailable" as const })),
+  items: followCi.items.map((p) => ({ ...p, state: "unavailable" as const, reason: "permission" as const })),
 };
 
 export const followVersions: FollowVersions = {
   state: "ok",
+  asOf: null,
   message: null,
-  versions: [
+  items: [
     { repo: MOCK_REPO, tag: "v0.9.2", series: "v", publishedAt: at(60 * 24 * 6), notes: "Fixes a rounding error in monthly totals.", url: `https://github.com/${MOCK_REPO}/releases/tag/v0.9.2` },
     { repo: MOCK_REPO, tag: "v0.9.1", series: "v", publishedAt: at(60 * 24 * 19), notes: "Adds the ledger summary report.", url: `https://github.com/${MOCK_REPO}/releases/tag/v0.9.1` },
     { repo: MOCK_REPO, tag: "ios-v0.4.0", series: "ios-v", publishedAt: at(60 * 24 * 12), notes: "Companion app build.", url: `https://github.com/${MOCK_REPO}/releases/tag/ios-v0.4.0` },
@@ -151,6 +165,8 @@ export const followCoreEmpty: FollowCore = {
   runs: [],
   pullRequests: [],
   milestones: [],
+  runsOutsidePlan: [],
+  currentMilestoneId: null,
 };
 
 export const followCoreNoRepo: FollowCore = { ...followCore, repos: [] };

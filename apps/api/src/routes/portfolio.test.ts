@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { db, pool } from "../db/client.js";
 import {
+  agentSessions,
   events,
   githubRepos,
   glitchtipConnections,
@@ -14,6 +15,7 @@ import { app } from "../index.js";
 import { MILESTONE_LIMIT, RECENT_LIMIT } from "../services/portfolio.js";
 import {
   mkAgent,
+  mkDispatch,
   mkIssue,
   mkMilestone,
   mkProject,
@@ -37,6 +39,8 @@ interface ProjectView {
     items: { id: string; title: string; progress: { total: number; done: number } }[];
   };
   repos: string[];
+  liveRuns: number;
+  waitingRuns: number;
   recent: { id: number; action: string; actorName: string | null; actorType: string; issueKey: string }[];
   lastActivityAt: string | null;
   errors: { mapped: boolean; status: string | null; openCount: number; openCapped: boolean; stale: boolean };
@@ -286,5 +290,51 @@ describe("portfolio", () => {
     expect(many).toBeLessThanOrEqual(12);
     expect(await db.select().from(projects).where(eq(projects.workspaceId, t.ws.id))).toHaveLength(13);
     expect(await db.select().from(issues).where(eq(issues.workspaceId, t.ws.id))).toHaveLength(13);
+  });
+
+  it("returns liveRuns and waitingRuns per project without adding queries per project", async () => {
+    const t = await seedTenant("pf-runs", "PFR");
+    const other = await seedTenant("pf-runs-b", "PFRB");
+    const cookie = `tly_session=${await newSession(t, "member")}`;
+    const session = async (tenant: Tenant, projectId: string, status: (typeof agentSessions.$inferInsert)["status"]) => {
+      const issue = await mkIssue(tenant, { projectId });
+      const dispatch = await mkDispatch(tenant, issue.id);
+      await db.insert(agentSessions).values({
+        workspaceId: tenant.ws.id,
+        dispatchId: dispatch.id,
+        issueId: issue.id,
+        agentId: tenant.agent.id,
+        status,
+      });
+    };
+    const busy = await mkProject(t);
+    const quiet = await mkProject(t);
+    const foreign = await mkProject(other);
+    for (const status of ["active", "active", "pending", "stopping", "awaitingInput", "complete", "error", "stale"] as const) {
+      await session(t, busy.id, status);
+    }
+    await session(other, foreign.id, "active");
+
+    const count = async () => {
+      const spy = vi.spyOn(pool, "query");
+      const r = await portfolio(t, cookie);
+      const n = spy.mock.calls.length;
+      spy.mockRestore();
+      expect(r.status).toBe(200);
+      return { n, projects: r.json.projects! };
+    };
+    const first = await count();
+    const view = (id: string) => first.projects.find((x) => x.id === id)!;
+    expect(view(busy.id)).toMatchObject({ liveRuns: 4, waitingRuns: 1 });
+    expect(view(quiet.id)).toMatchObject({ liveRuns: 0, waitingRuns: 0 });
+    expect(first.projects.find((x) => x.id === foreign.id)).toBeUndefined();
+
+    for (let i = 0; i < 10; i++) {
+      const p = await mkProject(t);
+      await session(t, p.id, "awaitingInput");
+    }
+    const second = await count();
+    expect(second.n).toBe(first.n);
+    expect(second.projects.filter((x) => x.waitingRuns === 1)).toHaveLength(11);
   });
 });

@@ -20,6 +20,7 @@ import {
   issueExternalRefs,
   issueRelations,
   issues,
+  planImports,
   projectMilestones,
   projects,
   teams,
@@ -883,6 +884,16 @@ export async function importPlan(ctx: ImportContext, req: PlanImportRequest): Pr
       }
     }
     applied.blocksAdded = await writeDependencyEdges(tx, ctx, c.units, issueOfUnit);
+    await tx.insert(planImports).values({
+      workspaceId: ctx.workspaceId,
+      projectId: project.id,
+      repo: req.plan.source.repo,
+      path: req.plan.source.path,
+      sha: req.plan.source.sha,
+      title: parsed.title,
+      units: parsed.units.map((u) => ({ id: u.id, title: u.title, phase: u.phase })),
+      importedAt: now,
+    });
     return { kind: "ok" as const, diff: toDiff("apply", c, hash, applied), createdForHooks };
   });
 

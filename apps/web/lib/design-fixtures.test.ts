@@ -48,13 +48,13 @@ describe("design fixtures", () => {
     for (const s of ["awaitingInput", "active", "complete", "error", "pending"] as const) expect(runs).toContain(s);
     const units = new Set(followCore.plans.flatMap((p) => p.units.map((u) => u.state)));
     for (const s of ["running", "in_review", "done", "queued", "not_imported", "dropped"] as const) expect(units).toContain(s);
-    const ci = new Set(followCi.pulls.map((p) => p.state));
+    const ci = new Set(followCi.items.map((p) => p.state));
     for (const s of ["passing", "failing", "pending"] as const) expect(ci).toContain(s);
   });
 
   it("keeps CI rows aligned to the pull requests", () => {
     const prs = followCore.pullRequests.map((p) => `${p.repo}#${p.number}`).sort();
-    expect(followCi.pulls.map((p) => `${p.repo}#${p.number}`).sort()).toEqual(prs);
+    expect(followCi.items.map((p) => `${p.repo}#${p.number}`).sort()).toEqual(prs);
   });
 
   it("sidebar and overview badge counts agree", () => {

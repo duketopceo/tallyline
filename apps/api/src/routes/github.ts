@@ -60,6 +60,7 @@ export const githubRoutes = new Hono()
       default_permissions: {
         issues: "write",
         pull_requests: "read",
+        checks: "read",
         contents: "read",
         metadata: "read",
       },

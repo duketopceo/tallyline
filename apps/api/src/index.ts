@@ -40,6 +40,7 @@ import { githubPublicRoutes, githubRoutes } from "./routes/github.js";
 import { importRoutes } from "./routes/import.js";
 import { glitchtipRoutes } from "./routes/glitchtip.js";
 import { glitchtipFeedRoutes } from "./routes/glitchtip-feed.js";
+import { followRoutes } from "./routes/follow.js";
 import { portfolioRoutes } from "./routes/portfolio.js";
 import { glitchtipWebhookRoutes } from "./routes/glitchtip-webhook.js";
 import { intakeRoutes } from "./routes/intake.js";
@@ -196,6 +197,7 @@ export const app = new Hono()
   .route("/v1", glitchtipRoutes)
   .route("/v1", glitchtipFeedRoutes)
   .route("/v1", portfolioRoutes)
+  .route("/v1", followRoutes)
   .route("/v1", agentRoutes)
   .route("/v1", resourceRoutes)
   .route("/v1", projectUpdateRoutes)
