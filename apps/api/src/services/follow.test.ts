@@ -15,6 +15,7 @@ import {
   THREE,
 } from "../../test/follow-seed.js";
 import { mkIssue, mkProject, seedTenant, type Tenant } from "../../test/tenants.js";
+import { settleBackground } from "./background.js";
 import { clock } from "./clock.js";
 import { followCi, followCore, followVersions, setGithubReadsForTests } from "./follow.js";
 import { createGithubReads } from "./github-reads.js";
@@ -265,6 +266,7 @@ describe("security and tenancy", () => {
     const p = await mkProject(t);
     await bindRepo(t, p.id);
     const count = async () => {
+      await settleBackground(); // plan imports queue deliveries in the background
       const spy = vi.spyOn(pool, "query");
       const core = await followCore(t.ws.id, p.id);
       const n = spy.mock.calls.length;
@@ -302,25 +304,26 @@ describe("query counts of the GitHub-backed endpoints", () => {
     ]);
     const count = async (fn: () => Promise<unknown>) => {
       setGithubReadsForTests(createGithubReads({ fetch: http.fetch, now: () => clock.ms(), token: async () => "t" }));
+      await settleBackground(); // plan imports queue deliveries in the background
       const spy = vi.spyOn(pool, "query");
       await fn();
       const n = spy.mock.calls.length;
       spy.mockRestore();
       return n;
     };
-    const run = () => ({
-      ci: count(() => followCi(t.ws.id, p.id)),
-      versions: count(() => followVersions(t.ws.id, p.id)),
+    const measure = async () => ({
+      ci: await count(() => followCi(t.ws.id, p.id)),
+      versions: await count(() => followVersions(t.ws.id, p.id)),
     });
     await importPlan(t, p.id, THREE, { path: "docs/plans/plan-00.md" });
     await mkSession(t, (await issueOfUnit(t, "U1", "docs/plans/plan-00.md")).id, { pullRequests: [`https://github.com/${REPO}/pull/100`] });
-    const one = { ci: await run().ci, versions: await run().versions };
+    const one = await measure();
     for (let i = 1; i < 20; i++) {
       const path = `docs/plans/plan-${String(i).padStart(2, "0")}.md`;
       await importPlan(t, p.id, THREE, { path });
       await mkSession(t, (await issueOfUnit(t, "U1", path)).id, { pullRequests: [`https://github.com/${REPO}/pull/${100 + i}`] });
     }
-    const many = { ci: await run().ci, versions: await run().versions };
+    const many = await measure();
     expect(many).toEqual(one);
   });
 });
