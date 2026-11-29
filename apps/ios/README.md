@@ -13,7 +13,7 @@ A build uploaded by `.github/workflows/ios-release.yml` (the supported path) car
 
 ## UI rules (checked in CI)
 
-`SourceLintTests` fails on custom glass (`glassEffect`, materials) outside `Shell/`, raw animation curves outside `TallylineDesign/Motion.swift`, `.spring(response:dampingFraction:)`, and system or literal colours outside `Theme.swift`. Motion goes through `MotionToken`; colour through `Theme`.
+`SourceLintTests` fails on custom glass (`glassEffect`, materials) outside `Shell/`, raw animation curves outside `TallylineDesign/Motion.swift`, every spring or bounce (Motion.swift included), and system or literal colours outside `Theme.swift`. Motion goes through `MotionToken`; colour through `Theme`.
 
 ## Layout
 

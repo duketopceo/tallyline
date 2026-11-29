@@ -2,13 +2,13 @@
 import SwiftUI
 import TallylineCore
 
-/// Done over total, from the server's counts. Fills once when it first
-/// appears. Never computed from whichever issues the phone happens to hold.
+/// Done over total, from the server's counts. Draws at its value and animates
+/// only when the value changes. Never computed from whichever issues the phone
+/// happens to hold.
 public struct ProgressRing: View {
     public let done: Int
     public let total: Int
     @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 36
-    @State private var shown = false
     @Environment(\.accessibilityReduceMotion) private var systemReduces
     @Environment(\.appReducesMotion) private var appReduces
 
@@ -23,7 +23,7 @@ public struct ProgressRing: View {
         ZStack {
             Circle().stroke(Theme.liningStrong, lineWidth: 3)
             Circle()
-                .trim(from: 0, to: shown ? fraction : 0)
+                .trim(from: 0, to: fraction)
                 .stroke(fraction >= 1 ? Theme.healthy : Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text("\(done)")
@@ -32,10 +32,9 @@ public struct ProgressRing: View {
                 .contentTransition(.numericText())
         }
         .frame(width: diameter, height: diameter)
-        .motion(.hero, value: fraction)
-        .onAppear {
-            withAnimation(Motion.animation(.hero, reduceMotion: systemReduces || appReduces)) { shown = true }
-        }
+        // Under Reduce Motion the arc jumps to its new value; a shape change is
+        // movement, and the reduced token is a timing curve, not a fade.
+        .animation(systemReduces || appReduces ? nil : Motion.standard, value: fraction)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(done) of \(total) done")
     }

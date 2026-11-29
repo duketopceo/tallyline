@@ -181,7 +181,7 @@ These are gates, not targets.
 The rules that make an 8-hour day pleasant rather than tiring:
 
 - **No motion at rest.** Nothing animates, pulses or blinks unless the operator just acted or something needs them. Spinners are banned in favor of skeletons. Progress for long jobs is a thin determinate bar.
-- **Motion is short and purposeful:** 90–200ms, using `ease-standard` or `ease-out`. With `prefers-reduced-motion`, all transitions drop to 0ms except opacity fades of 90ms or less.
+- **Motion is short and purposeful:** 120–180ms on one easing, `cubic-bezier(0.2, 0, 0, 1)` (`ease-standard`), for state changes only. Nothing animates on mount except an opacity-only pulse on skeletons and live indicators. No springs, no bounce, no stagger. With `prefers-reduced-motion`, all transitions drop to 0ms. DESIGN.md Motion is the full table.
 - **Notifications are batched and quiet:**
   - Agent activity updates the inbox count and the row in place, and never steals focus.
   - Toasts auto-dismiss, except error toasts that need a decision.
@@ -233,7 +233,7 @@ Each gate runs in CI and fails the build.
 
 | Gate | What it checks | Command |
 |---|---|---|
-| Token-only styling | No raw hex, rgb or hsl colors; no Tailwind palette classes (`bg-red-600`), no `text-white`/`bg-black/50`, no arbitrary colour or shadow values; no arbitrary px/rem/em font sizes or off-scale named sizes (`text-[13px]`, `text-lg`; other units such as `vw` are not covered) in component code. Use the type tokens `text-micro/xs/body/sm/title/headline/2xl`, radius `rounded-xs..xl`, `shadow-overlay/tooltip`, `ease-standard/ease-out` and `duration-(--duration-fast/base/overlay)` | `pnpm lint:design` (postcss scan of CSS plus ESLint rules on className and style; per-file ratchet in `apps/web/lint-design-allowlist.json`) |
+| Token-only styling | No raw hex, rgb or hsl colors; no Tailwind palette classes (`bg-red-600`), no `text-white`/`bg-black/50`, no arbitrary colour or shadow values; no arbitrary px/rem/em font sizes or off-scale named sizes (`text-[13px]`, `text-lg`; other units such as `vw` are not covered) in component code. Use the type tokens `text-micro/xs/body/sm/title/headline/2xl`, radius `rounded-xs..xl`, `shadow-overlay/tooltip`, `ease-standard` and `duration-(--duration-fast/base/slow)` | `pnpm lint:design` (postcss scan of CSS plus ESLint rules on className and style; per-file ratchet in `apps/web/lint-design-allowlist.json`) |
 | Contrast | Every text-step × surface-step pair in every theme meets section 3 | `pnpm test:contrast` (computes from the generated tokens) |
 | Theme parity | Tallyline and open-computer ship the same generated token set (hash match) | `pnpm test:token-parity` |
 | Accessibility | axe at 0 violations, WCAG 2.2 AA, both themes, 1440 and 390, every route | `pnpm test:e2e --grep @a11y` |
@@ -258,7 +258,7 @@ Each gate runs in CI and fails the build.
 | `text-headline` | 17 | 1.35 | headline |
 | `text-2xl` | 24 | 1.25 | display |
 
-Radius: `rounded-xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 14, `rounded-full`/`rounded-pill` 9999. Shadow: `shadow-overlay`, `shadow-tooltip` (theme-aware, built from `--sl-scrim` and `--sl-lining-strong`). Motion: `ease-standard`, `ease-out`, and `duration-(--duration-fast|base|overlay)` (90, 140, 200 ms; Tailwind v4 has no duration theme namespace).
+Radius: `rounded-xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 14, `rounded-full`/`rounded-pill` 9999. Shadow: `shadow-overlay`, `shadow-tooltip` (theme-aware, built from `--sl-scrim` and `--sl-lining-strong`). Motion: `ease-standard` (`cubic-bezier(0.2, 0, 0, 1)`) and `duration-(--duration-fast|base|slow)` (120, 150, 180 ms; Tailwind v4 has no duration theme namespace). The values come from `packages/silver-lining/src/motion.ts` and are emitted to CSS, JSON and Swift.
 
 ---
 
@@ -302,7 +302,7 @@ The un-happy paths are designed surfaces, not afterthoughts. Every state below i
 - **Every routed surface ships a `loading.tsx`.** A route without a skeleton is a spec violation. The known gap: `notifications` and the `settings/*` tree.
 - **Lazy surfaces acknowledge instantly, fill progressively.** The palette, quick-create, peek, pickers and keymap load their bodies on first use: the frame opens on the keypress and rows stream in — the trigger never waits on the chunk.
 - **Slow path escalates quietly.** A skeleton visible longer than ~4 seconds gains one muted line ("Still loading — the API is slow to answer") plus a `button-secondary` Retry. No spinner swap, no page change.
-- **Cold boot has one branded moment.** First paint into the app draws the tally strokes once — 300ms, struck through by the azure line, the mark itself. Under `prefers-reduced-motion` it renders static. It never appears between routes, on refetches, or more than once per app load.
+- **Cold boot is a static mark.** First paint into the app shows the tally strokes struck through by the azure line, the mark itself, with no animation. Nothing animates on mount (DESIGN.md Motion). It never appears between routes or on refetches.
 - **Live data degrades to quiet.** When the event stream drops, a subtle "reconnecting" pill sits top-right; reads stay live, writes disable with the reason attached. The stream dying must never freeze reading.
 
 ### Empty

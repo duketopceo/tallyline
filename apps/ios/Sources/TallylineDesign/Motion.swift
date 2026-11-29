@@ -1,26 +1,35 @@
 #if os(iOS)
 import SwiftUI
+import TallylineCore
 
 /// The motion grammar, defined once. Views name a token; they never write a
-/// raw duration or curve. Reduce Motion (the system setting, or the app's own
-/// override) turns every token into a short fade and stops ambient motion.
+/// raw duration or curve. Every token is a timing curve from the generated
+/// Silver Lining motion tokens: 120 to 180 ms on one easing, no springs and no
+/// overshoot. Reduce Motion (the system setting, or the app's own override)
+/// turns every token into a short fade and stops ambient motion.
 public enum MotionToken: Sendable {
     /// Pill selection, toggles, badge counts.
     case quick
     /// List inserts and removals, state glyph changes, sheet detents.
     case standard
-    /// Zoom navigation, ring fill on first appear.
-    case hero
-    /// The agent glint's slow pulse. Never runs under Reduce Motion.
+    /// Larger state changes: navigation pushes and panel swaps.
+    case slow
+    /// Opacity-only pulse for skeletons and the live agent glint. Never runs
+    /// under Reduce Motion.
     case ambient
 }
 
 public enum Motion {
-    public static let quick: Animation = .spring(duration: 0.18, bounce: 0)
-    public static let standard: Animation = .spring(duration: 0.28, bounce: 0)
-    public static let hero: Animation = .spring(duration: 0.42, bounce: 0.14)
-    public static let ambient: Animation = .spring(duration: 1.6, bounce: 0).repeatForever(autoreverses: true)
-    public static let reduced: Animation = .linear(duration: 0.12)
+    private static func curve(_ duration: Double) -> Animation {
+        let e = SilverLiningTokens.MotionTokens.easing
+        return .timingCurve(e.0, e.1, e.2, e.3, duration: duration)
+    }
+
+    public static let quick: Animation = curve(SilverLiningTokens.MotionTokens.durationFast)
+    public static let standard: Animation = curve(SilverLiningTokens.MotionTokens.durationBase)
+    public static let slow: Animation = curve(SilverLiningTokens.MotionTokens.durationSlow)
+    public static let ambient: Animation = curve(SilverLiningTokens.MotionTokens.pulse).repeatForever(autoreverses: true)
+    public static let reduced: Animation = quick
 
     /// The animation for a token, or nil when it must not animate at all.
     public static func animation(_ token: MotionToken, reduceMotion: Bool) -> Animation? {
@@ -28,7 +37,7 @@ public enum Motion {
         case .ambient: reduceMotion ? nil : ambient
         case .quick: reduceMotion ? reduced : quick
         case .standard: reduceMotion ? reduced : standard
-        case .hero: reduceMotion ? reduced : hero
+        case .slow: reduceMotion ? reduced : slow
         }
     }
 }

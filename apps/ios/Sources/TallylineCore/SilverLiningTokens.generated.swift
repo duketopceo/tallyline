@@ -144,6 +144,15 @@ public enum SilverLiningTokens {
         scrim: "rgba(1,1,1,0.5)"
     )
 
+    /// Motion tokens in seconds. One easing; no springs.
+    public enum MotionTokens {
+        public static let durationFast: Double = 0.12
+        public static let durationBase: Double = 0.15
+        public static let durationSlow: Double = 0.18
+        public static let pulse: Double = 1.6
+        public static let easing: (Double, Double, Double, Double) = (0.2, 0, 0, 1)
+    }
+
     /// Value by canonical token name (for parity tests).
     public static func value(_ name: String, in palette: SilverLiningPalette) -> String? {
         switch name {

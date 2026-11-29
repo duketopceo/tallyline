@@ -49,7 +49,7 @@ struct AppearanceView: View {
             } header: {
                 Text("Motion")
             } footer: {
-                Text("Tallyline already follows the system Reduce Motion setting. These only add to it: fades instead of springs, and a still agent marker.")
+                Text("Tallyline already follows the system Reduce Motion setting. These only add to it: fades instead of slides, and a still agent marker.")
             }
         }
         .formStyle(.grouped)

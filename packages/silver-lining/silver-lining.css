@@ -182,3 +182,12 @@ html.light[data-theme] {
   --color-healthy: var(--sl-status-healthy);
   --color-neutral: var(--sl-status-neutral);
 }
+
+/* Motion: 120-180 ms on one easing. No springs, no overshoot. */
+:root {
+  --sl-duration-fast: 120ms;
+  --sl-duration-base: 150ms;
+  --sl-duration-slow: 180ms;
+  --sl-pulse: 1600ms;
+  --sl-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+}

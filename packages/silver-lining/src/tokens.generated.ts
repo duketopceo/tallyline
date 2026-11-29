@@ -106,3 +106,18 @@ export const tokens = {
 } as const;
 
 export type GeneratedThemeId = keyof typeof tokens;
+
+export const motion = {
+  "duration": {
+    "fast": 120,
+    "base": 150,
+    "slow": 180
+  },
+  "pulse": 1600,
+  "easing": [
+    0.2,
+    0,
+    0,
+    1
+  ]
+} as const;
