@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { cx } from "./shared.ts";
 
 export type EmptyFlavor = "first-run" | "filtered" | "permission";
 
@@ -43,7 +42,7 @@ export function EmptyState({ title, reason, action, flavor = "first-run", mark, 
     <div
       data-sl-control="empty-state"
       data-flavor={flavor}
-      className={cx("flex flex-col items-center px-6 py-12 text-center")}
+      className="flex flex-col items-center px-6 py-12 text-center"
     >
       {mark ?? <TallyStrokes />}
       <h3 className="mt-4 text-headline font-semibold text-ink">{title}</h3>

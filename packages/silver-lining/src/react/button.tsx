@@ -62,7 +62,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
 export function Button({
   variant = "secondary",
   size = "md",
-  solid,
+  solid = false,
   disabled = false,
   loading = false,
   loadingLabel = "Working…",
@@ -96,7 +96,7 @@ export function Button({
       aria-disabled={inert || undefined}
       aria-busy={loading || undefined}
       onClick={inert ? swallow : onClick}
-      className={cx(buttonClass({ variant, size, ...(solid === undefined ? {} : { solid }) }), loading && "relative", className)}
+      className={cx(buttonClass({ variant, size, solid }), loading && "relative", className)}
     >
       {loading ? (
         <>
@@ -119,14 +119,14 @@ export interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>
 }
 
 /** A link that looks like a button: navigation, not an action. */
-export function ButtonLink({ variant = "secondary", size = "md", solid, icon, className, children, ...rest }: ButtonLinkProps) {
+export function ButtonLink({ variant = "secondary", size = "md", solid = false, icon, className, children, ...rest }: ButtonLinkProps) {
   return (
     <a
       {...rest}
       data-sl-control="button"
       data-variant={variant}
       data-size={size}
-      className={cx(buttonClass({ variant, size, ...(solid === undefined ? {} : { solid }) }), className)}
+      className={cx(buttonClass({ variant, size, solid }), className)}
     >
       {icon ? <span aria-hidden className="inline-flex size-4 shrink-0 items-center justify-center">{icon}</span> : null}
       {children}

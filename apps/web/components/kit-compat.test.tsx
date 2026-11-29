@@ -32,7 +32,7 @@ describe("settings/ui and account/ui share the kit", () => {
   });
 });
 
-describe("primitives state helpers delegate to the kit", () => {
+describe("state helpers delegate to the kit", () => {
   it("ErrorState renders the kit panel with a retry link", () => {
     const html = renderToStaticMarkup(<ErrorState title="Cycles did not load" detail="The API did not answer." actionLabel="Retry" actionHref="/cycle" />);
     expect(html).toContain('data-sl-control="error-state"');

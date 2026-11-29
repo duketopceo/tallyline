@@ -1,5 +1,3 @@
-"use client";
-
 import { useId, type ReactNode } from "react";
 import { buttonClass, fieldClass, labelClass, Section } from "@tallyline/silver-lining/react";
 
@@ -29,7 +27,7 @@ export function Panel({
 }) {
   const fallback = useId();
   return (
-    <Section title={title} hint={hint} id={id ?? fallback} tone={tone === "danger" ? "danger" : "default"}>
+    <Section title={title} hint={hint} id={id ?? fallback} tone={tone ?? "default"}>
       {children}
     </Section>
   );
