@@ -20,6 +20,7 @@ import {
   issueExternalRefs,
   issueRelations,
   issues,
+  planImports,
   projectMilestones,
   projects,
   teams,
@@ -104,8 +105,24 @@ const HISTORICAL_STATES: readonly IssueState[] = ["in_progress", "done"];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** The external id a plan import stores for one unit: `repo:path:unit`. */
+export function planRefId(repo: string, path: string, unitId: string): string {
+  return `${repo}:${path}:${unitId}`;
+}
+
+/** Prefix shared by every unit ref of one plan file. */
+export const planRefPrefix = (repo: string, path: string) => `${repo}:${path}:`;
+
+/** Inverse of planRefId: the repo has no colon and neither has a unit id, the path may. */
+export function parsePlanRefId(externalId: string): { repo: string; path: string; unitId: string } | null {
+  const first = externalId.indexOf(":");
+  const last = externalId.lastIndexOf(":");
+  if (first <= 0 || last <= first) return null;
+  return { repo: externalId.slice(0, first), path: externalId.slice(first + 1, last), unitId: externalId.slice(last + 1) };
+}
+
 function refId(req: PlanImportRequest, unitId: string): string {
-  return `${req.plan.source.repo}:${req.plan.source.path}:${unitId}`;
+  return planRefId(req.plan.source.repo, req.plan.source.path, unitId);
 }
 
 function stable(v: unknown): string {
@@ -883,6 +900,16 @@ export async function importPlan(ctx: ImportContext, req: PlanImportRequest): Pr
       }
     }
     applied.blocksAdded = await writeDependencyEdges(tx, ctx, c.units, issueOfUnit);
+    await tx.insert(planImports).values({
+      workspaceId: ctx.workspaceId,
+      projectId: project.id,
+      repo: req.plan.source.repo,
+      path: req.plan.source.path,
+      sha: req.plan.source.sha,
+      title: parsed.title,
+      units: parsed.units.map((u) => ({ id: u.id, title: u.title, phase: u.phase })),
+      importedAt: now,
+    });
     return { kind: "ok" as const, diff: toDiff("apply", c, hash, applied), createdForHooks };
   });
 

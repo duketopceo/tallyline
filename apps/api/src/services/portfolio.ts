@@ -3,7 +3,7 @@
 // number of queries does not depend on the number of projects.
 import { and, asc, eq, isNotNull, notInArray, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { githubRepos, issues, projectMilestones, projects, teams } from "../db/schema.js";
+import { agentSessions, githubRepos, issues, projectMilestones, projects, teams } from "../db/schema.js";
 import { workspaceErrorHealth } from "./glitchtip-sync.js";
 
 const ISSUE_STATES = ["triage", "backlog", "todo", "in_progress", "in_review", "done", "canceled", "duplicate"] as const;
@@ -48,6 +48,10 @@ export interface PortfolioProject {
   progress: { total: number; done: number; percent: number };
   milestones: { total: number; completed: number; items: PortfolioMilestone[] };
   repos: string[];
+  /** agent sessions pending, active or stopping (the sidebar live badge) */
+  liveRuns: number;
+  /** agent sessions waiting for an answer (the sidebar waiting badge) */
+  waitingRuns: number;
   recent: PortfolioActivity[];
   lastActivityAt: Date | null;
   errors: {
@@ -73,7 +77,7 @@ export async function portfolioForWorkspace(workspaceId: string): Promise<{ proj
     .orderBy(asc(projects.createdAt));
   if (projectRows.length === 0) return { projects: [] };
 
-  const [stateRows, milestoneRows, milestoneCounts, repoRows, recentRows, errorRows] = await Promise.all([
+  const [stateRows, milestoneRows, milestoneCounts, repoRows, recentRows, errorRows, runRows] = await Promise.all([
     db
       .select({
         projectId: issues.projectId,
@@ -111,6 +115,22 @@ export async function portfolioForWorkspace(workspaceId: string): Promise<{ proj
       .orderBy(asc(githubRepos.fullName)),
     recentActivity(workspaceId),
     workspaceErrorHealth(workspaceId),
+    db
+      .select({
+        projectId: issues.projectId,
+        live: sql<number>`count(*) filter (where ${agentSessions.status} in ('pending', 'active', 'stopping'))::int`,
+        waiting: sql<number>`count(*) filter (where ${agentSessions.status} = 'awaitingInput')::int`,
+      })
+      .from(agentSessions)
+      .innerJoin(issues, and(eq(issues.id, agentSessions.issueId), eq(issues.workspaceId, workspaceId)))
+      .where(
+        and(
+          eq(agentSessions.workspaceId, workspaceId),
+          isNotNull(issues.projectId),
+          sql`${agentSessions.status} in ('pending', 'active', 'stopping', 'awaitingInput')`,
+        ),
+      )
+      .groupBy(issues.projectId),
   ]);
 
   const countsBy = new Map<string, Record<IssueStateKey, number>>();
@@ -150,6 +170,7 @@ export async function portfolioForWorkspace(workspaceId: string): Promise<{ proj
     recentBy.set(r.projectId, [...(recentBy.get(r.projectId) ?? []), r.activity]);
   }
   const errorsBy = new Map(errorRows.map((e) => [e.projectId, e]));
+  const runsBy = new Map(runRows.map((r) => [r.projectId, r]));
 
   return {
     projects: projectRows.map(({ project: p, teamKey }) => {
@@ -182,6 +203,8 @@ export async function portfolioForWorkspace(workspaceId: string): Promise<{ proj
           items: [...ms.filter((m) => !m.done), ...ms.filter((m) => m.done)].slice(0, MILESTONE_LIMIT),
         },
         repos: reposBy.get(p.id) ?? [],
+        liveRuns: runsBy.get(p.id)?.live ?? 0,
+        waitingRuns: runsBy.get(p.id)?.waiting ?? 0,
         recent,
         lastActivityAt,
         errors: err

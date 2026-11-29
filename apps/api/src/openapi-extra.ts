@@ -824,9 +824,45 @@ export const extraPaths: Record<string, PathItem> = {
   "/v1/workspaces/{ws}/portfolio": {
     get: {
       summary:
-        "Client overview: every project with ticket counts by state, progress, milestone progress, repos, recent issue activity and cached GlitchTip error health, aggregated in a fixed number of queries. Same visibility as the project list",
+        "Client overview: every project with ticket counts by state, progress, milestone progress, repos, liveRuns and waitingRuns (agent sessions), recent issue activity and cached GlitchTip error health, aggregated in a fixed number of queries. Same visibility as the project list",
       parameters: [wsParam],
       responses: { "200": { description: "Per-project overview" } },
+    },
+  },
+  "/v1/workspaces/{ws}/projects/{id}/follow": {
+    get: {
+      summary:
+        "Follow read model for one project, from the database only: plans with per-unit status (queued, running, in review, done, dropped, not imported, removed from plan), runs (pinned, live, recent; stuck flag; runsOutsidePlan), pull requests, milestones with the current phase, and the bound repos. A fixed number of queries. Members only: agent keys get 403 FORBIDDEN_AGENT",
+      parameters: [wsParam, idParam],
+      responses: {
+        "200": { description: "Follow core" },
+        "403": { description: "FORBIDDEN_AGENT or not a member" },
+        "404": { description: "Project not found in this workspace" },
+      },
+    },
+  },
+  "/v1/workspaces/{ws}/projects/{id}/follow/ci": {
+    get: {
+      summary:
+        "CI state per pull request of the project's bound repos, read from GitHub on demand and cached (60 s pending, 10 min terminal). Returns {state, asOf, items, message}; state is ok, no-repo or error. An item is passing, failing, pending, no-checks, unavailable (reason permission when the GitHub App lacks checks: read) or error. A rate-limited read serves the last cached value with asOf. Members only",
+      parameters: [wsParam, idParam],
+      responses: {
+        "200": { description: "CI per pull request" },
+        "403": { description: "FORBIDDEN_AGENT or not a member" },
+        "404": { description: "Project not found in this workspace" },
+      },
+    },
+  },
+  "/v1/workspaces/{ws}/projects/{id}/follow/versions": {
+    get: {
+      summary:
+        "Releases of the project's bound repos (tags when a repo has no releases), cached 10 min, the v* series first and other tag series after it. Returns {state, asOf, items, message}; state is ok, no-repo or error. Notes are plain text. Members only",
+      parameters: [wsParam, idParam],
+      responses: {
+        "200": { description: "Versions" },
+        "403": { description: "FORBIDDEN_AGENT or not a member" },
+        "404": { description: "Project not found in this workspace" },
+      },
     },
   },
   "/v1/workspaces/{ws}/glitchtip/health": {

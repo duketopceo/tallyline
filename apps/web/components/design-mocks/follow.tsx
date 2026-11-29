@@ -54,14 +54,14 @@ const UNIT_STATUS: Record<FollowUnitState, [Tone, string]> = {
   done: ["healthy", "Done"],
   dropped: ["neutral", "Dropped"],
   not_imported: ["neutral", "Not imported"],
-  removed: ["neutral", "Removed from plan"],
+  removed_from_plan: ["neutral", "Removed from plan"],
 };
 
 const CI_STATUS: Record<FollowCiState, [Tone, string]> = {
   passing: ["healthy", "Passing"],
   failing: ["urgent", "Failing"],
   pending: ["attention", "Pending"],
-  no_checks: ["neutral", "No checks"],
+  "no-checks": ["neutral", "No checks"],
   unavailable: ["neutral", "CI unavailable, permission"],
   error: ["attention", "CI error"],
 };
@@ -259,7 +259,7 @@ function PlansPanel({ core }: { core: FollowCore }) {
   return (
     <Section title="Plans" count={plan.units.length}>
       <p className="truncate px-4 pb-1 font-mono text-micro text-ink-subtle">
-        {plan.path} @ {plan.sha}
+        {plan.path}{plan.latestImport ? ` @ ${plan.latestImport.sha}` : ""}
       </p>
       {plan.units.map((u) => (
         <UnitRow key={u.id} unit={u} />
@@ -279,7 +279,7 @@ function PullRequestsPanel({ core, ci, noRepo }: { core: FollowCore; ci: FollowC
   return (
     <Section title="Pull requests" count={core.pullRequests.length}>
       {core.pullRequests.map((pr) => {
-        const row = ci?.pulls.find((p) => p.repo === pr.repo && p.number === pr.number);
+        const row = ci?.items.find((p) => p.repo === pr.repo && p.number === pr.number);
         return (
           <RowShell key={pr.number} href={`?sel=pr:${encodeURIComponent(`${pr.repo}#${pr.number}`)}`}>
             <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">#{pr.number}</span>
@@ -323,10 +323,10 @@ function RoadmapPanel({ core }: { core: FollowCore }) {
 }
 
 function VersionsPanel({ versions }: { versions: FollowVersions }) {
-  const lead = versions.versions.filter((v) => v.series === "v");
-  const other = versions.versions.filter((v) => v.series !== "v");
+  const lead = versions.items.filter((v) => v.series === "v");
+  const other = versions.items.filter((v) => v.series !== "v");
   return (
-    <Section title="Versions" count={versions.versions.length}>
+    <Section title="Versions" count={versions.items.length}>
       {lead.map((v) => (
         <div key={v.tag} className="flex min-h-9 items-center gap-2 px-4 text-body">
           <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-ink">{v.tag}</span>
@@ -334,7 +334,7 @@ function VersionsPanel({ versions }: { versions: FollowVersions }) {
             {v.notes}
           </span>
           <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">
-            {relative(minutesAgo(v.publishedAt))}
+            {v.publishedAt ? relative(minutesAgo(v.publishedAt)) : ""}
           </span>
         </div>
       ))}
@@ -346,7 +346,7 @@ function VersionsPanel({ versions }: { versions: FollowVersions }) {
               <span className="w-16 shrink-0 font-mono text-xs tabular-nums text-ink-muted">{v.tag}</span>
               <span className="min-w-0 flex-1 truncate text-ink-subtle">{v.notes}</span>
               <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">
-                {relative(minutesAgo(v.publishedAt))}
+                {v.publishedAt ? relative(minutesAgo(v.publishedAt)) : ""}
               </span>
             </div>
           ))}
@@ -452,7 +452,7 @@ function ProjectSummary({ core, versions }: { core: FollowCore; versions: Follow
     ["Done", String(by("done"))],
     ["Running or in review", String(by("running") + by("in_review"))],
     ["Queued", String(by("queued"))],
-    ["Last release", versions.versions[0]?.tag ?? "None yet"],
+    ["Last release", versions.items[0]?.tag ?? "None yet"],
   ];
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 py-4">
@@ -496,7 +496,7 @@ function MasterColumn({ variant }: { variant: FollowVariant }) {
   const core = empty ? followCoreEmpty : noRepo ? followCoreNoRepo : followCore;
   const pinned = core.runs.find((r) => r.status === "awaitingInput");
   const ci = variant === "ci-permission" ? followCiPermission : followCi;
-  const ciForRows: FollowCi | null = loading ? null : stale ? { ...followCi, pulls: followCi.pulls.map((p, i) => (i === 0 ? { ...p, state: "error" as const } : p)) } : ci;
+  const ciForRows: FollowCi | null = loading ? null : stale ? { ...followCi, items: followCi.items.map((p, i) => (i === 0 ? { ...p, state: "error" as const } : p)) } : ci;
   const coreError = { label: "Could not load this panel", reason: FOLLOW_ERROR_MESSAGE };
 
   return (
@@ -594,7 +594,7 @@ export function FollowScreen({ variant }: { variant: FollowVariant }) {
     variant === "loading" ? (
       <DetailSkeleton />
     ) : variant === "empty" || variant === "error-core" ? (
-      <ProjectSummary core={variant === "empty" ? followCoreEmpty : followCore} versions={variant === "empty" ? { ...followVersions, versions: [] } : followVersions} />
+      <ProjectSummary core={variant === "empty" ? followCoreEmpty : followCore} versions={variant === "empty" ? { ...followVersions, items: [] } : followVersions} />
     ) : (
       <RunDetail run={NEEDS_INPUT_RUN} />
     );

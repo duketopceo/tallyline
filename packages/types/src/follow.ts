@@ -1,8 +1,10 @@
 import { z } from "zod";
 import { agentSessionStatuses } from "./agent-session.js";
 
-// Follow screen read model (Design v1, KTD6). Types and Zod schemas only: the
-// API (U7) implements them and the web mocks (U2) are validated against them.
+// Follow screen read model (Design v1, KTD6, KTD8, KTD13). Types and Zod
+// schemas only: the API (U7) implements them and the web mocks (U2) are
+// validated against them. Hyphenated values (no-repo, no-checks) are the wire
+// spelling for endpoint and CI states.
 
 export const followUnitStates = [
   "triage",
@@ -12,21 +14,24 @@ export const followUnitStates = [
   "done",
   "dropped",
   "not_imported",
-  "removed",
+  "removed_from_plan",
 ] as const;
 export type FollowUnitState = (typeof followUnitStates)[number];
+
+export const followRunGroups = ["pinned", "live", "recent"] as const;
+export type FollowRunGroup = (typeof followRunGroups)[number];
 
 export const followCiStates = [
   "passing",
   "failing",
   "pending",
-  "no_checks",
+  "no-checks",
   "unavailable",
   "error",
 ] as const;
 export type FollowCiState = (typeof followCiStates)[number];
 
-export const followCiEndpointStates = ["ok", "no_repo", "error"] as const;
+export const followCiEndpointStates = ["ok", "no-repo", "error"] as const;
 export type FollowCiEndpointState = (typeof followCiEndpointStates)[number];
 
 const isoTime = z.string().datetime();
@@ -46,8 +51,8 @@ export const followPlanSchema = z.object({
   path: z.string().min(1),
   title: z.string().min(1),
   repo: z.string().min(1),
-  sha: z.string().min(7).max(40),
-  importedAt: isoTime,
+  /** newest plan_imports row for this path; null for plans imported before the record existed */
+  latestImport: z.object({ sha: z.string().min(7).max(40), importedAt: isoTime }).nullable(),
   units: z.array(followUnitSchema),
 });
 export type FollowPlan = z.infer<typeof followPlanSchema>;
@@ -63,6 +68,9 @@ export const followRunSchema = z.object({
   startedAt: isoTime,
   lastActivityAt: isoTime,
   endedAt: isoTime.nullable(),
+  group: z.enum(followRunGroups),
+  /** pending for more than 15 minutes: the agent never acknowledged the dispatch */
+  stuck: z.boolean(),
   /** question text from the elicitation activity, only when awaitingInput */
   question: z.string().nullable(),
 });
@@ -72,7 +80,8 @@ export const followPullRequestSchema = z.object({
   repo: z.string().regex(/^[\w.-]+\/[\w.-]+$/),
   number: z.number().int().positive(),
   title: z.string().min(1),
-  state: z.enum(["open", "merged", "closed"]),
+  /** `unknown` when only a session named the PR and no PR link record carries its state */
+  state: z.enum(["open", "merged", "closed", "unknown"]),
   url: z.string().url().startsWith("https://github.com/"),
   unitId: z.string().nullable(),
   runIds: z.array(z.string()),
@@ -97,27 +106,37 @@ export type FollowRepo = z.infer<typeof followRepoSchema>;
 export const followCoreSchema = z.object({
   project: z.object({ id: z.string().min(1), name: z.string().min(1) }),
   plans: z.array(followPlanSchema),
+  /** ordered pinned, then live, then recent */
   runs: z.array(followRunSchema),
+  /** ids of runs whose issue carries no plan ref */
+  runsOutsidePlan: z.array(z.string()),
   pullRequests: z.array(followPullRequestSchema),
   milestones: z.array(followMilestoneSchema),
+  /** first incomplete milestone by target date */
+  currentMilestoneId: z.string().nullable(),
   repos: z.array(followRepoSchema),
   generatedAt: isoTime,
 });
 export type FollowCore = z.infer<typeof followCoreSchema>;
 
-export const followCiPullSchema = z.object({
+export const followCiReasons = ["permission"] as const;
+
+export const followCiItemSchema = z.object({
   repo: z.string().min(1),
   number: z.number().int().positive(),
   state: z.enum(followCiStates),
+  /** why the state is `unavailable` */
+  reason: z.enum(followCiReasons).nullable(),
   /** set when the value is a cached one served under a rate limit */
   asOf: isoTime.nullable(),
 });
-export type FollowCiPull = z.infer<typeof followCiPullSchema>;
+export type FollowCiItem = z.infer<typeof followCiItemSchema>;
 
-/** GET …/follow/ci */
+/** GET …/follow/ci. `asOf` is set when any item is a cached value served under a rate limit */
 export const followCiSchema = z.object({
   state: z.enum(followCiEndpointStates),
-  pulls: z.array(followCiPullSchema),
+  asOf: isoTime.nullable(),
+  items: z.array(followCiItemSchema),
   message: z.string().nullable(),
 });
 export type FollowCi = z.infer<typeof followCiSchema>;
@@ -125,17 +144,20 @@ export type FollowCi = z.infer<typeof followCiSchema>;
 export const followVersionSchema = z.object({
   repo: z.string().min(1),
   tag: z.string().min(1),
+  /** tag prefix before the first digit: `v`, `ios-v`, `design-v` */
   series: z.string().min(1),
-  publishedAt: isoTime,
+  publishedAt: isoTime.nullable(),
+  /** plain text */
   notes: z.string(),
   url: z.string().url().startsWith("https://github.com/"),
 });
 export type FollowVersion = z.infer<typeof followVersionSchema>;
 
-/** GET …/follow/versions: the `v*` series leads; other series collapse under it */
+/** GET …/follow/versions: the `v*` series leads; other series follow it */
 export const followVersionsSchema = z.object({
   state: z.enum(followCiEndpointStates),
-  versions: z.array(followVersionSchema),
+  asOf: isoTime.nullable(),
+  items: z.array(followVersionSchema),
   message: z.string().nullable(),
 });
 export type FollowVersions = z.infer<typeof followVersionsSchema>;

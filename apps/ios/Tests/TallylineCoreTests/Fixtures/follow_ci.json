@@ -1,0 +1,14 @@
+{
+  "state": "ok",
+  "asOf": null,
+  "items": [
+    {
+      "repo": "acme-labs/harbor-ledger",
+      "number": 118,
+      "state": "passing",
+      "reason": null,
+      "asOf": null
+    }
+  ],
+  "message": null
+}

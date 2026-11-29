@@ -2,13 +2,19 @@ import { createHash, createSign, generateKeyPairSync } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { APPLE_JWKS_URL } from "../auth/apple-identity.js";
 import { __setProviderFetchForTests } from "../auth/providers/types.js";
 import { db } from "../db/client.js";
-import { authIdentities } from "../db/schema.js";
+import { authIdentities, issues } from "../db/schema.js";
 import { config_ } from "../env.js";
 import { app } from "../index.js";
+import { bindRepo, importPlan, issueOfUnit, mkElicitation, mkPrRef, mkSession, REPO, THREE } from "../../test/follow-seed.js";
+import { fixture, replay } from "../../test/github-replay.js";
+import { clock } from "../services/clock.js";
+import { setGithubReadsForTests } from "../services/follow.js";
+import { createGithubReads } from "../services/github-reads.js";
 import { mkCycle, mkDispatch, mkIssue, mkLabel, mkMilestone, mkProject, newSession, seedTenant, type Tenant } from "../../test/tenants.js";
 
 // The iOS client's wire contract. Every response the app decodes is captured
@@ -253,6 +259,39 @@ describe("iOS wire contract", () => {
       mutable.appleBundleIds = prevBundles;
       mutable.appleClientId = prevClient;
       __setProviderFetchForTests(null);
+    }
+  });
+
+  it("follow: core, CI and versions", async () => {
+    const project = await mkProject(A);
+    await importPlan(A, project.id, THREE);
+    await bindRepo(A, project.id);
+    const u2 = await issueOfUnit(A, "U2");
+    const u3 = await issueOfUnit(A, "U3");
+    await db.update(issues).set({ state: "in_progress" }).where(inArray(issues.id, [u2.id, u3.id]));
+    const prUrl = `https://github.com/${REPO}/pull/118`;
+    const asked = await mkSession(A, u3.id, { status: "awaitingInput", pullRequests: [prUrl] });
+    await mkElicitation(A, asked.id, "Keep failed rows for 7 or 30 days?");
+    await mkSession(A, u2.id, { status: "active" });
+    await mkPrRef(A, u3.id, REPO, 118, { title: "feat(export): reconciliation job", state: "open" });
+    const http = replay([
+      { match: /\/pulls\/\d+$/, body: fixture("pull_head") },
+      { match: /\/check-runs/, body: fixture("check_runs_passing") },
+      { match: /\/releases\?/, body: fixture("releases") },
+    ]);
+    setGithubReadsForTests(createGithubReads({ fetch: http.fetch, now: () => clock.ms(), token: async () => "t" }));
+    try {
+      for (const [name, suffix] of [
+        ["follow_core", "follow"],
+        ["follow_ci", "follow/ci"],
+        ["follow_versions", "follow/versions"],
+      ] as const) {
+        const r = await call(`${ws()}/projects/${project.id}/${suffix}`, { bearer: token });
+        expect(r.status, name).toBe(200);
+        check(name, r.body);
+      }
+    } finally {
+      setGithubReadsForTests(null);
     }
   });
 

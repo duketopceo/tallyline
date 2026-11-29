@@ -233,4 +233,21 @@ extension APIClient {
         let list: ReviewQueueList = try await send(method: "GET", path: "\(ws(slug))/review-queue")
         return list.queue
     }
+
+    // ── Follow ──────────────────────────────────────────────────────────
+
+    /// The project's plans, runs, pull requests and milestones from the
+    /// database. Members only; GitHub is never read here.
+    public func followCore(ws slug: String, projectId: String) async throws -> FollowCore {
+        try await send(method: "GET", path: "\(ws(slug))/projects/\(projectId)/follow")
+    }
+
+    /// CI per pull request, read from GitHub by the server and cached.
+    public func followCI(ws slug: String, projectId: String) async throws -> FollowCI {
+        try await send(method: "GET", path: "\(ws(slug))/projects/\(projectId)/follow/ci")
+    }
+
+    public func followVersions(ws slug: String, projectId: String) async throws -> FollowVersions {
+        try await send(method: "GET", path: "\(ws(slug))/projects/\(projectId)/follow/versions")
+    }
 }

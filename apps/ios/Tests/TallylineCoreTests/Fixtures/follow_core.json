@@ -1,0 +1,101 @@
+{
+  "project": {
+    "id": "0e4bab41-1851-4eb1-960b-1c51f401f0f8",
+    "name": "Project tlysentinelios-contractafca7f9e"
+  },
+  "plans": [
+    {
+      "path": "docs/plans/ledger-export-plan.md",
+      "title": "Ledger export",
+      "repo": "acme-labs/harbor-ledger",
+      "latestImport": {
+        "sha": "abc1234",
+        "importedAt": "2026-11-29T17:19:36.498Z"
+      },
+      "units": [
+        {
+          "id": "U1",
+          "title": "Export schema",
+          "state": "queued",
+          "issueKey": "IOS-2",
+          "phase": null,
+          "liveRunId": null,
+          "movedTo": null
+        },
+        {
+          "id": "U2",
+          "title": "CSV writer",
+          "state": "running",
+          "issueKey": "IOS-3",
+          "phase": null,
+          "liveRunId": "95e33c82-feda-48c2-b861-80b2313e0a82",
+          "movedTo": null
+        },
+        {
+          "id": "U3",
+          "title": "Reconciliation job",
+          "state": "running",
+          "issueKey": "IOS-4",
+          "phase": null,
+          "liveRunId": "b8972598-4abb-49b9-8e32-d033220f9658",
+          "movedTo": null
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "id": "b8972598-4abb-49b9-8e32-d033220f9658",
+      "status": "awaitingInput",
+      "agentName": "bot-ios-contract-afca7f9e",
+      "issueKey": "IOS-4",
+      "issueTitle": "[FL-U3] Reconciliation job",
+      "planPath": "docs/plans/ledger-export-plan.md",
+      "unitId": "U3",
+      "startedAt": "2026-11-29T17:19:36.514Z",
+      "lastActivityAt": "2026-11-29T17:19:36.513Z",
+      "endedAt": null,
+      "group": "pinned",
+      "stuck": false,
+      "question": "Keep failed rows for 7 or 30 days?"
+    },
+    {
+      "id": "95e33c82-feda-48c2-b861-80b2313e0a82",
+      "status": "active",
+      "agentName": "bot-ios-contract-afca7f9e",
+      "issueKey": "IOS-3",
+      "issueTitle": "[FL-U2] CSV writer",
+      "planPath": "docs/plans/ledger-export-plan.md",
+      "unitId": "U2",
+      "startedAt": "2026-11-29T17:19:36.516Z",
+      "lastActivityAt": "2026-11-29T17:19:36.516Z",
+      "endedAt": null,
+      "group": "live",
+      "stuck": false,
+      "question": null
+    }
+  ],
+  "runsOutsidePlan": [],
+  "pullRequests": [
+    {
+      "repo": "acme-labs/harbor-ledger",
+      "number": 118,
+      "title": "feat(export): reconciliation job",
+      "state": "open",
+      "url": "https://github.com/acme-labs/harbor-ledger/pull/118",
+      "unitId": "U3",
+      "runIds": [
+        "b8972598-4abb-49b9-8e32-d033220f9658"
+      ]
+    }
+  ],
+  "milestones": [],
+  "currentMilestoneId": null,
+  "repos": [
+    {
+      "repo": "acme-labs/harbor-ledger",
+      "installationBound": true
+    }
+  ],
+  "generatedAt": "2026-11-29T17:19:36.522Z"
+}

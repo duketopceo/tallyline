@@ -1107,6 +1107,32 @@ export const glitchtipProjectLinks = pgTable(
   (t) => [index().on(t.workspaceId)],
 );
 
+// One row per applied plan import (Follow, KTD16). "Latest import" is the
+// newest row per (project, repo, path). `units` lists every unit the import
+// contained, in plan order, so a later import that drops one can be told apart
+// from a unit that never existed.
+export const planImports = pgTable(
+  "plan_imports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id")
+      .notNull()
+      .references(() => projects.id, { onDelete: "cascade" }),
+    repo: text("repo").notNull(),
+    path: text("path").notNull(),
+    sha: text("sha").notNull(),
+    title: text("title"),
+    units: jsonb("units")
+      .$type<{ id: string; title: string; phase: string | null }[]>()
+      .notNull(),
+    importedAt: timestamp("imported_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index().on(t.workspaceId, t.projectId, t.repo, t.path, t.importedAt)],
+);
+
 export const glitchtipIssues = pgTable(
   "glitchtip_issues",
   {

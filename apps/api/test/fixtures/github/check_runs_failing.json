@@ -1,0 +1,7 @@
+{
+  "total_count": 2,
+  "check_runs": [
+    { "id": 9021, "name": "check", "status": "completed", "conclusion": "failure" },
+    { "id": 9022, "name": "lint", "status": "queued", "conclusion": null }
+  ]
+}

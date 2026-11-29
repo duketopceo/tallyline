@@ -297,3 +297,196 @@ public extension Issue {
         return next
     }
 }
+
+// MARK: - Follow (Design v1)
+
+/// A raw-value enum that decodes an unknown server value as `.unknown` instead
+/// of failing the whole read, so a newer API never blanks the Follow screen.
+public protocol FollowTolerantEnum: RawRepresentable, Codable, Sendable where RawValue == String {
+    static var unknownCase: Self { get }
+}
+
+public extension FollowTolerantEnum {
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = Self(rawValue: raw) ?? Self.unknownCase
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.singleValueContainer()
+        try c.encode(rawValue)
+    }
+}
+
+public enum FollowUnitState: String, FollowTolerantEnum, CaseIterable {
+    case triage, queued, running
+    case inReview = "in_review"
+    case done, dropped
+    case notImported = "not_imported"
+    case removedFromPlan = "removed_from_plan"
+    case unknown
+    public static var unknownCase: FollowUnitState { .unknown }
+}
+
+public enum FollowRunStatus: String, FollowTolerantEnum, CaseIterable {
+    case pending, active, awaitingInput, complete, error, stale, stopping
+    case unknown
+    public static var unknownCase: FollowRunStatus { .unknown }
+}
+
+public enum FollowRunGroup: String, FollowTolerantEnum, CaseIterable {
+    case pinned, live, recent
+    case unknown
+    public static var unknownCase: FollowRunGroup { .unknown }
+}
+
+public enum FollowPullState: String, FollowTolerantEnum, CaseIterable {
+    case open, merged, closed
+    case unknown
+    public static var unknownCase: FollowPullState { .unknown }
+}
+
+public enum FollowCIState: String, FollowTolerantEnum, CaseIterable {
+    case passing, failing, pending
+    case noChecks = "no-checks"
+    case unavailable, error
+    case unknown
+    public static var unknownCase: FollowCIState { .unknown }
+}
+
+/// Endpoint-level state of the CI and versions reads.
+public enum FollowEndpointState: String, FollowTolerantEnum, CaseIterable {
+    case ok, error
+    case noRepo = "no-repo"
+    case unknown
+    public static var unknownCase: FollowEndpointState { .unknown }
+}
+
+public struct FollowUnit: Codable, Sendable, Hashable {
+    public let id: String
+    public let title: String
+    public let state: FollowUnitState
+    public let issueKey: String?
+    public let phase: String?
+    public let liveRunId: String?
+    /// Name of the project the unit's issue now lives in, when it moved.
+    public let movedTo: String?
+}
+
+public struct FollowImport: Codable, Sendable, Hashable {
+    public let sha: String
+    public let importedAt: Date
+}
+
+public struct FollowPlan: Codable, Sendable, Hashable, Identifiable {
+    public let path: String
+    public let title: String
+    public let repo: String
+    /// Nil for a plan imported before the server kept import records.
+    public let latestImport: FollowImport?
+    public let units: [FollowUnit]
+    public var id: String { "\(repo):\(path)" }
+}
+
+public struct FollowRun: Codable, Sendable, Hashable, Identifiable {
+    public let id: String
+    public let status: FollowRunStatus
+    public let agentName: String
+    public let issueKey: String
+    public let issueTitle: String
+    public let planPath: String?
+    public let unitId: String?
+    public let startedAt: Date
+    public let lastActivityAt: Date
+    public let endedAt: Date?
+    public let group: FollowRunGroup
+    /// Pending for more than 15 minutes.
+    public let stuck: Bool
+    /// The elicitation text, only while the run waits for input.
+    public let question: String?
+}
+
+public struct FollowPullRequest: Codable, Sendable, Hashable, Identifiable {
+    public let repo: String
+    public let number: Int
+    public let title: String
+    public let state: FollowPullState
+    /// Always an https://github.com link, built by the server.
+    public let url: String
+    public let unitId: String?
+    public let runIds: [String]
+    public var id: String { "\(repo)#\(number)" }
+}
+
+public struct FollowMilestone: Codable, Sendable, Hashable, Identifiable {
+    public struct Progress: Codable, Sendable, Hashable {
+        public let done: Int
+        public let total: Int
+    }
+    public let id: String
+    public let title: String
+    /// `YYYY-MM-DD`, or nil.
+    public let targetDate: String?
+    public let progress: Progress
+}
+
+public struct FollowRepo: Codable, Sendable, Hashable {
+    public let repo: String
+    public let installationBound: Bool
+}
+
+/// `GET /projects/:id/follow`: Tallyline's own data, no GitHub reads.
+public struct FollowCore: Codable, Sendable {
+    public struct ProjectRef: Codable, Sendable, Hashable {
+        public let id: String
+        public let name: String
+    }
+    public let project: ProjectRef
+    public let plans: [FollowPlan]
+    /// Ordered pinned, then live, then recent.
+    public let runs: [FollowRun]
+    public let runsOutsidePlan: [String]
+    public let pullRequests: [FollowPullRequest]
+    public let milestones: [FollowMilestone]
+    public let currentMilestoneId: String?
+    public let repos: [FollowRepo]
+    public let generatedAt: Date
+}
+
+public struct FollowCIItem: Codable, Sendable, Hashable, Identifiable {
+    public let repo: String
+    public let number: Int
+    public let state: FollowCIState
+    /// `permission` when the GitHub App lacks `checks: read`.
+    public let reason: String?
+    /// Set when the value is a cached one served under a rate limit.
+    public let asOf: Date?
+    public var id: String { "\(repo)#\(number)" }
+}
+
+/// `GET …/follow/ci`.
+public struct FollowCI: Codable, Sendable {
+    public let state: FollowEndpointState
+    public let asOf: Date?
+    public let items: [FollowCIItem]
+    public let message: String?
+}
+
+public struct FollowVersion: Codable, Sendable, Hashable, Identifiable {
+    public let repo: String
+    public let tag: String
+    /// Tag prefix: `v`, `ios-v`, `design-v`. The `v` series leads.
+    public let series: String
+    public let publishedAt: Date?
+    /// Plain text.
+    public let notes: String
+    public let url: String
+    public var id: String { "\(repo)@\(tag)" }
+}
+
+/// `GET …/follow/versions`.
+public struct FollowVersions: Codable, Sendable {
+    public let state: FollowEndpointState
+    public let asOf: Date?
+    public let items: [FollowVersion]
+    public let message: String?
+}
