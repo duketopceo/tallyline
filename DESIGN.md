@@ -547,7 +547,7 @@ One shape selects anything on the Follow screen: `/projects/:id?sel=<kind>:<ref>
 |---|---|
 | `run:<sessionId>` | A run, opened in the detail pane |
 | `unit:<planPath>:<unitId>` | A plan unit; `planPath` is URL-encoded |
-| `pr:<repo>#<n>` | A pull request; `repo` is `owner/name`, URL-encoded |
+| `pr:<repo>#<n>` | A pull request; `repo` is `owner/name`. The whole value is URL-encoded, so `#` is sent as `%23` (`?sel=pr:owner%2Frepo%23123`); build it with `URLSearchParams`, never by string concatenation |
 
 `/projects/:id?run=<sessionId>` is accepted as a short form and is rewritten to `?sel=run:<sessionId>` on load, so a run can be linked in one parameter. The app emits only `?sel=`. An unknown or stale `sel` shows the default detail view plus an inline note ("That run is no longer on this project") and never an error page. Push notifications open the Following tab only, because the push payload carries no entity id.
 
@@ -596,7 +596,7 @@ grouping: plan, then unit, when the run's issue carries a plan ref; else "Runs o
 - Groups holding a live run come first, ordered by newest activity. "Runs outside a plan" is always last.
 - A run row shows: status badge, glint and agent name, issue key (mono), last activity (relative), duration (tabular).
 - A pinned run is excluded from its group so it never appears twice.
-- Runs older than 24 hours are not listed. The issue detail keeps full history.
+- Ended runs older than 24 hours are not listed. Live and `awaitingInput` runs stay listed (or pinned) whatever their age. The issue detail keeps full history.
 
 ### Needs input block
 
@@ -748,7 +748,7 @@ Binds R9, KTD2. Motion communicates cause: a selection moved, a menu opened, a p
 
 Rules:
 - **State changes only.** Animate in response to a user action or a data change: hover, press, selection, a menu or drawer opening, a new row arriving.
-- **Nothing animates on mount.** The one exception is the opacity-only pulse on skeletons and on live indicators.
+- **Nothing animates on mount.** The one exception is the opacity-only skeleton pulse. A live indicator renders static on mount and starts its opacity pulse only when its run changes state after the screen is open.
 - **Properties.** Colour, background, border colour and opacity. Overlays and drawers may also translate by at most 8px (the command palette uses 4px). No scale, no rotation, no blur.
 - **No springs, no bounce, no overshoot, no stagger.** The easing has no control point outside 0 to 1. Web has one easing. iOS uses `timingCurve(0.2, 0, 0, 1)` with the generated durations, and `SourceLintTests` rejects `.spring(`, `bounce:`, `.bouncy`, `.snappy`, `.smooth` and `dampingFraction` in every app file, `Motion.swift` included.
 - **Tokens only.** Views name a token (`duration-(--duration-base) ease-standard` on web, `MotionToken` on iOS). A raw duration, a raw curve or the Tailwind `ease-out` is a violation.
@@ -867,7 +867,7 @@ States: default, hover (border `lining-strong`), focus-visible (border `lining-s
 
 ### Checkbox
 
-16 px box, `rounded.xs`, 1px `lining`; checked fills `accent` with an `on-accent` mark; indeterminate shows a bar. Label is required and part of the hit region. States as for buttons. Space toggles.
+16 px box, `rounded.xs`, 1px `lining-strong` (`light-lining-bright` on light), because a control boundary needs 3:1 and `lining` is 2.01:1; checked fills `accent` with an `on-accent` mark; indeterminate shows a bar. Label is required and part of the hit region. States as for buttons. Space toggles.
 
 ### Menu
 

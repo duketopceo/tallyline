@@ -9,6 +9,8 @@ public struct ProgressRing: View {
     public let done: Int
     public let total: Int
     @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 36
+    @Environment(\.accessibilityReduceMotion) private var systemReduces
+    @Environment(\.appReducesMotion) private var appReduces
 
     public init(done: Int, total: Int) {
         self.done = done
@@ -30,7 +32,9 @@ public struct ProgressRing: View {
                 .contentTransition(.numericText())
         }
         .frame(width: diameter, height: diameter)
-        .motion(.standard, value: fraction)
+        // Under Reduce Motion the arc jumps to its new value; a shape change is
+        // movement, and the reduced token is a timing curve, not a fade.
+        .animation(systemReduces || appReduces ? nil : Motion.standard, value: fraction)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(done) of \(total) done")
     }

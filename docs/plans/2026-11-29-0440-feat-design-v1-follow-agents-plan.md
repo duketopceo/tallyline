@@ -548,15 +548,15 @@ Merge order: U1, U2, U3, U4, U7, U5, U6, U15, U8, U11, U9, U10, U12, U13, U14.
 ### U8. Web IA, shell and Follow screen
 
 - **Goal:** The web app's navigation centres on following agents, and each project lands on its Follow screen.
-- **Requirements:** R1, R2, R3, R4, R5, R13 (touched files), R15, R18, R20. Settled owners: KTD7, KTD10, KTD17.
+- **Requirements:** R1, R2, R3, R4, R5, R13 (touched files), R15, R18, R20, R25. Settled owners: KTD7, KTD10, KTD17.
 - **Dependencies:** U15 (and through it U5 and U7).
 - **Files:**
   - Modify: `apps/web/lib/sidebar-nav.ts`, `apps/web/lib/goto-map.ts`, `apps/web/components/app/shell.tsx`, `apps/web/components/app/project-switcher.tsx`, `apps/web/components/global-nav.tsx`, `apps/web/app/(app)/projects/[id]/page.tsx`, `apps/web/app/(app)/overview/page.tsx`, `apps/web/components/portfolio-overview.tsx`.
   - Create: `apps/web/app/(app)/projects/[id]/loading.tsx`, `error.tsx`; `apps/web/components/follow/{follow-screen,plans-panel,runs-panel,prs-panel,ci-cell,phase-panel,versions-panel,run-detail,unit-detail,pr-detail,project-summary,stream-status}.tsx`; `apps/web/app/api/projects/[id]/follow/route.ts`, `ci/route.ts`, `versions/route.ts`; `apps/web/lib/follow.ts`.
-  - Move: the current project updates, errors and milestones content becomes the Phase panel plus a secondary tab.
+  - Move: the current project updates, errors and milestones content becomes the Phase panel plus a secondary view linked from it.
   - Test: `apps/web/lib/follow.test.ts`, `apps/web/lib/sidebar-nav.test.ts`, `tools/e2e/tests/follow.spec.ts`, `tools/e2e/scripts/seed-demo.mjs` (seed a plan import, sessions in each state and PR links).
 - **Approach:**
-  1. Sidebar sections: Following (projects with live and waiting badges from the portfolio counts), Work (My issues, Inbox, Notifications, Issues, Board, Triage, Review, Activity), Planning (Roadmap, Cycles, Insights), then Support and Settings at the foot. The project page has a sub-nav: Follow (default), Issues, Board, Updates and Errors. The old updates and errors content moves to Updates and Errors.
+  1. Sidebar sections: Following (projects with live and waiting badges from the portfolio counts), Work (My issues, Inbox, Notifications, Issues, Board, Triage, Review, Activity), Planning (Roadmap, Cycles, Insights), then Support and Settings at the foot. The project page has the sub-nav DESIGN.md defines: Follow (default), Issues, Board, Roadmap, and Settings (owners and admins only). The old updates, errors and milestones content moves into the Phase panel, which links to the full updates and errors view.
   2. Decorative nav icons are removed (R19). Status dots stay because they carry meaning.
   3. The Follow screen follows KTD17. The master column has a sticky toolbar and the pinned, runs, plans and PRs panels. Phase and versions sit in the header strip, which wraps to two lines at 390 px.
   4. Below 768 px the detail opens as a pushed route via `?sel=`, and back restores selection.
@@ -576,6 +576,7 @@ Merge order: U1, U2, U3, U4, U7, U5, U6, U15, U8, U11, U9, U10, U12, U13, U14.
   - axe passes on the Follow screen in both themes. A newly pinned run is announced through the live region.
   - The BFF follow responses carry `cache-control: no-store`.
   - Each panel shows its skeleton while its route is delayed, and its error state with retry on a 500. Retry refetches only that panel.
+  - The state matrix (R25): each Follow panel forced to loading via `page.route` shows a skeleton (not a centred spinner), forced to an empty payload shows its empty state, and forced to error shows a reason and retry.
 - **Verification:** The Follow e2e passes at both viewports. `lint:design` counts for touched files are zero. The U2 Follow mock and the real screen match in structure in the PR screenshots.
 
 ### U9. Web work surfaces onto the kit
@@ -659,7 +660,7 @@ Merge order: U1, U2, U3, U4, U7, U5, U6, U15, U8, U11, U9, U10, U12, U13, U14.
 ### U15. Lint rules and gates in ratchet mode
 
 - **Goal:** Every new rule and gate exists, with baselines, before migration starts. Then U8–U12 see their own violations.
-- **Requirements:** R22, R23, R24, R25, R26, R27. Settled owners: KTD9, KTD12.
+- **Requirements:** R22, R23, R24, R26, R27 (R25 is exercised by U8's state matrix and runs in this gate). Settled owners: KTD9, KTD12.
 - **Dependencies:** U6.
 - **Files:**
   - Create: `packages/silver-lining/eslint/rules/{no-nested-card,no-overlay-shadow,no-gradient-glass,no-banned-font,numeric-tabular,async-states,focus-visible,motion-budget,kit-controls-only}.mjs`, `tools/e2e/tests/design-gate.spec.ts`, `tools/e2e/lib/layout-probes.ts`, `tools/e2e/lib/screens.ts` (screen list shared with `shoot.mjs`), `apps/ios/UITests/DesignGateTests.swift`.
@@ -667,7 +668,7 @@ Merge order: U1, U2, U3, U4, U7, U5, U6, U15, U8, U11, U9, U10, U12, U13, U14.
   - Test: `packages/silver-lining/test/lint-rules.test.ts`.
 - **Approach:**
   1. Each rule has valid and invalid fixtures.
-  2. `async-states` requires that a component which calls a data hook or fetch in `apps/web/components` renders the kit `Skeleton`, `EmptyState` and `ErrorState`, or that its route has `loading.tsx` and `error.tsx`.
+  2. `async-states` requires that a component which calls a data hook or fetch in `apps/web/components` renders the kit `EmptyState` itself, always. Loading and error may come from the component (`Skeleton`, `ErrorState`) or from the route's `loading.tsx` and `error.tsx`. A missing empty state fails even when the route supplies the other two.
   3. `numeric-tabular` requires the kit `Table`, or `tabular-nums`, on elements that render counts and times through the known formatters (`RelativeTime`, number formatters).
   4. The design gate iterates the shared screen list at both viewports and both themes, and runs the layout probes. The probes cover overflow, clipping, fonts, `data-sl-control`, row height and axe. Screens not yet migrated are listed as baselined exceptions that may only shrink.
   5. Add `pnpm test:design-gate` to the root scripts and the e2e CI job.
@@ -676,7 +677,8 @@ Merge order: U1, U2, U3, U4, U7, U5, U6, U15, U8, U11, U9, U10, U12, U13, U14.
   - Each lint rule fails on its invalid fixture and passes on its valid one. For example, `no-nested-card` fails a bordered, rounded `Section` inside another and passes a hairline `divide-y` list. `no-banned-font` fails `font-family: Inter`. `motion-budget` fails `duration-300` and `ease-in-out` and passes 150 ms with the token easing.
   - The design gate fails on a fixture page with a 1600 px-wide element at 1440, and fails on truncated text without a title.
   - The design gate fails when the font check runs with fonts blocked via `page.route`.
-  - The state matrix: each Follow panel forced to loading shows a skeleton (not a centred spinner), forced to empty shows the empty state, and forced to error shows a reason and retry.
+  - The state matrix (R25) is owned by U8, which creates the Follow panels; this unit's gate runs it once it exists.
+  - `async-states` fails a fixture component that fetches and has route `loading.tsx` and `error.tsx` but no `EmptyState`.
   - `DesignGateTests` runs the audit on every primary screen and fails if any audit issue is raised.
   - `SourceLintTests` fails on a raw `Color(red:` and on a new system `buttonStyle` outside the kit, beyond the file's baseline.
   - Adding a violation to a baselined file fails the ratchet. Removing one passes and lowers the baseline.
