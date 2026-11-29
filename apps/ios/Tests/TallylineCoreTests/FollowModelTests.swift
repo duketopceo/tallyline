@@ -97,4 +97,31 @@ final class FollowModelTests: XCTestCase {
         """)
         XCTAssertNil(v.items.first?.publishedAt)
     }
+
+    /// The run statuses the server can send, read from the shared types so a
+    /// rename there fails here instead of silently decoding as `.unknown`.
+    func testEveryServerRunStatusDecodes() throws {
+        let src = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("packages/types/src/agent-session.ts")
+        let text = try String(contentsOf: src, encoding: .utf8)
+        let block = try XCTUnwrap(text.range(of: "agentSessionStatuses = ["))
+        let tail = text[block.upperBound...]
+        let list = try XCTUnwrap(tail.range(of: "] as const")).lowerBound
+        let names = tail[..<list].split(separator: ",").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \n\"")) }.filter { !$0.isEmpty }
+        XCTAssertGreaterThanOrEqual(names.count, 7)
+        for name in names {
+            let status = try decode(FollowRunStatus.self, json: "\"\(name)\"")
+            XCTAssertNotEqual(status, .unknown, "\(name) must be a known FollowRunStatus")
+        }
+    }
+
+    func testUnknownValuesFallBackForEveryEnum() throws {
+        XCTAssertEqual(try decode(FollowRunStatus.self, json: "\"hibernating\""), .unknown)
+        XCTAssertEqual(try decode(FollowPullState.self, json: "\"draft\""), .unknown)
+        XCTAssertEqual(try decode(FollowCIState.self, json: "\"flaky\""), .unknown)
+        XCTAssertEqual(try decode(FollowEndpointState.self, json: "\"stale\""), .unknown)
+        XCTAssertEqual(try decode(FollowRunGroup.self, json: "\"archived\""), .unknown)
+    }
 }

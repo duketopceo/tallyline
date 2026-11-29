@@ -30,9 +30,10 @@ Both return `{ state, asOf, items, message }`. `state` is `ok`, `no-repo` (no bo
 CI items are per pull request of a bound repo, with `state` one of `passing`, `failing`, `pending`, `no-checks`, `unavailable` or `error`. Pull requests on a repo that is not bound to the project are not read and are left out of `items`.
 
 - Reads use the GitHub App installation token. The cache key always includes the workspace and the installation id, so two tenants never share an entry even for the same repo name.
+- The cache is in process memory, so each API replica has its own.
 - Pending CI is cached for 60 seconds. Terminal CI and the version list are cached for 10 minutes.
 - A 403 that names a missing permission yields `unavailable` with `reason: "permission"`. The result is cached for 10 minutes per installation and repo, so the next pull request of that repo makes no fetch.
-- A 429, or a 403 carrying rate-limit headers, serves the last cached value with `asOf` set to when it was cached. With no cached value the item is `error`. One rate-limited answer ends further reads for that installation in the request.
+- A 429, or a 403 carrying rate-limit headers, serves the last cached value with `asOf` set to when it was cached. With no cached value the item is `error`. A rate-limited answer is remembered per installation (for the `retry-after` period, one minute by default, 15 minutes at most), so later requests serve the cache or an error without calling GitHub until it passes. `asOf` on the endpoint is the oldest cached time among the stale items.
 - Versions fall back to tags when a repo has no releases, and return an empty list when it has neither. They are sorted with the `v` series first, then the other tag prefixes (`ios-v`, `design-v`, ...) by name. Release notes are plain text, control characters removed, 1000 characters at most. Links are rebuilt from the repo and tag.
 
 ### GitHub App permission

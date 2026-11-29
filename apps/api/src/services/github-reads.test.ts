@@ -124,6 +124,46 @@ describe("CI reads", () => {
     expect(none.items[0]).toMatchObject({ state: "error", asOf: null });
   });
 
+  it("remembers a rate limit across requests until the retry window passes", async () => {
+    const { reads, http, advance } = setup([
+      { match: /.*/, status: 429, headers: { "retry-after": "30" }, body: fixture("rate_limited") },
+    ]);
+    const one = [{ repo: REPO, number: 118 }];
+    await reads.ci(scope, [repo], one);
+    await reads.ci(scope, [repo], one);
+    await reads.versions(scope, [repo]);
+    expect(http.calls).toHaveLength(1);
+    advance(31_000);
+    http.set([pullRoute, checks("check_runs_passing")]);
+    expect((await reads.ci(scope, [repo], one)).items[0]!.state).toBe("passing");
+    expect(http.calls).toHaveLength(3);
+  });
+
+  it("reports the oldest cached time when items are served stale", async () => {
+    const { reads, http, advance, at } = setup([pullRoute, checks("check_runs_pending")]);
+    const first = at();
+    await reads.ci(scope, [repo], [{ repo: REPO, number: 118 }]);
+    advance(30_000);
+    await reads.ci(scope, [repo], [{ repo: REPO, number: 119 }]);
+    advance(40_000);
+    http.set([{ match: /.*/, status: 429, body: fixture("rate_limited") }]);
+    const r = await reads.ci(scope, [repo], [
+      { repo: REPO, number: 118 },
+      { repo: REPO, number: 119 },
+    ]);
+    expect(r.asOf).toBe(first);
+  });
+
+  it("refuses a bound repo name with a dot segment before any fetch", async () => {
+    const { reads, http } = setup([pullRoute, checks("check_runs_passing"), { match: /\/releases\?/, body: fixture("releases") }]);
+    for (const fullName of ["../..", "./x", "x/..", "x/."]) {
+      const bad = { fullName, installationId: 1001 };
+      expect((await reads.ci(scope, [bad], [{ repo: fullName, number: 1 }])).items).toEqual([]);
+      expect((await reads.versions(scope, [bad])).items).toEqual([]);
+    }
+    expect(http.calls).toHaveLength(0);
+  });
+
   it("one rate-limited answer stops further reads for that installation in the request", async () => {
     const { reads, http } = setup([{ match: /.*/, status: 429, body: fixture("rate_limited") }]);
     await reads.ci(scope, [repo], [

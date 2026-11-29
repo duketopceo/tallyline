@@ -32,6 +32,7 @@ import { HttpError } from "../lib/errors.js";
 import { clock } from "./clock.js";
 import { createGithubReads, parsePullUrl, pullUrl, type BoundRepo, type GithubReads } from "./github-reads.js";
 import { githubApiFetch, installationToken } from "./github-sync.js";
+import { parsePlanRefId, planRefPrefix } from "./plan-import.js";
 import { getWorkspaceProject } from "./repo-projects.js";
 
 export const STUCK_AFTER_MS = 15 * 60_000;
@@ -91,14 +92,6 @@ async function boundRepos(workspaceId: string, projectId: string): Promise<Bound
   return rows.map((r) => ({ fullName: r.fullName, installationId: r.installationId! }));
 }
 
-/** `repo:path:unit` from a plan-import external ref (the repo has no colon, the unit id has none) */
-function parsePlanRef(externalId: string): { repo: string; path: string; unitId: string } | null {
-  const first = externalId.indexOf(":");
-  const last = externalId.lastIndexOf(":");
-  if (first <= 0 || last <= first) return null;
-  return { repo: externalId.slice(0, first), path: externalId.slice(first + 1, last), unitId: externalId.slice(last + 1) };
-}
-
 const unitOrder = (id: string) => Number(/\d+/.exec(id)?.[0] ?? Number.MAX_SAFE_INTEGER);
 const baseName = (path: string) => path.split("/").pop() ?? path;
 const isoOf = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -149,7 +142,7 @@ export async function followCore(workspaceId: string, projectId: string): Promis
 
   // plan refs: issues in this project, plus issues that left it but still
   // carry a ref under a path this project imported
-  const prefixes = latestImports.map((i) => `${i.repo}:${i.path}:`);
+  const prefixes = latestImports.map((i) => planRefPrefix(i.repo, i.path));
   const movedAway = prefixes.map((p) => sql`starts_with(${issueExternalRefs.externalId}, ${p})`);
 
   const [refRows, runRows, prRefRows, milestoneRows, repos] = await Promise.all([
@@ -227,7 +220,7 @@ export async function followCore(workspaceId: string, projectId: string): Promis
   // ── plans ──────────────────────────────────────────────────────
   const refs: RefIssue[] = [];
   for (const r of refRows) {
-    const p = parsePlanRef(r.externalId);
+    const p = parsePlanRefId(r.externalId);
     if (!p) continue;
     refs.push({
       ...p,
@@ -445,10 +438,11 @@ export async function followCi(workspaceId: string, projectId: string): Promise<
   const project = await projectOr404(workspaceId, projectId);
   const repos = await boundRepos(workspaceId, project.id);
   if (repos.length === 0) return { state: "no-repo", asOf: null, items: [], message: null };
+  const pulls = await projectPulls(workspaceId, project.id);
   try {
-    const pulls = await projectPulls(workspaceId, project.id);
     return await reads.ci({ workspaceId }, repos, pulls);
-  } catch {
+  } catch (err) {
+    console.error("follow: GitHub CI read failed", err instanceof Error ? err.message : err);
     return { state: "error", asOf: null, items: [], message: "GitHub reads failed" };
   }
 }
@@ -459,7 +453,8 @@ export async function followVersions(workspaceId: string, projectId: string): Pr
   if (repos.length === 0) return { state: "no-repo", asOf: null, items: [], message: null };
   try {
     return await reads.versions({ workspaceId }, repos);
-  } catch {
+  } catch (err) {
+    console.error("follow: GitHub versions read failed", err instanceof Error ? err.message : err);
     return { state: "error", asOf: null, items: [], message: "GitHub reads failed" };
   }
 }

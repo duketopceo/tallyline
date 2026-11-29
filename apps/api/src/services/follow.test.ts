@@ -18,6 +18,7 @@ import { mkIssue, mkProject, seedTenant, type Tenant } from "../../test/tenants.
 import { clock } from "./clock.js";
 import { followCi, followCore, followVersions, setGithubReadsForTests } from "./follow.js";
 import { createGithubReads } from "./github-reads.js";
+import { parsePlanRefId, planRefId, planRefPrefix } from "./plan-import.js";
 
 // Follow read model. Real Postgres; GitHub is replayed from recorded JSON.
 
@@ -286,6 +287,52 @@ describe("security and tenancy", () => {
     expect(many.core.runs).toHaveLength(20);
     expect(many.n).toBe(one.n);
     expect(one.n).toBeLessThanOrEqual(10);
+  });
+});
+
+describe("query counts of the GitHub-backed endpoints", () => {
+  it("followCi and followVersions issue the same number of statements for 1 and for 20 PR-bearing plans", async () => {
+    const t = await seedTenant("follow-qc2", "FQ2");
+    const p = await mkProject(t);
+    await bindRepo(t, p.id);
+    const http = replay([
+      { match: /\/pulls\/\d+$/, body: fixture("pull_head") },
+      { match: /\/check-runs/, body: fixture("check_runs_passing") },
+      { match: /\/releases\?/, body: fixture("releases") },
+    ]);
+    const count = async (fn: () => Promise<unknown>) => {
+      setGithubReadsForTests(createGithubReads({ fetch: http.fetch, now: () => clock.ms(), token: async () => "t" }));
+      const spy = vi.spyOn(pool, "query");
+      await fn();
+      const n = spy.mock.calls.length;
+      spy.mockRestore();
+      return n;
+    };
+    const run = () => ({
+      ci: count(() => followCi(t.ws.id, p.id)),
+      versions: count(() => followVersions(t.ws.id, p.id)),
+    });
+    await importPlan(t, p.id, THREE, { path: "docs/plans/plan-00.md" });
+    await mkSession(t, (await issueOfUnit(t, "U1", "docs/plans/plan-00.md")).id, { pullRequests: [`https://github.com/${REPO}/pull/100`] });
+    const one = { ci: await run().ci, versions: await run().versions };
+    for (let i = 1; i < 20; i++) {
+      const path = `docs/plans/plan-${String(i).padStart(2, "0")}.md`;
+      await importPlan(t, p.id, THREE, { path });
+      await mkSession(t, (await issueOfUnit(t, "U1", path)).id, { pullRequests: [`https://github.com/${REPO}/pull/${100 + i}`] });
+    }
+    const many = { ci: await run().ci, versions: await run().versions };
+    expect(many).toEqual(one);
+  });
+});
+
+describe("plan ref ids", () => {
+  it("round-trips the id the import writes, including a path with a colon", () => {
+    for (const path of ["docs/plans/a.md", "docs/plans/2026-01-01: odd.md"]) {
+      const id = planRefId("acme-labs/x", path, "U12");
+      expect(parsePlanRefId(id)).toEqual({ repo: "acme-labs/x", path, unitId: "U12" });
+      expect(id.startsWith(planRefPrefix("acme-labs/x", path))).toBe(true);
+    }
+    expect(parsePlanRefId("no-colons")).toBeNull();
   });
 });
 
