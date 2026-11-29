@@ -55,3 +55,4 @@ export {
 export * from "./compat.js";
 export * from "./plan.js";
 export * from "./agent-session.js";
+export * from "./follow.js";
