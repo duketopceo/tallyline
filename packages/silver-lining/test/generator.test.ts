@@ -10,7 +10,7 @@ import {
   generateTheme,
 } from "../src/generator.ts";
 import { THEME_IDS, THEME_INPUTS, buildThemes } from "../src/themes.ts";
-import { buildCss, buildJson, buildSwift } from "../src/emit.ts";
+import { buildCss, buildJson, buildSwift, swiftName } from "../src/emit.ts";
 import { MOTION, MOTION_DURATIONS, MOTION_EASING_CSS, MOTION_MAX_MS, MOTION_MIN_MS } from "../src/motion.ts";
 import type { Mode } from "../src/generator.ts";
 
@@ -265,7 +265,7 @@ describe("motion tokens (DESIGN.md Motion, KTD2)", () => {
       const ms = MOTION.duration[n];
       expect(css).toContain(`--sl-duration-${n}: ${ms}ms;`);
       expect(json.motion.duration[n]).toBe(`${ms}ms`);
-      expect(swift).toContain(`duration${n[0]!.toUpperCase()}${n.slice(1)}: Double = ${ms / 1000}`);
+      expect(swift).toContain(`${swiftName(`duration-${n}`)}: Double = ${ms / 1000}`);
     }
     expect(swift).toContain("(0.2, 0, 0, 1)");
   });

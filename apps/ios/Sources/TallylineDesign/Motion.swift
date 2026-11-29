@@ -29,7 +29,7 @@ public enum Motion {
     public static let standard: Animation = curve(SilverLiningTokens.MotionTokens.durationBase)
     public static let slow: Animation = curve(SilverLiningTokens.MotionTokens.durationSlow)
     public static let ambient: Animation = curve(SilverLiningTokens.MotionTokens.pulse).repeatForever(autoreverses: true)
-    public static let reduced: Animation = curve(SilverLiningTokens.MotionTokens.durationFast)
+    public static let reduced: Animation = quick
 
     /// The animation for a token, or nil when it must not animate at all.
     public static func animation(_ token: MotionToken, reduceMotion: Bool) -> Animation? {

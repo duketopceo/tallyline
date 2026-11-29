@@ -144,7 +144,7 @@ export function buildSwift(themes: Record<ThemeId, ThemeTokens> = buildThemes())
     ...THEME_IDS.flatMap((id) => [...palette(id), ""]),
     "    /// Motion tokens in seconds. One easing; no springs.",
     "    public enum MotionTokens {",
-    ...MOTION_DURATIONS.map((n) => `        public static let duration${n[0]!.toUpperCase()}${n.slice(1)}: Double = ${MOTION.duration[n] / 1000}`),
+    ...MOTION_DURATIONS.map((n) => `        public static let ${swiftName(`duration-${n}`)}: Double = ${MOTION.duration[n] / 1000}`),
     `        public static let pulse: Double = ${MOTION.pulse / 1000}`,
     `        public static let easing: (Double, Double, Double, Double) = (${MOTION.easing.join(", ")})`,
     "    }",
