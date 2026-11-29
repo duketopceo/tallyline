@@ -8,6 +8,7 @@ Tallyline is dual-tier: the self-hosted app is copyleft, and the pieces you embe
 | `apps/mcp-server/` | [MIT](./apps/mcp-server/LICENSE) | `@tallyline/mcp-server` |
 | `packages/intake-client/` | [MIT](./packages/intake-client/LICENSE) | `@tallyline/intake-client` |
 | `tools/cli/` | [MIT](./tools/cli/LICENSE) | `@tallyline/cli` |
+| `tools/design-audit/` | [MIT](./tools/design-audit/LICENSE) | `@tallyline/design-audit` (private; reads app source as text) |
 | `integrations/n8n/` | [MIT](./integrations/n8n/LICENSE) | `n8n-nodes-tallyline` |
 | `integrations/composio/` | [MIT](./integrations/composio/LICENSE) | `@tallyline/composio` |
 | `plugins/tallyline/` | [MIT](./plugins/tallyline/LICENSE) | Agent plugin (Claude Code, Codex, Devin, Cursor, Factory) and session hooks |

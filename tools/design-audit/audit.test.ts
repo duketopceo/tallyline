@@ -1,0 +1,233 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import {
+  type AuditReport,
+  auditIos,
+  auditWeb,
+  countIosFile,
+  countRawControls,
+  countWebRules,
+  iosOwner,
+  maskSource,
+  routeOf,
+  runAudit,
+  swiftViewNames,
+  webOwner,
+} from "./audit.ts";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(here, "..", "..");
+const temps: string[] = [];
+
+function fixtureRoot(files: Record<string, string>): string {
+  const root = mkdtempSync(join(tmpdir(), "design-audit-"));
+  temps.push(root);
+  for (const [rel, text] of Object.entries(files)) {
+    const full = join(root, rel);
+    mkdirSync(dirname(full), { recursive: true });
+    writeFileSync(full, text);
+  }
+  return root;
+}
+
+afterEach(() => {
+  for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+describe("raw control counting", () => {
+  it("counts only the JSX button, not a string or a comment", () => {
+    const src = [
+      "// <button> in a line comment",
+      "/* <button> in a block comment */",
+      'const doc = "use <button> sparingly";',
+      "const tpl = `<button>${x}</button>`;",
+      "export const A = () => <button type=\"button\">Go</button>;",
+    ].join("\n");
+    expect(countRawControls(src).button).toBe(1);
+  });
+
+  it("is not derailed by an apostrophe in JSX text", () => {
+    const src = ["export const A = () => (", "  <p>don't stop</p>", ");", "export const B = () => <input />;"].join("\n");
+    expect(countRawControls(src).input).toBe(1);
+  });
+
+  it("counts a control that shares a line with an apostrophe or a URL in JSX text", () => {
+    expect(countRawControls("<p>Don't <button className=\"x\">Go</button></p>").button).toBe(1);
+    expect(countRawControls("<p>see http://x.test <button>Go</button></p>").button).toBe(1);
+  });
+
+  it("counts select and textarea and ignores look-alike tags", () => {
+    const src = "<><select /><textarea /><Button /><buttonGroup /><inputs /></>";
+    const c = countRawControls(src);
+    expect(c).toMatchObject({ button: 0, input: 0, select: 1, textarea: 1 });
+  });
+
+  it("flags a raw button with an inline className, including a multi-line tag", () => {
+    const src = ["<button", '  onClick={() => go(a > b)}', '  className="rounded bg-blue-500"', ">", "  Go", "</button>", "<button type=\"submit\">Ok</button>"].join("\n");
+    const c = countRawControls(src);
+    expect(c.button).toBe(2);
+    expect(c.inlineButtonClass).toBe(1);
+  });
+
+  it("keeps offsets when masking", () => {
+    const src = 'a "b" // c\n/* d */ e';
+    const masked = maskSource(src, "ts");
+    expect(masked.code).toHaveLength(src.length);
+    expect(masked.noComments).toHaveLength(src.length);
+    expect(masked.noComments).toContain('"b"');
+    expect(masked.code).not.toContain('"b"');
+  });
+});
+
+describe("web rule counting", () => {
+  it("counts shadowed rounded cards, purple gradients, bounce and tables", () => {
+    const src = [
+      '<div className="rounded-xl border shadow-md">a</div>',
+      '<div className="rounded-md border">b</div>',
+      '<div className="rounded-xl shadow-none">c</div>',
+      '<div className="bg-gradient-to-r from-indigo-500 to-purple-600" />',
+      '<span className="animate-bounce" />',
+      "<table><tbody /></table>",
+    ].join("\n");
+    expect(countWebRules(src)).toMatchObject({ cardShadows: 1, purpleGradients: 1, bounceMotion: 1, tables: 1, tabularNums: 0 });
+  });
+});
+
+describe("web audit", () => {
+  const files = {
+    "apps/web/app/layout.tsx": "export default function L() { return null; }",
+    "apps/web/app/page.tsx": "export default function Home() { return <main />; }",
+    "apps/web/app/(app)/error.tsx": "export default function E() { return null; }",
+    "apps/web/app/(app)/board/page.tsx": 'import { Col } from "@/components/col"; export default function P() { return <Col />; }',
+    "apps/web/app/(app)/board/loading.tsx": "export default function L() { return null; }",
+    "apps/web/app/(app)/board/error.tsx": "export default function E() { return null; }",
+    "apps/web/app/(app)/triage/page.tsx": "export default function P() { return <button className=\"x\">t</button>; }",
+    "apps/web/app/(app)/mystery/page.tsx": "export default function P() { return null; }",
+    "apps/web/app/(design)/design/mocks/page.tsx": "export default function P() { return <button>mock</button>; }",
+    "apps/web/components/col.tsx": "export function Col() { return <input />; }",
+  };
+
+  it("reports a route without error.tsx as missing and names the covering ancestor", () => {
+    const web = auditWeb(fixtureRoot(files));
+    const board = web.pages.find((p) => p.route === "/board");
+    const triage = web.pages.find((p) => p.route === "/triage");
+    expect(board).toMatchObject({ loading: "own", error: "own" });
+    expect(triage).toMatchObject({ loading: "missing", error: "missing", errorInheritedFrom: "(app)", loadingInheritedFrom: null });
+    expect(triage?.violations).toContain("rule 2: no own error.tsx");
+    const root = web.pages.find((p) => p.route === "/");
+    expect(root).toMatchObject({ loading: "missing", error: "missing", errorInheritedFrom: null });
+  });
+
+  it("follows local imports for controls and excludes the design mocks group", () => {
+    const web = auditWeb(fixtureRoot(files));
+    expect(web.pages.find((p) => p.route === "/board")?.controls.input).toBe(1);
+    expect(web.pages.find((p) => p.route === "/triage")?.controls).toMatchObject({ button: 1, inlineButtonClass: 1 });
+    expect(web.excluded).toEqual(["/design/mocks"]);
+    expect(web.pages.some((p) => p.route.startsWith("/design"))).toBe(false);
+  });
+
+  it("leaves unmapped routes unowned instead of guessing", () => {
+    const web = auditWeb(fixtureRoot(files));
+    expect(web.pages.find((p) => p.route === "/mystery")?.owner).toBeNull();
+  });
+
+  it("maps routes to owning units by the plan file lists", () => {
+    expect(webOwner("(app)/overview/page.tsx")).toBe("U8");
+    expect(webOwner("(app)/projects/[id]/page.tsx")).toBe("U8");
+    expect(webOwner("(app)/issues/[key]/page.tsx")).toBe("U9");
+    expect(webOwner("(app)/settings/ai/page.tsx")).toBe("U10");
+    expect(webOwner("(auth)/login/page.tsx")).toBe("U10");
+    expect(webOwner("(legal)/terms/page.tsx")).toBe("U10");
+    expect(webOwner("page.tsx")).toBe("U10");
+    expect(routeOf("(app)/issues/[key]/page.tsx")).toBe("/issues/[key]");
+    expect(routeOf("page.tsx")).toBe("/");
+  });
+});
+
+describe("ios audit", () => {
+  it("counts .buttonStyle(.borderedProminent) as an ad-hoc button and kit styles separately", () => {
+    const src = [
+      "import SwiftUI",
+      "struct Demo: View {",
+      "  var body: some View {",
+      '    Button("Go") { }.buttonStyle(.borderedProminent)',
+      '    Button("Two") { }.buttonStyle(TLPrimaryButtonStyle())',
+      '    // Button("c") { }.buttonStyle(.plain)',
+      '    Text("Button(\\"x\\")")',
+      "  }",
+      "}",
+    ].join("\n");
+    const c = countIosFile(src);
+    expect(c.adHocButtonStyles).toBe(1);
+    expect(c.kitButtonStyles).toBe(1);
+    expect(c.buttons).toBe(2);
+  });
+
+  it("counts ContentUnavailableView, ProgressView and spacing literals", () => {
+    const src = [
+      "struct Demo: View {",
+      "  var body: some View {",
+      '    VStack(spacing: 12) { ProgressView() ; ContentUnavailableView("x", systemImage: "y") }.padding(16)',
+      "  }",
+      "}",
+    ].join("\n");
+    expect(countIosFile(src)).toMatchObject({ progressView: 1, contentUnavailableView: 1, spacingLiterals: 2 });
+  });
+
+  it("lists View structs and skips other conformances", () => {
+    const src = "struct A: View {}\nstruct B<T>: Identifiable, View {}\nstruct C: ViewModifier {}\nstruct D: App {}";
+    expect(swiftViewNames(src)).toEqual(["A", "B"]);
+  });
+
+  it("scans only files that declare a view and assigns owners", () => {
+    const root = fixtureRoot({
+      "apps/ios/Sources/tallyline_ios/Shell/ShellView.swift": "struct ShellView: View {}",
+      "apps/ios/Sources/tallyline_ios/Settings/AboutView.swift": "struct AboutView: View {}",
+      "apps/ios/Sources/tallyline_ios/Haptics.swift": "enum Haptics {}",
+    });
+    const ios = auditIos(root);
+    expect(ios.rows.map((r) => [r.file.split("/").pop(), r.owner])).toEqual([
+      ["AboutView.swift", "U12"],
+      ["ShellView.swift", "U11"],
+    ]);
+    expect(iosOwner("Projects/ProjectDetailView.swift").owner).toBe("U11");
+  });
+});
+
+describe("repository audit", () => {
+  let report: AuditReport;
+  let audit: string;
+  beforeAll(() => {
+    report = runAudit(repoRoot);
+    audit = readFileSync(join(repoRoot, "docs", "design", "v1", "audit.md"), "utf8");
+  });
+
+  it("covers every web page outside the design mocks and gives each an owning unit", () => {
+    expect(report.web.pages.length).toBeGreaterThan(0);
+    for (const p of report.web.pages) {
+      expect(["U8", "U9", "U10"], `${p.file} has no owner: map its route in webOwner (audit.ts)`).toContain(p.owner);
+    }
+  });
+
+  it("covers every iOS view and gives each file an owning unit", () => {
+    expect(report.ios.views.length).toBeGreaterThan(0);
+    for (const r of report.ios.rows) {
+      expect(["U11", "U12"], `${r.file} owner`).toContain(r.owner);
+    }
+  });
+
+  it("lists every route, file and view in docs/design/v1/audit.md", () => {
+    const hint = "regenerate with: pnpm --filter @tallyline/design-audit audit:md > docs/design/v1/audit.md";
+    for (const p of report.web.pages) {
+      expect(audit, `${p.file}: ${hint}`).toContain(`\`${p.route}\``);
+    }
+    for (const r of report.ios.rows) {
+      expect(audit, `${r.file}: ${hint}`).toContain(r.file.replace("apps/ios/Sources/tallyline_ios/", ""));
+      for (const v of r.views) expect(audit, `${v}: ${hint}`).toContain(v);
+    }
+    expect(audit).not.toContain("UNOWNED");
+  });
+});
