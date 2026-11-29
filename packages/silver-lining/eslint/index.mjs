@@ -5,10 +5,22 @@
 //   silver-lining/no-palette-color  Tailwind palette classes (bg-red-600), white/black utilities
 //                                   (text-white, bg-black/50), arbitrary non-token colours and
 //                                   arbitrary shadow values
+//   Design v1 (U15), each in rules/<name>.mjs: no-nested-card, no-overlay-shadow,
+//   no-gradient-glass, no-banned-font, numeric-tabular, async-states, focus-visible,
+//   motion-budget, kit-controls-only. They run through `pnpm lint:design` as a ratchet.
 // Colour comes from tokens (Tailwind utilities or var(--sl-*)); type from the scale
 // (text-micro, text-xs, text-body, text-sm, text-title, text-headline, text-2xl).
 
 import { readFileSync } from "node:fs";
+import asyncStates from "./rules/async-states.mjs";
+import focusVisible from "./rules/focus-visible.mjs";
+import kitControlsOnly from "./rules/kit-controls-only.mjs";
+import motionBudget from "./rules/motion-budget.mjs";
+import noBannedFont from "./rules/no-banned-font.mjs";
+import noGradientGlass from "./rules/no-gradient-glass.mjs";
+import noNestedCard from "./rules/no-nested-card.mjs";
+import noOverlayShadow from "./rules/no-overlay-shadow.mjs";
+import numericTabular from "./rules/numeric-tabular.mjs";
 
 // The scale comes from tokens.json (generated from src/scale.ts), never a hand-kept list.
 const TOKENS = JSON.parse(readFileSync(new URL("../tokens.json", import.meta.url), "utf8"));
@@ -166,7 +178,20 @@ const noOffscaleFont = {
 
 const plugin = {
   meta: { name: "silver-lining" },
-  rules: { "no-raw-color": noRawColor, "no-offscale-font": noOffscaleFont, "no-palette-color": noPaletteColor },
+  rules: {
+    "no-raw-color": noRawColor,
+    "no-offscale-font": noOffscaleFont,
+    "no-palette-color": noPaletteColor,
+    "no-nested-card": noNestedCard,
+    "no-overlay-shadow": noOverlayShadow,
+    "no-gradient-glass": noGradientGlass,
+    "no-banned-font": noBannedFont,
+    "numeric-tabular": numericTabular,
+    "async-states": asyncStates,
+    "focus-visible": focusVisible,
+    "motion-budget": motionBudget,
+    "kit-controls-only": kitControlsOnly,
+  },
 };
 
 export default plugin;

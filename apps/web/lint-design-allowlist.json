@@ -1,5 +1,5 @@
 {
-  "_comment": "Ratchet for `pnpm lint:design` (docs/design/silver-lining.md section 13). Each entry is the number of design-lint violations tolerated in that file (raw colours, arbitrary or off-scale font sizes, Tailwind palette classes, arbitrary colour or shadow values), summed across rules. Counts may only go down: the gate fails if a file exceeds its count AND if it drops below (lower the entry in the same change with `pnpm lint:design --update-allowlist`; never edit by hand). New files get no allowance. Seeded in U3 of the frontend polish plan; U4 migrates every entry to zero.",
+  "_comment": "Ratchet for `pnpm lint:design` (docs/design/silver-lining.md section 13). Each entry is the number of design-lint violations tolerated in that file (raw colours, arbitrary or off-scale font sizes, Tailwind palette classes, arbitrary colour or shadow values), summed across rules. Counts may only go down: the gate fails if a file exceeds its count AND if it drops below (lower the entry in the same change with `pnpm lint:design --update-allowlist`; never edit by hand). New files get no allowance. Design v1 (U15) adds one entry per file and rule, keyed `file#rule` (no-nested-card, no-overlay-shadow, no-gradient-glass, no-banned-font, numeric-tabular, async-states, focus-visible, motion-budget, kit-controls-only, css/*); those counts are tracked separately so one rule's progress never hides another's new violation. U8-U12 drive them to zero and U13 deletes this file. Seeded in U3 of the frontend polish plan; U4 migrates every entry to zero.",
   "files": {
     "apps/web/app/(app)/activity/page.tsx": {
       "count": 1,
@@ -24,6 +24,10 @@
     "apps/web/app/(app)/notifications/page.tsx": {
       "count": 1,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/app/(app)/projects/[id]/page.tsx#numeric-tabular": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/app/(app)/projects/[id]/page.tsx": {
       "count": 6,
@@ -57,29 +61,65 @@
       "count": 7,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/app/(auth)/bootstrap/page.tsx#kit-controls-only": {
+      "count": 11,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/app/(auth)/bootstrap/page.tsx": {
       "count": 4,
       "tracking": "silver-lining/type-scale: off-scale font sizes (10px/9px/lg/xl/4xl/5xl) to be moved onto the 11-12-13-14-15-17-24 scale during the screen restyle"
+    },
+    "apps/web/app/(auth)/device/device-form.tsx#kit-controls-only": {
+      "count": 7,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/app/(auth)/device/device-form.tsx#numeric-tabular": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/app/(auth)/device/device-form.tsx": {
       "count": 4,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/app/(auth)/forgot-password/page.tsx#kit-controls-only": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/app/(auth)/forgot-password/page.tsx": {
       "count": 3,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/app/(auth)/join/[token]/page.tsx#kit-controls-only": {
+      "count": 4,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/app/(auth)/join/[token]/page.tsx": {
       "count": 1,
       "tracking": "silver-lining/type-scale: off-scale font sizes (10px/9px/lg/xl/4xl/5xl) to be moved onto the 11-12-13-14-15-17-24 scale during the screen restyle"
     },
+    "apps/web/app/(auth)/link/page.tsx#focus-visible": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/app/(auth)/link/page.tsx#kit-controls-only": {
+      "count": 3,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/app/(auth)/link/page.tsx": {
       "count": 2,
       "tracking": "silver-lining/type-scale: off-scale font sizes (10px/9px/lg/xl/4xl/5xl) to be moved onto the 11-12-13-14-15-17-24 scale during the screen restyle"
     },
+    "apps/web/app/(auth)/login/page.tsx#kit-controls-only": {
+      "count": 3,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/app/(auth)/login/page.tsx": {
       "count": 16,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/app/(auth)/oauth/consent/consent-form.tsx#kit-controls-only": {
+      "count": 5,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/app/(auth)/oauth/consent/consent-form.tsx": {
       "count": 2,
@@ -89,9 +129,17 @@
       "count": 1,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/app/(auth)/reset-password/page.tsx#kit-controls-only": {
+      "count": 3,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/app/(auth)/reset-password/page.tsx": {
       "count": 1,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/app/(auth)/verify-email/page.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/app/(auth)/workspaces/page.tsx": {
       "count": 1,
@@ -105,9 +153,21 @@
       "count": 2,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/app/global-error.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/account/account-gate.tsx#numeric-tabular": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/account/account-gate.tsx": {
       "count": 3,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/account/account-settings.tsx#kit-controls-only": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/account/account-settings.tsx": {
       "count": 4,
@@ -117,45 +177,129 @@
       "count": 2,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/account/linked-identities.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/account/linked-identities.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/account/linked-identities.tsx#numeric-tabular": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/account/profile-forms.tsx#kit-controls-only": {
+      "count": 7,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/account/ui.tsx": {
       "count": 2,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/account/workspace-settings.tsx#kit-controls-only": {
+      "count": 6,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/account/workspace-settings.tsx#numeric-tabular": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/account/workspace-settings.tsx": {
       "count": 2,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/activity-feed.tsx#focus-visible": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/activity-feed.tsx": {
       "count": 3,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/app/dialog-frames.tsx#no-overlay-shadow": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/app/dialog-frames.tsx": {
       "count": 1,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/app/filter-bar.tsx#kit-controls-only": {
+      "count": 10,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/app/filter-bar.tsx": {
       "count": 11,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/app/live.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/app/live.tsx": {
       "count": 2,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/app/peek-body.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/app/peek-body.tsx#kit-controls-only": {
+      "count": 6,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/app/peek-body.tsx": {
       "count": 15,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/app/picker-popover.tsx#focus-visible": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/app/picker-popover.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/app/picker-popover.tsx": {
       "count": 4,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/app/project-switcher.tsx#focus-visible": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/app/project-switcher.tsx#kit-controls-only": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/app/session-badge.tsx": {
       "count": 1,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/app/shell.tsx#focus-visible": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/app/shell.tsx#kit-controls-only": {
+      "count": 7,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/app/skeletons.tsx": {
       "count": 1,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/app/slow-note.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/app/theme-toggle.tsx#kit-controls-only": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/app/toast.tsx#kit-controls-only": {
+      "count": 3,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/app/toast.tsx": {
       "count": 4,
@@ -165,109 +309,297 @@
       "count": 2,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/appearance-settings.tsx#kit-controls-only": {
+      "count": 5,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/appearance-settings.tsx": {
       "count": 6,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/board-client.tsx#kit-controls-only": {
+      "count": 3,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/board-client.tsx#no-gradient-glass": {
+      "count": 6,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/board-client.tsx": {
       "count": 9,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/command-palette-dialog.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/command-palette-dialog.tsx#focus-visible": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/command-palette-dialog.tsx": {
       "count": 9,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/cycle-bar.tsx#kit-controls-only": {
+      "count": 11,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/cycle-bar.tsx": {
       "count": 16,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/cycles-settings.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/cycles-settings.tsx#kit-controls-only": {
+      "count": 15,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/cycles-settings.tsx": {
       "count": 23,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/github-repos.tsx#focus-visible": {
+      "count": 4,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/github-repos.tsx#kit-controls-only": {
+      "count": 3,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/github-repos.tsx": {
       "count": 6,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/glitchtip-connection.tsx#kit-controls-only": {
+      "count": 4,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/glitchtip-integration.tsx#kit-controls-only": {
+      "count": 10,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/glitchtip-integration.tsx": {
       "count": 4,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/insights-charts.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/insights-charts.tsx": {
       "count": 11,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/invite-form.tsx#kit-controls-only": {
+      "count": 9,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/invite-form.tsx": {
       "count": 6,
       "tracking": "silver-lining/type-scale: off-scale font sizes (10px/9px/lg/xl/4xl/5xl) to be moved onto the 11-12-13-14-15-17-24 scale during the screen restyle"
+    },
+    "apps/web/components/issue-detail-client.tsx#async-states": {
+      "count": 3,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/issue-detail-client.tsx#kit-controls-only": {
+      "count": 9,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/issue-detail-client.tsx": {
       "count": 22,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/issue-detail.tsx#kit-controls-only": {
+      "count": 22,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/issue-detail.tsx": {
       "count": 55,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/issue-list-client.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/issue-list-client.tsx#kit-controls-only": {
+      "count": 10,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/issue-list-client.tsx": {
       "count": 19,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/issue-relations.tsx#async-states": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/issue-relations.tsx#kit-controls-only": {
+      "count": 9,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/issue-relations.tsx": {
       "count": 13,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/keymap-dialog.tsx#focus-visible": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/keymap-dialog.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/keymap-dialog.tsx": {
       "count": 5,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/labels-settings.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/labels-settings.tsx#kit-controls-only": {
+      "count": 9,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/labels-settings.tsx": {
       "count": 9,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/landing/landing.tsx#no-gradient-glass": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/legal-doc.tsx": {
       "count": 6,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/member-list.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/member-list.tsx#focus-visible": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/member-list.tsx#kit-controls-only": {
+      "count": 4,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/member-list.tsx": {
       "count": 7,
       "tracking": "silver-lining/type-scale: off-scale font sizes (10px/9px/lg/xl/4xl/5xl) to be moved onto the 11-12-13-14-15-17-24 scale during the screen restyle"
+    },
+    "apps/web/components/notifications-client.tsx#kit-controls-only": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/notifications-client.tsx": {
       "count": 3,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/plan-next-cycle.tsx#kit-controls-only": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/plan-next-cycle.tsx": {
       "count": 8,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/portfolio-overview.tsx#numeric-tabular": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/primitives.tsx": {
       "count": 4,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/project-errors.tsx#kit-controls-only": {
+      "count": 6,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/project-errors.tsx#numeric-tabular": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/project-updates.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/project-updates.tsx#kit-controls-only": {
+      "count": 5,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/project-updates.tsx": {
       "count": 8,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/projects-settings.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/projects-settings.tsx#kit-controls-only": {
+      "count": 9,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/projects-settings.tsx": {
       "count": 8,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/provider-form.tsx#kit-controls-only": {
+      "count": 19,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/provider-form.tsx": {
       "count": 6,
       "tracking": "silver-lining/type-scale: off-scale font sizes (10px/9px/lg/xl/4xl/5xl) to be moved onto the 11-12-13-14-15-17-24 scale during the screen restyle"
+    },
+    "apps/web/components/quick-create-dialog.tsx#focus-visible": {
+      "count": 6,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/quick-create-dialog.tsx#kit-controls-only": {
+      "count": 4,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/quick-create-dialog.tsx#no-overlay-shadow": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/quick-create-dialog.tsx": {
       "count": 7,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/review-queue.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/review-queue.tsx#kit-controls-only": {
+      "count": 7,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/review-queue.tsx": {
       "count": 23,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/roadmap-client.tsx#focus-visible": {
+      "count": 4,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/roadmap-client.tsx#kit-controls-only": {
+      "count": 13,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/roadmap-client.tsx": {
       "count": 38,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/roadmap-pulse.tsx#kit-controls-only": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/roadmap-pulse.tsx": {
       "count": 41,
@@ -277,17 +609,61 @@
       "count": 4,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/session-timeline.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/session-timeline.tsx#kit-controls-only": {
+      "count": 3,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/session-timeline.tsx": {
       "count": 10,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/settings/agents-panel.tsx#async-states": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/settings/agents-panel.tsx#kit-controls-only": {
+      "count": 9,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/settings/agents-panel.tsx": {
       "count": 4,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/settings/ai-provider-panel.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/settings/ai-provider-panel.tsx#kit-controls-only": {
+      "count": 10,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/settings/ai-provider-panel.tsx": {
       "count": 2,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/settings/connect-agent-steps.tsx#kit-controls-only": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/settings/pairing-panel.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/settings/settings-overview.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/settings/tokens-panel.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/settings/tokens-panel.tsx#kit-controls-only": {
+      "count": 4,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/settings/tokens-panel.tsx": {
       "count": 1,
@@ -297,9 +673,29 @@
       "count": 1,
       "tracking": "U4 migration (frontend polish plan)"
     },
+    "apps/web/components/support/support-board.tsx#async-states": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/support/support-board.tsx#focus-visible": {
+      "count": 2,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/support/support-board.tsx#kit-controls-only": {
+      "count": 9,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
+    "apps/web/components/welcome-checklist.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
+    },
     "apps/web/components/welcome-checklist.tsx": {
       "count": 9,
       "tracking": "U4 migration (frontend polish plan)"
+    },
+    "apps/web/components/workspace-chooser.tsx#kit-controls-only": {
+      "count": 1,
+      "tracking": "U8-U12 migration (design v1 plan)"
     },
     "apps/web/components/workspace-chooser.tsx": {
       "count": 1,

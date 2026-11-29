@@ -5,11 +5,12 @@
   "license": "AGPL-3.0-only",
   "type": "module",
   "scripts": {
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --grep-invert @design-gate",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "node --experimental-strip-types scripts/run-e2e.mjs",
-    "stack:down": "docker compose -p tallyline-e2e -f docker-compose.e2e.yml down -v"
+    "stack:down": "docker compose -p tallyline-e2e -f docker-compose.e2e.yml down -v",
+    "test:design-gate": "playwright test design-gate --grep @design-gate"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.0",

@@ -145,6 +145,9 @@ jobs:
         working-directory: tools/e2e
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: tools/e2e
+      # first, on the freshly bootstrapped database: the gate's baseline was recorded on one
+      - name: Design gate (overflow, clipping, fonts, kit controls, row height, axe)
+        run: pnpm test:design-gate
       - run: pnpm test:e2e
         working-directory: tools/e2e
       - if: failure()

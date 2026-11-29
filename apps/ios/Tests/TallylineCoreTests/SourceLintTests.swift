@@ -142,6 +142,106 @@ final class SourceLintTests: XCTestCase {
         XCTAssertEqual(buttonStyleCounts(in: files), ["Sources/tallyline_ios/New.swift": 1])
     }
 
+    // ── Ratchets for the screens U11 and U12 migrate (R14, R16) ─────────
+
+    /// Counts matches of `pattern` per file in code (comments stripped), skipping the kit.
+    private func counts(of pattern: String, in files: [(path: String, text: String)]) -> [String: Int] {
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [:] }
+        var out: [String: Int] = [:]
+        for file in files where !file.path.contains("TallylineDesign/Kit/") {
+            let n = file.text.split(separator: "\n", omittingEmptySubsequences: false).reduce(0) { total, line in
+                let code = String(line.split(separator: "//", maxSplits: 1, omittingEmptySubsequences: false).first ?? "")
+                return total + regex.numberOfMatches(in: code, range: NSRange(code.startIndex..., in: code))
+            }
+            if n > 0 { out[file.path] = n }
+        }
+        return out
+    }
+
+    private func ratchetProblems(_ counts: [String: Int], baseline: [String: Int], hint: String) -> (over: [String], stale: [String]) {
+        let over = counts.filter { $0.value > (baseline[$0.key] ?? 0) }
+            .map { "\($0.key): \($0.value) found, baseline \(baseline[$0.key] ?? 0). \(hint)" }.sorted()
+        let stale = baseline.filter { (counts[$0.key] ?? 0) < $0.value }.keys.sorted()
+        return (over, stale)
+    }
+
+    /// A spacing literal is `.padding(12)`, `.padding(.horizontal, 8)` or `spacing: 4`. The same
+    /// pattern tools/design-audit counts. Spacing comes from Theme.spacing*. Per-file ceilings, shrink
+    /// only: U11 and U12 delete an entry when they migrate its screen.
+    static let spacingPattern = #"\.padding\(\s*(?:\.\w+\s*,\s*)?-?\d|\bspacing:\s*-?\d"#
+    static let spacingLiteralBaseline: [String: Int] = [
+        "Extensions/Widgets/TallylineWidgets.swift": 6,
+        "Sources/TallylineDesign/Components/IssueRowView.swift": 4,
+        "Sources/TallylineDesign/Components/PriorityGlyph.swift": 2,
+        "Sources/TallylineDesign/Components/ProgressRing.swift": 2,
+        "Sources/TallylineDesign/Components/PropertyPill.swift": 3,
+        "Sources/TallylineDesign/Components/PulseBar.swift": 4,
+        "Sources/TallylineDesign/Components/StateGlyph.swift": 2,
+        "Sources/tallyline_ios/App/KitGalleryView.swift": 1,
+        "Sources/tallyline_ios/Browse/ReviewQueueView.swift": 5,
+        "Sources/tallyline_ios/Compose/CreateIssueView.swift": 3,
+        "Sources/tallyline_ios/Detail/IssueDetailView.swift": 17,
+        "Sources/tallyline_ios/Detail/PropertySheet.swift": 2,
+        "Sources/tallyline_ios/Home/HomeView.swift": 8,
+        "Sources/tallyline_ios/Now/NowView.swift": 5,
+        "Sources/tallyline_ios/Projects/ProjectDetailView.swift": 2,
+        "Sources/tallyline_ios/Projects/ProjectListView.swift": 5,
+        "Sources/tallyline_ios/PushViews.swift": 2,
+        "Sources/tallyline_ios/Roadmap/RoadmapView.swift": 9,
+        "Sources/tallyline_ios/Settings/AgentsView.swift": 2,
+        "Sources/tallyline_ios/Settings/SettingsView.swift": 2,
+        "Sources/tallyline_ios/Settings/SyncView.swift": 1,
+        "Sources/tallyline_ios/Settings/WorkspacesView.swift": 1,
+        "Sources/tallyline_ios/Shell/ShellView.swift": 1,
+        "Sources/tallyline_ios/SignInViews.swift": 8,
+    ]
+
+    func testSpacingLiteralsStayWithinTheBaseline() {
+        let problems = ratchetProblems(counts(of: Self.spacingPattern, in: appFiles), baseline: Self.spacingLiteralBaseline, hint: "Use Theme.spacing*")
+        XCTAssertEqual(problems.over, [])
+        XCTAssertEqual(problems.stale, [], "Lower these baseline entries (or delete them): the file now has fewer spacing literals")
+    }
+
+    func testSpacingRuleCatchesFixtures() {
+        let files = [
+            (path: "Sources/tallyline_ios/New.swift", text: "VStack(spacing: 8) { Text(\"x\").padding(12).padding(.horizontal, 4) }"),
+            (path: "Sources/tallyline_ios/Tokens.swift", text: "VStack(spacing: Theme.spacing2) { Text(\"x\").padding(Theme.spacing3) }"),
+            (path: "Sources/TallylineDesign/Kit/TLX.swift", text: "x.padding(4)"),
+            (path: "Sources/tallyline_ios/Commented.swift", text: "// .padding(8)"),
+        ]
+        XCTAssertEqual(counts(of: Self.spacingPattern, in: files), ["Sources/tallyline_ios/New.swift": 3])
+    }
+
+    /// System picker, toggle and menu styles (`.pickerStyle(.segmented)`) are allowed only through
+    /// the kit's styles, which are named TL*. Shrink only.
+    static let systemControlStylePattern = #"(?:menuStyle|pickerStyle|toggleStyle)\(\s*\."#
+    static let systemControlStyleBaseline: [String: Int] = [
+        "Sources/tallyline_ios/Projects/ProjectsTab.swift": 1,
+    ]
+
+    func testSystemControlStylesStayWithinTheBaseline() {
+        let problems = ratchetProblems(counts(of: Self.systemControlStylePattern, in: appFiles), baseline: Self.systemControlStyleBaseline, hint: "Use TLPickerStyle, TLToggleStyle or TLMenu")
+        XCTAssertEqual(problems.over, [])
+        XCTAssertEqual(problems.stale, [], "Lower these baseline entries (or delete them): the file now uses fewer system control styles")
+    }
+
+    func testSystemControlStyleRuleCatchesFixtures() {
+        let files = [
+            (path: "Sources/tallyline_ios/New.swift", text: "Picker(\"p\", selection: $x) {}.pickerStyle(.segmented)"),
+            (path: "Sources/tallyline_ios/Kitted.swift", text: "Toggle(\"t\", isOn: $on).toggleStyle(TLToggleStyle())"),
+        ]
+        XCTAssertEqual(counts(of: Self.systemControlStylePattern, in: files), ["Sources/tallyline_ios/New.swift": 1])
+    }
+
+    func testRawColourRuleCatchesFixtures() {
+        let files = [
+            (path: "Sources/tallyline_ios/New.swift", text: "Text(\"x\").foregroundStyle(Color(red: 0.1, green: 0.2, blue: 0.3))"),
+            (path: "Sources/tallyline_ios/Tokens.swift", text: "Text(\"x\").foregroundStyle(Theme.ink)"),
+        ]
+        let patterns = ["Color(red:", "Color(white:", "UIColor(red:", "Color.red", ".foregroundColor(", "Color(hex"]
+        XCTAssertEqual(offenders(patterns, allowedPathContains: ["TallylineDesign/Theme.swift"], in: files).count, 1)
+    }
+
     func testFontsComeFromTheTypeHelper() {
         let bad = offenders(["Font.custom(", ".custom(\""], allowedPathContains: ["TallylineDesign/Kit/TLFont.swift"], in: appFiles)
         XCTAssertEqual(bad, [], "Use .font(.tl(style)); only TLFont resolves a face (DESIGN.md iOS Mapping, Fonts)")

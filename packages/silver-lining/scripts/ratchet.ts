@@ -5,6 +5,16 @@ export interface Entry {
   tracking: string;
 }
 
+/**
+ * Ratchet key. The three token rules keep their original per-file key (the sum of all
+ * three), so the existing baselines stay valid. Every Design v1 rule is baselined on its own
+ * as `file#rule`: a shrunk count for one rule can never hide a new violation of another.
+ */
+const LEGACY_RULES = new Set(["silver-lining/no-raw-color", "silver-lining/no-offscale-font", "silver-lining/no-palette-color", ""]);
+export function ruleKey(file: string, rule: string): string {
+  return LEGACY_RULES.has(rule) ? file : `${file}#${rule.replace(/^silver-lining\//, "")}`;
+}
+
 export interface RatchetFailure {
   file: string;
   kind: "over" | "under";
@@ -19,7 +29,7 @@ export function ratchetFailures(counts: ReadonlyMap<string, number>, files: Reco
       out.push({
         file: f,
         kind: "over",
-        message: `FAIL ${f}: ${n} violations, allowlist permits ${a}. Use tokens, do not raise the allowlist.`,
+        message: `FAIL ${f}: ${n} violations, allowlist permits ${a}. Fix the violation, do not raise the baseline.`,
       });
     }
   }

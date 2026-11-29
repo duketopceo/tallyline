@@ -14,7 +14,8 @@
     "test:token-parity": "pnpm --filter @tallyline/silver-lining run test:token-parity",
     "check": "turbo run typecheck lint && turbo run test --concurrency=1",
     "db:up": "docker compose up -d",
-    "db:down": "docker compose down"
+    "db:down": "docker compose down",
+    "test:design-gate": "pnpm --filter @tallyline/e2e run test:design-gate"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",

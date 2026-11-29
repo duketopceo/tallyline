@@ -2,6 +2,7 @@
 // Needs the stack from seed-demo.mjs. Both themes, 1440x900 and 390x844.
 import { chromium } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { SCREENS, resolvePath } from "../lib/screens.ts";
 
 const WEB = `http://localhost:${process.env.E2E_WEB_PORT ?? "3100"}`;
 const out = process.argv[2];
@@ -18,14 +19,8 @@ if (!login.ok()) throw new Error(`login ${login.status()}`);
 const state = await ctx0.storageState();
 await ctx0.close();
 
-const screens = [
-  ["my-issues", "/my-issues"], ["issues", "/issues"], ["board", "/board"], ["issue", `/issues/${process.env.SHOOT_ISSUE ?? "TLY-37"}`],
-  ["triage", "/triage"], ["review", "/review"], ["cycle", "/cycle"], ["roadmap", "/roadmap"],
-  ["insights", "/insights"], ["activity", "/activity"],
-  ["settings", "/settings"], ["settings-members", "/settings/members"], ["settings-account", "/settings/account"],
-  ["settings-workspace", "/settings/workspace"], ["settings-agents", "/settings/agents"],
-  ["landing", "/", "out"], ["login", "/login", "out"],
-];
+const ISSUE = process.env.SHOOT_ISSUE ?? "TLY-37";
+const screens = SCREENS.filter((s) => !s.path.includes(":project")).map((s) => [s.name, resolvePath(s.path, { issue: ISSUE, project: "" }), s.kind === "out" ? "out" : undefined]);
 const sizes = [["1440", 1440, 900], ["390", 390, 844]];
 for (const [name, path, kind] of screens) {
   if (only && !only.includes(name)) continue;
