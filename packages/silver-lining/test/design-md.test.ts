@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { deltaE } from "../src/color.ts";
 import { THEME_INPUTS, buildThemes } from "../src/themes.ts";
 import { buildCss, buildJson, buildTs } from "../src/emit.ts";
+import { MOTION, MOTION_DURATIONS, MOTION_EASING_CSS } from "../src/motion.ts";
 
 const root = (p: string) => new URL(`../${p}`, import.meta.url);
 const designMd = readFileSync(new URL("../../../DESIGN.md", import.meta.url), "utf8");
@@ -56,5 +57,51 @@ describe("checked-in outputs are current", () => {
     expect(readFileSync(root("silver-lining.css"), "utf8")).toBe(buildCss());
     expect(readFileSync(root("tokens.json"), "utf8")).toBe(buildJson());
     expect(readFileSync(root("src/tokens.generated.ts"), "utf8")).toBe(buildTs());
+  });
+});
+
+describe("DESIGN.md is the v1 contract", () => {
+  const motionBlock = /^motion:\n((?: {2}.+\n)+)/m.exec(front + "\n")?.[1] ?? "";
+  const motionValues = new Map<string, string>();
+  for (const m of motionBlock.matchAll(/^ {2}([a-z-]+): "?([^"\n]+)"?$/gm)) motionValues.set(m[1]!, m[2]!);
+
+  it("declares the release-candidate version", () => {
+    expect(front).toMatch(/^version: 1\.0\.0-rc\.1$/m);
+  });
+
+  it("motion front matter equals the generated motion tokens", () => {
+    for (const n of MOTION_DURATIONS) expect(motionValues.get(`duration-${n}`), n).toBe(`${MOTION.duration[n]}ms`);
+    expect(motionValues.get("pulse")).toBe(`${MOTION.pulse}ms`);
+    expect(motionValues.get("ease-standard")).toBe(MOTION_EASING_CSS);
+    expect([...motionValues.keys()].sort()).toEqual(
+      [...MOTION_DURATIONS.map((n) => `duration-${n}`), "ease-standard", "pulse", "reduced"].sort(),
+    );
+  });
+
+  it("keeps no spring guidance, no old motion tokens and no unfinished sections", () => {
+    expect(designMd).not.toMatch(/duration-overlay|\{motion\.ease-out\}|cubic-bezier\(0\.16/);
+    expect(designMd).not.toMatch(/\bTBD\b|\bTODO\b/);
+  });
+
+  it("has every contract section", () => {
+    for (const h of [
+      "Information Architecture",
+      "The Follow Screen",
+      "Control Kit",
+      "States",
+      "Motion",
+      "iOS Mapping",
+      "Enforcement Map",
+    ]) {
+      expect(designMd, h).toMatch(new RegExp(`^## ${h}$`, "m"));
+    }
+  });
+
+  it("names the deep-link shape, the 44 pt rule and the bundled fonts", () => {
+    expect(designMd).toContain("/projects/:id?sel=");
+    expect(designMd).toContain("?run=<sessionId>");
+    expect(designMd).toMatch(/44 x 44 pt/);
+    expect(designMd).toContain("Atkinson Hyperlegible Next");
+    expect(designMd).toContain("Commit Mono");
   });
 });

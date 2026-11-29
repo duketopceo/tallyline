@@ -1,5 +1,6 @@
 import { type ThemeId, THEME_IDS, THEME_INPUTS, THEME_LABELS, buildThemes } from "./themes.ts";
 import { type ThemeTokens, TOKEN_NAMES } from "./generator.ts";
+import { MOTION, MOTION_DURATIONS, MOTION_EASING_CSS } from "./motion.ts";
 
 export const SL_PREFIX = "--sl-";
 
@@ -34,6 +35,15 @@ export function themeToStyle(tokens: ThemeTokens, mode: "dark" | "light"): Recor
 const block = (selector: string, decls: string[]): string =>
   `${selector} {\n${decls.map((d) => `  ${d}`).join("\n")}\n}\n`;
 
+/** Motion custom properties, emitted once (they do not vary by theme). */
+export function motionDeclarations(): string[] {
+  return [
+    ...MOTION_DURATIONS.map((n) => `${SL_PREFIX}duration-${n}: ${MOTION.duration[n]}ms;`),
+    `${SL_PREFIX}pulse: ${MOTION.pulse}ms;`,
+    `${SL_PREFIX}ease-standard: ${MOTION_EASING_CSS};`,
+  ];
+}
+
 export function buildCss(themes: Record<ThemeId, ThemeTokens> = buildThemes()): string {
   const decl = (id: ThemeId) => themeDeclarations(themes[id], THEME_INPUTS[id].mode);
   const aliases = [
@@ -57,6 +67,8 @@ export function buildCss(themes: Record<ThemeId, ThemeTokens> = buildThemes()): 
     block(':root[data-theme="hc-dark"]', decl("hc-dark")),
     "/* Aliases for names apps/web already used (Tailwind --color-*). */",
     block(":root", aliases),
+    "/* Motion: 120-180 ms on one easing. No springs, no overshoot. */",
+    block(":root", motionDeclarations()),
   ].join("\n");
 }
 
@@ -64,6 +76,11 @@ export function buildJson(themes: Record<ThemeId, ThemeTokens> = buildThemes()):
   const out = {
     name: "silver-lining",
     version: 1,
+    motion: {
+      duration: Object.fromEntries(MOTION_DURATIONS.map((n) => [n, `${MOTION.duration[n]}ms`])),
+      pulse: `${MOTION.pulse}ms`,
+      easing: MOTION_EASING_CSS,
+    },
     themes: Object.fromEntries(
       THEME_IDS.map((id) => [
         id,
@@ -90,6 +107,8 @@ export function buildTs(themes: Record<ThemeId, ThemeTokens> = buildThemes()): s
     `export const tokens = ${JSON.stringify(themes, null, 2)} as const;`,
     "",
     "export type GeneratedThemeId = keyof typeof tokens;",
+    "",
+    `export const motion = ${JSON.stringify({ duration: MOTION.duration, pulse: MOTION.pulse, easing: MOTION.easing }, null, 2)} as const;`,
     "",
   ].join("\n");
 }
@@ -123,6 +142,13 @@ export function buildSwift(themes: Record<ThemeId, ThemeTokens> = buildThemes())
     `    public static let tokenNames: [String] = [${TOKEN_NAMES.map((n) => `"${n}"`).join(", ")}]`,
     "",
     ...THEME_IDS.flatMap((id) => [...palette(id), ""]),
+    "    /// Motion tokens in seconds. One easing; no springs.",
+    "    public enum MotionTokens {",
+    ...MOTION_DURATIONS.map((n) => `        public static let duration${n[0]!.toUpperCase()}${n.slice(1)}: Double = ${MOTION.duration[n] / 1000}`),
+    `        public static let pulse: Double = ${MOTION.pulse / 1000}`,
+    `        public static let easing: (Double, Double, Double, Double) = (${MOTION.easing.join(", ")})`,
+    "    }",
+    "",
     "    /// Value by canonical token name (for parity tests).",
     "    public static func value(_ name: String, in palette: SilverLiningPalette) -> String? {",
     "        switch name {",

@@ -76,7 +76,7 @@ export function TallyHero() {
 
   return (
     <div ref={host} data-hero={state} aria-hidden className="relative mx-auto aspect-square w-full max-w-[360px]">
-      <div className={`absolute inset-[10%] transition-opacity duration-150 motion-reduce:transition-none ${state === "live" ? "opacity-0" : "opacity-100"}`}>
+      <div className={`absolute inset-[10%] transition-opacity duration-(--duration-base) motion-reduce:transition-none ${state === "live" ? "opacity-0" : "opacity-100"}`}>
         <TallyMark fluid />
       </div>
     </div>

@@ -197,13 +197,13 @@ export function ProgressRing({
           strokeDasharray={`${share.active} ${100 - share.active}`}
           strokeDashoffset={-share.done}
           data-band="active"
-          className="stroke-accent/55 transition-[stroke-dasharray,stroke-dashoffset] duration-700 ease-out"
+          className="stroke-accent/55 transition-[stroke-dasharray,stroke-dashoffset] duration-(--duration-slow) ease-standard"
         />
         <circle
           cx="50" cy="50" r="42" pathLength={100}
           strokeDasharray={`${share.done} ${100 - share.done}`}
           data-band="done"
-          className="stroke-healthy transition-[stroke-dasharray] duration-700 ease-out"
+          className="stroke-healthy transition-[stroke-dasharray] duration-(--duration-slow) ease-standard"
         />
       </g>
       <text

@@ -10,6 +10,8 @@ import {
   generateTheme,
 } from "../src/generator.ts";
 import { THEME_IDS, THEME_INPUTS, buildThemes } from "../src/themes.ts";
+import { buildCss, buildJson, buildSwift } from "../src/emit.ts";
+import { MOTION, MOTION_DURATIONS, MOTION_EASING_CSS, MOTION_MAX_MS, MOTION_MIN_MS } from "../src/motion.ts";
 import type { Mode } from "../src/generator.ts";
 
 const wild = fc.oneof(
@@ -232,5 +234,39 @@ describe("neutral palette (frontend polish U1)", () => {
     const { tokens } = generateCustom(DEFAULT_CUSTOM);
     expect(tokens.canvas).toBe(themes.dark.canvas);
     expect(tokens.accent).toBe(themes.dark.accent);
+  });
+});
+
+describe("motion tokens (DESIGN.md Motion, KTD2)", () => {
+  it("keeps every duration inside 120-180 ms and the tokens ordered", () => {
+    const values = MOTION_DURATIONS.map((n) => MOTION.duration[n]);
+    for (const v of values) {
+      expect(v).toBeGreaterThanOrEqual(MOTION_MIN_MS);
+      expect(v).toBeLessThanOrEqual(MOTION_MAX_MS);
+    }
+    expect(values).toEqual([...values].sort((a, b) => a - b));
+  });
+
+  it("uses one easing, cubic-bezier(0.2, 0, 0, 1), with no overshoot", () => {
+    expect(MOTION_EASING_CSS).toBe("cubic-bezier(0.2, 0, 0, 1)");
+    const [, y1, , y2] = MOTION.easing;
+    expect(y1).toBeGreaterThanOrEqual(0);
+    expect(y2).toBeLessThanOrEqual(1);
+  });
+
+  it("emits the same values to CSS, JSON and Swift", () => {
+    const css = buildCss();
+    const json = JSON.parse(buildJson()) as { motion: { duration: Record<string, string>; easing: string } };
+    const swift = buildSwift();
+    expect(css).toContain("--sl-ease-standard: cubic-bezier(0.2, 0, 0, 1);");
+    expect(json.motion.easing).toBe("cubic-bezier(0.2, 0, 0, 1)");
+    expect(css).not.toMatch(/cubic-bezier\((?!0\.2, 0, 0, 1)/);
+    for (const n of MOTION_DURATIONS) {
+      const ms = MOTION.duration[n];
+      expect(css).toContain(`--sl-duration-${n}: ${ms}ms;`);
+      expect(json.motion.duration[n]).toBe(`${ms}ms`);
+      expect(swift).toContain(`duration${n[0]!.toUpperCase()}${n.slice(1)}: Double = ${ms / 1000}`);
+    }
+    expect(swift).toContain("(0.2, 0, 0, 1)");
   });
 });

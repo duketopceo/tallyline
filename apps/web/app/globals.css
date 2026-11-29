@@ -90,8 +90,15 @@
   --radius-pill: 9999px;
   --radius-full: 9999px;
 
-  --ease-standard: cubic-bezier(0.2, 0, 0.38, 0.9);
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: var(--sl-ease-standard);
+  --default-transition-duration: var(--sl-duration-base);
+  --default-transition-timing-function: var(--sl-ease-standard);
+  --animate-pulse: sl-pulse var(--sl-pulse) var(--sl-ease-standard) infinite alternate;
+
+  @keyframes sl-pulse {
+    from { opacity: 1; }
+    to { opacity: 0.45; }
+  }
 
   /* Depth is hairlines first; overlays and tooltips are the only shadows. Built from the
      theme-aware scrim and lining tokens so they follow light/dark without raw colours. */
@@ -102,9 +109,9 @@
 /* Tailwind v4 has no --duration-* theme namespace, so durations are plain variables used
    as duration-(--duration-base) / [transition-duration:var(--duration-base)]. */
 :root {
-  --duration-fast: 90ms;
-  --duration-base: 140ms;
-  --duration-overlay: 200ms;
+  --duration-fast: var(--sl-duration-fast);
+  --duration-base: var(--sl-duration-base);
+  --duration-slow: var(--sl-duration-slow);
 }
 
 body {
@@ -117,7 +124,7 @@ html {
   font-feature-settings: "kern";
 }
 
-.toast-in { animation: toast-in 120ms ease-out; }
+.toast-in { animation: toast-in var(--duration-slow) var(--ease-standard); }
 @keyframes toast-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
 .scroll-quiet { scrollbar-width: thin; scrollbar-color: var(--color-lining) transparent; }
@@ -142,11 +149,11 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
   }
 }
 
-/* roadmap pulse: a new merge slides in on a green wash; a ring's +N chip pops */
-.ship-in { animation: ship-in 600ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* roadmap pulse: a new merge fades in on a green wash; a ring's +N chip fades in */
+.ship-in { animation: ship-in var(--duration-slow) var(--ease-standard); }
 @keyframes ship-in {
-  from { opacity: 0; transform: translateY(-8px); background: color-mix(in srgb, var(--color-healthy) 22%, transparent); }
-  to { opacity: 1; transform: none; background: transparent; }
+  from { opacity: 0; background: color-mix(in srgb, var(--color-healthy) 22%, transparent); }
+  to { opacity: 1; background: transparent; }
 }
-.chip-pop { animation: chip-pop 500ms ease-out; }
-@keyframes chip-pop { 0% { transform: scale(1); } 35% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.chip-pop { animation: chip-pop var(--duration-slow) var(--ease-standard); }
+@keyframes chip-pop { from { opacity: 0.4; } to { opacity: 1; } }
