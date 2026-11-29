@@ -139,6 +139,21 @@ describe("CI reads", () => {
     expect(http.calls).toHaveLength(3);
   });
 
+  it("honours a retry-after given as an HTTP date", async () => {
+    const { reads, http, advance } = setup([
+      { match: /.*/, status: 429, headers: { "retry-after": new Date(Date.parse("2026-01-05T10:00:00Z") + 120_000).toUTCString() }, body: fixture("rate_limited") },
+    ]);
+    const one = [{ repo: REPO, number: 118 }];
+    await reads.ci(scope, [repo], one);
+    advance(100_000);
+    await reads.ci(scope, [repo], one);
+    expect(http.calls).toHaveLength(1);
+    advance(21_000);
+    http.set([pullRoute, checks("check_runs_passing")]);
+    await reads.ci(scope, [repo], one);
+    expect(http.calls).toHaveLength(3);
+  });
+
   it("reports the oldest cached time when items are served stale", async () => {
     const { reads, http, advance, at } = setup([pullRoute, checks("check_runs_pending")]);
     const first = at();

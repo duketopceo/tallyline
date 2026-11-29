@@ -76,19 +76,23 @@ type CiValue = Pick<FollowCiItem, "state" | "reason">;
 type Outcome = { kind: "ok" } | { kind: "permission" } | { kind: "rate-limited"; retryMs: number } | { kind: "error"; status: number };
 
 /** how long to leave an installation alone after a rate-limited answer */
-function retryAfterMs(res: Response): number {
-  const seconds = Number(res.headers.get("retry-after"));
-  if (Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, RATE_LIMIT_MAX_MS);
+function retryAfterMs(res: Response, now: number): number {
+  const header = res.headers.get("retry-after");
+  const seconds = Number(header);
+  if (header !== null && Number.isFinite(seconds) && seconds > 0) return Math.min(seconds * 1000, RATE_LIMIT_MAX_MS);
+  // the header may also be an HTTP date
+  const at = header ? Date.parse(header) : Number.NaN;
+  if (!Number.isNaN(at) && at > now) return Math.min(at - now, RATE_LIMIT_MAX_MS);
   return RATE_LIMIT_DEFAULT_MS;
 }
 
-function classify(res: Response, message: string): Outcome {
+function classify(res: Response, message: string, now: number): Outcome {
   if (res.ok) return { kind: "ok" };
   const limited =
     res.status === 429 ||
     (res.status === 403 &&
       (res.headers.get("x-ratelimit-remaining") === "0" || res.headers.get("retry-after") !== null));
-  if (limited) return { kind: "rate-limited", retryMs: retryAfterMs(res) };
+  if (limited) return { kind: "rate-limited", retryMs: retryAfterMs(res, now) };
   if (
     res.status === 403 &&
     (res.headers.get("x-accepted-github-permissions") !== null || /not accessible by integration|permission/i.test(message))
@@ -206,7 +210,7 @@ export function createGithubReads(deps: GithubReadDeps) {
     try {
       const pr = await get(inst, `/repos/${repo.fullName}/pulls/${number}`);
       const prBody = await bodyOf(pr);
-      const prOutcome = classify(pr, prBody.message);
+      const prOutcome = classify(pr, prBody.message, deps.now());
       if (prOutcome.kind === "rate-limited") {
         noteLimited(scope, inst, limited, prOutcome.retryMs);
         return fromStale();
@@ -222,7 +226,7 @@ export function createGithubReads(deps: GithubReadDeps) {
 
       const checks = await get(inst, `/repos/${repo.fullName}/commits/${sha}/check-runs?per_page=100`);
       const checksBody = await bodyOf(checks);
-      const outcome = classify(checks, checksBody.message);
+      const outcome = classify(checks, checksBody.message, deps.now());
       if (outcome.kind === "rate-limited") {
         noteLimited(scope, inst, limited, outcome.retryMs);
         return fromStale();
@@ -297,7 +301,7 @@ export function createGithubReads(deps: GithubReadDeps) {
     try {
       const rel = await get(repo.installationId, `/repos/${repo.fullName}/releases?per_page=${MAX_VERSIONS_PER_REPO}`);
       const relBody = await bodyOf(rel);
-      const relOutcome = classify(rel, relBody.message);
+      const relOutcome = classify(rel, relBody.message, deps.now());
       if (relOutcome.kind === "rate-limited") {
         remember(limitKey(scope, repo.installationId), true, relOutcome.retryMs);
         return fallback("GitHub rate limit reached");
@@ -324,7 +328,7 @@ export function createGithubReads(deps: GithubReadDeps) {
       if (items.length === 0) {
         const tags = await get(repo.installationId, `/repos/${repo.fullName}/tags?per_page=${MAX_VERSIONS_PER_REPO}`);
         const tagsBody = await bodyOf(tags);
-        const tagsOutcome = classify(tags, tagsBody.message);
+        const tagsOutcome = classify(tags, tagsBody.message, deps.now());
         if (tagsOutcome.kind === "rate-limited") {
           remember(limitKey(scope, repo.installationId), true, tagsOutcome.retryMs);
           return fallback("GitHub rate limit reached");
