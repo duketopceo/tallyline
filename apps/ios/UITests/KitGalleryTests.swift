@@ -17,11 +17,17 @@ final class KitGalleryTests: TallylineUITestCase {
         launchFixtureMode(screen: "kit-gallery")
         XCTAssertTrue(app.otherElements["kit-gallery"].waitForExistence(timeout: 20) || app.scrollViews["kit-gallery"].waitForExistence(timeout: 5))
         try app.performAccessibilityAudit(for: [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped]) { issue in Self.report(issue) }
-        // The gallery is one tall scroll view: audit what scrolls into view too.
-        for _ in 0..<3 {
-            app.swipeUp(velocity: .fast)
-            try app.performAccessibilityAudit(for: [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped]) { issue in Self.report(issue) }
-        }
+    }
+
+    /// The gallery is one tall scroll view: audit the bottom of it in its own
+    /// test, because the hosted runner is slow enough that two audits in one
+    /// test exceed the audit timeout.
+    @MainActor
+    func testGalleryBottomPassesTheAuditAtDefaultSize() throws {
+        launchFixtureMode(screen: "kit-gallery")
+        XCTAssertTrue(app.staticTexts["Kit gallery"].waitForExistence(timeout: 20))
+        for _ in 0..<3 { app.swipeUp(velocity: .fast) }
+        try app.performAccessibilityAudit(for: [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped]) { issue in Self.report(issue) }
     }
 
     @MainActor
