@@ -74,11 +74,11 @@ final class SourceLintTests: XCTestCase {
 
     func testMotionSwiftReadsGeneratedTokensOnly() throws {
         let motion = try String(contentsOf: root.appendingPathComponent("Sources/TallylineDesign/Motion.swift"), encoding: .utf8)
-        XCTAssertTrue(motion.contains("SilverLiningTokens.MotionTokens"))
+        XCTAssertTrue(motion.contains("SilverLiningMotion"))
         XCTAssertTrue(motion.contains(".timingCurve("))
-        let ms = [SilverLiningTokens.MotionTokens.durationFast, SilverLiningTokens.MotionTokens.durationBase, SilverLiningTokens.MotionTokens.durationSlow]
+        let ms = [SilverLiningMotion.fast, SilverLiningMotion.base, SilverLiningMotion.slow]
         for d in ms { XCTAssertTrue((0.12...0.18).contains(d), "\(d) is outside 120-180 ms") }
-        let e = SilverLiningTokens.MotionTokens.easing
+        let e = SilverLiningMotion.easing
         XCTAssertTrue(e == (0.2, 0, 0, 1))
     }
 

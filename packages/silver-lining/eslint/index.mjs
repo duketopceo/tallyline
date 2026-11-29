@@ -8,7 +8,13 @@
 // Colour comes from tokens (Tailwind utilities or var(--sl-*)); type from the scale
 // (text-micro, text-xs, text-body, text-sm, text-title, text-headline, text-2xl).
 
-export const FONT_SCALE_PX = [11, 12, 13, 14, 15, 17, 24];
+import { readFileSync } from "node:fs";
+
+// The scale comes from tokens.json (generated from src/scale.ts), never a hand-kept list.
+const TOKENS = JSON.parse(readFileSync(new URL("../tokens.json", import.meta.url), "utf8"));
+export const FONT_SCALE_PX = Object.values(TOKENS.type)
+  .map((t) => Number.parseFloat(t.size))
+  .sort((a, b) => a - b);
 
 const HEX = /(?<![\w&#-])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g;
 const FN = /\b(?:rgba?|hsla?)\(/g;

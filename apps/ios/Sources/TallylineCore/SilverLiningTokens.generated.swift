@@ -144,15 +144,6 @@ public enum SilverLiningTokens {
         scrim: "rgba(1,1,1,0.5)"
     )
 
-    /// Motion tokens in seconds. One easing; no springs.
-    public enum MotionTokens {
-        public static let durationFast: Double = 0.12
-        public static let durationBase: Double = 0.15
-        public static let durationSlow: Double = 0.18
-        public static let pulse: Double = 1.6
-        public static let easing: (Double, Double, Double, Double) = (0.2, 0, 0, 1)
-    }
-
     /// Value by canonical token name (for parity tests).
     public static func value(_ name: String, in palette: SilverLiningPalette) -> String? {
         switch name {
@@ -191,4 +182,52 @@ public enum SilverLiningTokens {
         default: return nil
         }
     }
+}
+
+/// 4 pt base spacing scale. Names are Tailwind multipliers: `step3` is 12.
+public enum SilverLiningSpacing {
+    public static let base: Double = 4.0
+    public static let step1: Double = 4.0
+    public static let step2: Double = 8.0
+    public static let step3: Double = 12.0
+    public static let step4: Double = 16.0
+    public static let step6: Double = 24.0
+    public static let step8: Double = 32.0
+    public static let all: [Double] = [4.0, 8.0, 12.0, 16.0, 24.0, 32.0]
+}
+
+public enum SilverLiningRadius {
+    public static let xs: Double = 4.0
+    public static let sm: Double = 6.0
+    public static let md: Double = 8.0
+    public static let lg: Double = 10.0
+    public static let xl: Double = 14.0
+    public static let pill: Double = 9999.0
+}
+
+/// One type step: size in points, line-height multiplier, letter-spacing in points.
+public struct SilverLiningTypeStep: Sendable, Equatable {
+    public let size: Double
+    public let lineHeight: Double
+    public let letterSpacing: Double
+}
+
+public enum SilverLiningType {
+    public static let micro = SilverLiningTypeStep(size: 11.0, lineHeight: 1.3, letterSpacing: 0.4)
+    public static let xs = SilverLiningTypeStep(size: 12.0, lineHeight: 1.4, letterSpacing: 0.1)
+    public static let body = SilverLiningTypeStep(size: 13.0, lineHeight: 1.5, letterSpacing: 0.0)
+    public static let sm = SilverLiningTypeStep(size: 14.0, lineHeight: 1.55, letterSpacing: 0.0)
+    public static let title = SilverLiningTypeStep(size: 15.0, lineHeight: 1.4, letterSpacing: -0.1)
+    public static let headline = SilverLiningTypeStep(size: 17.0, lineHeight: 1.35, letterSpacing: -0.2)
+    public static let size2xl = SilverLiningTypeStep(size: 24.0, lineHeight: 1.25, letterSpacing: -0.4)
+    public static let sizes: [Double] = [11.0, 12.0, 13.0, 14.0, 15.0, 17.0, 24.0]
+}
+
+/// Motion in seconds. One easing; no springs.
+public enum SilverLiningMotion {
+    public static let fast: Double = 0.12
+    public static let base: Double = 0.15
+    public static let slow: Double = 0.18
+    public static let pulse: Double = 1.6
+    public static let easing: (Double, Double, Double, Double) = (0.2, 0, 0, 1)
 }

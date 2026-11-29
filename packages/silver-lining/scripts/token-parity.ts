@@ -1,10 +1,10 @@
-// pnpm test:token-parity - hash of the generated CSS must equal the checked-in
-// CSS and the vendored open-computer copy (docs/design/silver-lining.md section 13/14).
+// pnpm test:token-parity - hashes of the generated CSS, Tailwind theme and Swift must equal the
+// checked-in files (each failure names the drifted file), and the CSS must equal the vendored open-computer copy (docs/design/silver-lining.md section 13/14).
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildCss, buildSwift } from "../src/emit.ts";
+import { buildCss, buildJson, buildSwift, buildThemeCss } from "../src/emit.ts";
 
 const sha = (s: string | Buffer): string => createHash("sha256").update(s).digest("hex");
 const here = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
@@ -24,6 +24,18 @@ console.log(`generated      sha256 ${generated}`);
 console.log(`checked-in     sha256 ${checkedIn}`);
 if (generated !== checkedIn) {
   console.error("FAIL: packages/silver-lining/silver-lining.css is stale; run `pnpm --filter @tallyline/silver-lining generate`");
+  failed = true;
+}
+const jsonPath = here("tokens.json");
+if (sha(buildJson()) !== (existsSync(jsonPath) ? sha(readFileSync(jsonPath)) : "missing")) {
+  console.error("FAIL: packages/silver-lining/tokens.json is stale; run `pnpm --filter @tallyline/silver-lining generate`");
+  failed = true;
+}
+const themePath = here("theme.generated.css");
+const themeCheckedIn = existsSync(themePath) ? sha(readFileSync(themePath)) : "missing";
+console.log(`tailwind theme sha256 ${themeCheckedIn}`);
+if (sha(buildThemeCss()) !== themeCheckedIn) {
+  console.error("FAIL: packages/silver-lining/theme.generated.css is stale; run `pnpm --filter @tallyline/silver-lining generate`");
   failed = true;
 }
 const swiftPath = resolve(repoRoot, "apps/ios/Sources/TallylineCore/SilverLiningTokens.generated.swift");

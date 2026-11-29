@@ -10,7 +10,8 @@ import {
   generateTheme,
 } from "../src/generator.ts";
 import { THEME_IDS, THEME_INPUTS, buildThemes } from "../src/themes.ts";
-import { buildCss, buildJson, buildSwift, swiftName } from "../src/emit.ts";
+import { buildCss, buildJson, buildSwift, buildThemeCss } from "../src/emit.ts";
+import { FONT_SCALE_PX, RADIUS, SPACING, SPACING_BASE_PX, TYPE } from "../src/scale.ts";
 import { MOTION, MOTION_DURATIONS, MOTION_EASING_CSS, MOTION_MAX_MS, MOTION_MIN_MS } from "../src/motion.ts";
 import type { Mode } from "../src/generator.ts";
 
@@ -265,8 +266,50 @@ describe("motion tokens (DESIGN.md Motion, KTD2)", () => {
       const ms = MOTION.duration[n];
       expect(css).toContain(`--sl-duration-${n}: ${ms}ms;`);
       expect(json.motion.duration[n]).toBe(`${ms}ms`);
-      expect(swift).toContain(`${swiftName(`duration-${n}`)}: Double = ${ms / 1000}`);
+      expect(swift).toContain(`${n}: Double = ${ms / 1000}`);
     }
     expect(swift).toContain("(0.2, 0, 0, 1)");
+  });
+});
+
+describe("scale tokens", () => {
+  it("keeps spacing on a 4 px base and the agreed radius and type scales", () => {
+    expect(Object.values(SPACING)).toEqual([4, 8, 12, 16, 24, 32]);
+    for (const [k, v] of Object.entries(SPACING)) {
+      expect(v % SPACING_BASE_PX).toBe(0);
+      expect(Number(k) * SPACING_BASE_PX).toBe(v);
+    }
+    expect(Object.values(RADIUS)).toEqual([4, 6, 8, 10, 14]);
+    expect(FONT_SCALE_PX).toEqual([11, 12, 13, 14, 15, 17, 24]);
+  });
+
+  it("emits the Tailwind theme with literal scale values and colour aliases", () => {
+    const css = buildThemeCss();
+    expect(css).toContain("--spacing: 4px;");
+    expect(css).toContain("--spacing-3: 12px;");
+    expect(css).toContain("--radius-md: 8px;");
+    expect(css).toContain("--text-body: 13px;");
+    expect(css).toContain("--text-2xs: 11px;");
+    expect(css).toContain("--color-urgent: var(--sl-status-urgent);");
+    expect(css).toContain("--color-urgent-soft: var(--sl-status-urgent-soft);");
+    expect(css).toContain("--duration-base: 150ms;");
+    expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+  });
+
+  it("emits the scales to JSON and Swift", () => {
+    const json = JSON.parse(buildJson()) as {
+      spacing: { steps: Record<string, string> };
+      radius: Record<string, string>;
+      type: Record<string, { size: string }>;
+    };
+    const swift = buildSwift();
+    expect(json.spacing.steps["3"]).toBe("12px");
+    expect(json.radius.md).toBe("8px");
+    expect(Object.values(json.type).map((t) => t.size)).toEqual(Object.values(TYPE).map((t) => `${t.size}px`));
+    expect(swift).toContain("public static let step3: Double = 12.0");
+    expect(swift).toContain("public enum SilverLiningRadius");
+    expect(swift).toContain("public static let md: Double = 8.0");
+    expect(swift).toContain("public static let size2xl = SilverLiningTypeStep(size: 24.0");
+    expect(swift).toContain("public enum SilverLiningMotion");
   });
 });

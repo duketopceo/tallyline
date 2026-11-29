@@ -38,4 +38,28 @@ final class SilverLiningTokenTests: XCTestCase {
         XCTAssertEqual(SilverLiningAppearance.palette(isDark: true, highContrast: false), SilverLiningTokens.dark)
         XCTAssertEqual(SilverLiningAppearance.palette(isDark: true, highContrast: true), SilverLiningTokens.hcDark)
     }
+
+    func testSpacingIsFourPointBase() {
+        XCTAssertEqual(SilverLiningSpacing.all, [4, 8, 12, 16, 24, 32])
+        XCTAssertEqual(SilverLiningSpacing.base, 4)
+        XCTAssertEqual(SilverLiningSpacing.step3, 12)
+        for step in SilverLiningSpacing.all { XCTAssertEqual(step.truncatingRemainder(dividingBy: SilverLiningSpacing.base), 0) }
+    }
+
+    func testRadiusScale() {
+        XCTAssertEqual([SilverLiningRadius.xs, SilverLiningRadius.sm, SilverLiningRadius.md, SilverLiningRadius.lg, SilverLiningRadius.xl], [4, 6, 8, 10, 14])
+        XCTAssertGreaterThan(SilverLiningRadius.pill, 1000)
+    }
+
+    func testTypeScale() {
+        XCTAssertEqual(SilverLiningType.sizes, [11, 12, 13, 14, 15, 17, 24])
+        XCTAssertEqual(SilverLiningType.body, SilverLiningTypeStep(size: 13, lineHeight: 1.5, letterSpacing: 0))
+        XCTAssertEqual(SilverLiningType.size2xl.size, 24)
+    }
+
+    func testMotionIsInsideBudget() {
+        for d in [SilverLiningMotion.fast, SilverLiningMotion.base, SilverLiningMotion.slow] {
+            XCTAssertTrue((0.12...0.18).contains(d))
+        }
+    }
 }

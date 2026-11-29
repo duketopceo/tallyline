@@ -21,14 +21,14 @@ public enum MotionToken: Sendable {
 
 public enum Motion {
     private static func curve(_ duration: Double) -> Animation {
-        let e = SilverLiningTokens.MotionTokens.easing
+        let e = SilverLiningMotion.easing
         return .timingCurve(e.0, e.1, e.2, e.3, duration: duration)
     }
 
-    public static let quick: Animation = curve(SilverLiningTokens.MotionTokens.durationFast)
-    public static let standard: Animation = curve(SilverLiningTokens.MotionTokens.durationBase)
-    public static let slow: Animation = curve(SilverLiningTokens.MotionTokens.durationSlow)
-    public static let ambient: Animation = curve(SilverLiningTokens.MotionTokens.pulse).repeatForever(autoreverses: true)
+    public static let quick: Animation = curve(SilverLiningMotion.fast)
+    public static let standard: Animation = curve(SilverLiningMotion.base)
+    public static let slow: Animation = curve(SilverLiningMotion.slow)
+    public static let ambient: Animation = curve(SilverLiningMotion.pulse).repeatForever(autoreverses: true)
     public static let reduced: Animation = quick
 
     /// The animation for a token, or nil when it must not animate at all.
