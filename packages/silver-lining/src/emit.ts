@@ -73,6 +73,9 @@ export function buildCss(themes: Record<ThemeId, ThemeTokens> = buildThemes()): 
   ].join("\n");
 }
 
+const pxMap = (scale: Record<string, number>): Record<string, string> =>
+  Object.fromEntries(Object.entries(scale).map(([k, v]) => [k, `${v}px`]));
+
 export function buildJson(themes: Record<ThemeId, ThemeTokens> = buildThemes()): string {
   const out = {
     name: "silver-lining",
@@ -82,8 +85,8 @@ export function buildJson(themes: Record<ThemeId, ThemeTokens> = buildThemes()):
       pulse: `${MOTION.pulse}ms`,
       easing: MOTION_EASING_CSS,
     },
-    spacing: { base: `${SPACING_BASE_PX}px`, steps: Object.fromEntries(Object.entries(SPACING).map(([k, v]) => [k, `${v}px`])) },
-    radius: { ...Object.fromEntries(Object.entries(RADIUS).map(([k, v]) => [k, `${v}px`])), pill: `${RADIUS_PILL_PX}px` },
+    spacing: { base: `${SPACING_BASE_PX}px`, steps: pxMap(SPACING) },
+    radius: { ...pxMap(RADIUS), pill: `${RADIUS_PILL_PX}px` },
     type: Object.fromEntries(
       Object.entries(TYPE).map(([k, t]) => [
         k,
@@ -124,13 +127,7 @@ export function buildTs(themes: Record<ThemeId, ThemeTokens> = buildThemes()): s
 
 /** Tailwind v4 theme file: colour utilities alias the --sl-* variables; scales are literal values. */
 export function buildThemeCss(): string {
-  const colors = TOKEN_NAMES.map((n) => {
-    if (n.startsWith("status-")) {
-      const alias = n.slice("status-".length);
-      return `  --color-${alias}: var(${cssVarName(n)});`;
-    }
-    return `  --color-${n}: var(${cssVarName(n)});`;
-  });
+  const colors = TOKEN_NAMES.map((n) => `  --color-${n.replace(/^status-/, "")}: var(${cssVarName(n)});`);
   const type = Object.entries(TYPE).flatMap(([name, t]) =>
     [name, ...(t.aliases ?? [])].flatMap((n) => [
       `  --text-${n}: ${t.size}px;`,

@@ -21,7 +21,7 @@ describe("generated Tailwind theme", () => {
     expect(css).toMatch(/--radius-sm:\s*6px/);
     expect(css).toMatch(/--text-body:\s*13px/);
     expect(css).toMatch(/--text-xs:\s*12px/);
-    expect(css).toMatch(/--color-surface-1:\s*var\(--sl-surface-1\)|background-color:\s*var\(--sl-surface-1\)/);
+    expect(css).toMatch(/\.bg-surface-1\s*{\s*background-color:\s*var\(--sl-surface-1\)/);
     expect(css).toMatch(/var\(--sl-status-urgent\)/);
   });
 });

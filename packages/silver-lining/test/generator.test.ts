@@ -11,6 +11,7 @@ import {
 } from "../src/generator.ts";
 import { THEME_IDS, THEME_INPUTS, buildThemes } from "../src/themes.ts";
 import { buildCss, buildJson, buildSwift, buildThemeCss } from "../src/emit.ts";
+import { GENERATED_FILES, driftedFiles } from "../src/parity.ts";
 import { FONT_SCALE_PX, RADIUS, SPACING, SPACING_BASE_PX, TYPE } from "../src/scale.ts";
 import { MOTION, MOTION_DURATIONS, MOTION_EASING_CSS, MOTION_MAX_MS, MOTION_MIN_MS } from "../src/motion.ts";
 import type { Mode } from "../src/generator.ts";
@@ -311,5 +312,25 @@ describe("scale tokens", () => {
     expect(swift).toContain("public static let md: Double = 8.0");
     expect(swift).toContain("public static let size2xl = SilverLiningTypeStep(size: 24.0");
     expect(swift).toContain("public enum SilverLiningMotion");
+  });
+});
+
+describe("token parity", () => {
+  const inSync = (rel: string) => GENERATED_FILES.find((f) => f.rel === rel)?.build();
+
+  it("reports nothing when every checked-in file matches its generator", () => {
+    expect(driftedFiles(inSync)).toEqual([]);
+  });
+
+  it("names the drifted file when a checked-in output differs", () => {
+    const theme = "packages/silver-lining/theme.generated.css";
+    const drifted = driftedFiles((rel) => (rel === theme ? inSync(rel)?.replace("--spacing-3: 12px", "--spacing-3: 13px") : inSync(rel)));
+    expect(drifted.map((d) => d.rel)).toEqual([theme]);
+  });
+
+  it("treats a missing file as drift", () => {
+    const swift = "apps/ios/Sources/TallylineCore/SilverLiningTokens.generated.swift";
+    const drifted = driftedFiles((rel) => (rel === swift ? undefined : inSync(rel)));
+    expect(drifted).toEqual([expect.objectContaining({ rel: swift, checkedIn: "missing" })]);
   });
 });

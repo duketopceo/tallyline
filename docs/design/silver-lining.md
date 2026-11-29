@@ -112,7 +112,7 @@ Color carries fixed meanings. A color is never reused for decoration.
 
 - **Shell:** an inverted L. The sidebar on the left (232px default, resizable 200–320px, collapsible to 56px) holds workspace, views and navigation. The header strip (48px) holds the title, breadcrumbs, view controls and filter pills. Everything else is content.
 - **Panes:** list → peek (right, 480–720px, resizable) → full detail. Pane widths persist per view.
-- **Grid:** 4px base. Use spacing tokens only: `2 4 8 12 16 24 32 64`.
+- **Grid:** 4px base. Use spacing tokens only: `4 8 12 16 24 32` (`packages/silver-lining/src/scale.ts`).
 - **Density modes,** chosen per user:
 
   | Mode | Row height | Notes |
@@ -246,7 +246,7 @@ Each gate runs in CI and fails the build.
 
 ### Scale tokens (Tailwind)
 
-`apps/web/app/globals.css` maps the DESIGN.md scales onto Tailwind classes; `lint:design` bans everything else.
+The DESIGN.md scales (spacing, radius, type, motion) come from `packages/silver-lining/src/scale.ts` and `motion.ts`. `pnpm --filter @tallyline/silver-lining generate` writes them to `theme.generated.css`, which `apps/web/app/globals.css` imports; `lint:design` bans everything else.
 
 | Type class | px | Line height | DESIGN token |
 |---|---|---|---|

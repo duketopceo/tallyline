@@ -6,3 +6,4 @@ export * from "./motion.ts";
 export * from "./appearance.ts";
 export { tokens } from "./tokens.generated.ts";
 export * from "./scale.ts";
+export * from "./parity.ts";
