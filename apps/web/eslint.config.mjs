@@ -1,3 +1,4 @@
+import silverLining, { designRules } from "@tallyline/silver-lining/eslint";
 import base from "../../eslint.config.mjs";
 
 export default [
@@ -25,6 +26,16 @@ export default [
           ],
         },
       ],
+    },
+  },
+  // Design v1 rules at full strength on surfaces already on the kit. Everything else is
+  // baselined per file and rule by `pnpm lint:design` (apps/web/lint-design-allowlist.json);
+  // a screen joins this list when its baseline reaches zero.
+  {
+    files: ["components/design-mocks/**/*.{ts,tsx}", "app/(design)/**/*.{ts,tsx}"],
+    plugins: { "silver-lining": silverLining },
+    rules: {
+      ...designRules,
     },
   },
 ];

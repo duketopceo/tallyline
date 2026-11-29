@@ -18,6 +18,14 @@ export default defineConfig({
   workers: 1,
   reporter: [["list"]],
   globalSetup: "./global-setup.ts",
+  // One Playwright run, so the API and next dev start once: a second dev start right after the
+  // first one was torn down was slow enough to time out the first specs in CI. The design gate
+  // project is listed first and runs first, on the freshly bootstrapped database its baseline was
+  // recorded on. `pnpm test:design-gate` runs it alone.
+  projects: [
+    { name: "design-gate", testMatch: /design-gate\.spec\.ts$/ },
+    { name: "e2e", testIgnore: /design-gate\.spec\.ts$/ },
+  ],
   use: {
     baseURL: `http://localhost:${WEB_PORT}`,
     storageState: "tests/.auth/session.json",

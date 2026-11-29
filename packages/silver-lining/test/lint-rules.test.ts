@@ -3,7 +3,8 @@ import tseslint from "typescript-eslint";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs plugin without types
 import silverLining from "../eslint/index.mjs";
-import { ratchetFailures } from "../scripts/ratchet.ts";
+import { cssViolations } from "../scripts/css-rules.ts";
+import { ratchetFailures, ruleKey } from "../scripts/ratchet.ts";
 
 const linter = new Linter();
 const config = [
@@ -107,5 +108,224 @@ describe("ratchet", () => {
   });
   it("gives new files zero allowance", () => {
     expect(ratchetFailures(new Map([["new.tsx", 1]]), files)).toHaveLength(2);
+  });
+});
+
+describe("ratchet keys", () => {
+  it("keeps the legacy per-file key for the three token rules", () => {
+    expect(ruleKey("a.tsx", "silver-lining/no-raw-color")).toBe("a.tsx");
+    expect(ruleKey("a.tsx", "silver-lining/no-palette-color")).toBe("a.tsx");
+  });
+  it("baselines each Design v1 rule on its own", () => {
+    expect(ruleKey("a.tsx", "silver-lining/async-states")).toBe("a.tsx#async-states");
+    expect(ruleKey("a.css", "css/motion-budget")).toBe("a.css#css/motion-budget");
+  });
+  it("a shrunk rule cannot hide a new violation of another rule in the same file", () => {
+    const files = { "a.tsx#focus-visible": { count: 3, tracking: "t" }, "a.tsx#motion-budget": { count: 0, tracking: "t" } };
+    const counts = new Map([["a.tsx#focus-visible", 2], ["a.tsx#motion-budget", 1]]);
+    const kinds = ratchetFailures(counts, files).map((f) => f.kind).sort();
+    expect(kinds).toEqual(["over", "under"]);
+  });
+});
+
+const RULES = [
+  "no-nested-card",
+  "no-overlay-shadow",
+  "no-gradient-glass",
+  "no-banned-font",
+  "numeric-tabular",
+  "async-states",
+  "focus-visible",
+  "motion-budget",
+  "kit-controls-only",
+] as const;
+
+function run(rule: (typeof RULES)[number], code: string): string[] {
+  const cfg = [
+    {
+      files: ["**/*.tsx"],
+      languageOptions: { parser: tseslint.parser, parserOptions: { ecmaFeatures: { jsx: true } } },
+      plugins: { "silver-lining": silverLining },
+      rules: { [`silver-lining/${rule}`]: "error" as const },
+    },
+  ];
+  return linter.verify(code, cfg, "fixture.tsx").map((m) => m.message);
+}
+
+const jsx = (body: string) => `export const X = () => (${body});`;
+
+// Every rule: at least one invalid fixture that fails and one valid fixture that passes.
+const FIXTURES: Record<(typeof RULES)[number], { invalid: string[]; valid: string[] }> = {
+  "no-nested-card": {
+    invalid: [
+      jsx(`<div className="rounded-lg border p-3"><div className="rounded-md border p-2">x</div></div>`),
+      jsx(`<Section title="a" className="rounded-lg border"><Section title="b" className="rounded-lg border" /></Section>`),
+      jsx(`<Card><Card>x</Card></Card>`),
+    ],
+    valid: [
+      jsx(`<ul className="divide-y divide-lining-faint"><li className="py-2">a</li><li className="py-2">b</li></ul>`),
+      jsx(`<Section title="a"><Section title="b" /></Section>`),
+      jsx(`<div className="rounded-lg border p-3"><button className="rounded-sm border px-2">go</button></div>`),
+    ],
+  },
+  "no-overlay-shadow": {
+    invalid: [
+      jsx(`<div className="rounded-lg shadow-sm" />`),
+      jsx(`<div className="shadow-overlay" />`),
+      jsx(`<div style={{ boxShadow: "0 1px 2px black" }} />`),
+      jsx(`<div role="dialog" style={{ boxShadow: "var(--shadow-overlay), 0 0 24px red" }} />`),
+    ],
+    valid: [
+      jsx(`<div role="dialog" className="shadow-overlay" />`),
+      jsx(`<div className="absolute z-20 shadow-tooltip" />`),
+      jsx(`<div className="border-t border-lining-faint shadow-none" />`),
+    ],
+  },
+  "no-gradient-glass": {
+    invalid: [
+      jsx(`<div className="bg-gradient-to-r from-accent to-urgent" />`),
+      jsx(`<div className="bg-linear-to-b" />`),
+      jsx(`<div className="backdrop-blur-md" />`),
+      jsx(`<div style={{ backdropFilter: "blur(8px)" }} />`),
+      jsx(`<div style={{ background: "linear-gradient(red, blue)" }} />`),
+    ],
+    valid: [
+      jsx(`<div className="bg-surface-2 border border-lining" />`),
+      jsx(`<div className="to-do from-here" />`),
+      jsx(`<div className="backdrop-filter-none" style={{ backdropFilter: "none" }} />`),
+    ],
+  },
+  "no-banned-font": {
+    invalid: [
+      jsx(`<div className="font-['Inter']" />`),
+      jsx(`<div style={{ fontFamily: "Roboto, sans-serif" }} />`),
+      `import { Inter } from "next/font/google";`,
+      `import "@fontsource/inter/400.css";`,
+      jsx("<div style={{ fontFamily: `Roboto, sans-serif` }} />"),
+    ],
+    valid: [
+      jsx(`<div className="font-mono" />`),
+      jsx(`<div style={{ fontFamily: "Atkinson Hyperlegible Next" }} />`),
+      `import "@fontsource/atkinson-hyperlegible-next/400.css";`,
+    ],
+  },
+  "numeric-tabular": {
+    invalid: [
+      jsx(`<span><RelativeTime iso={t} /></span>`),
+      jsx(`<span>{n.toLocaleString()}</span>`),
+      jsx(`<td>{formatBytes(size)}</td>`),
+    ],
+    valid: [
+      jsx(`<span className="tabular-nums"><RelativeTime iso={t} /></span>`),
+      jsx(`<Table columns={cols} rows={rows}><span>{n.toLocaleString()}</span></Table>`),
+      jsx(`<div className="tabular-nums"><b>{formatBytes(size)}</b></div>`),
+    ],
+  },
+  "async-states": {
+    invalid: [
+      // loading.tsx and error.tsx may exist: the component still owns its empty state
+      `export function Feed() { useEffect(() => { fetch("/api/events"); }, []); return <ul />; }`,
+      `export function List() { const q = useQuery(key); return <Skeleton />; }`,
+    ],
+    valid: [
+      `export function Feed() { useEffect(() => { fetch("/api/events"); }, []); return rows.length ? <ul /> : <EmptyState title="t" reason="r" />; }`,
+      `export function Save() { const go = () => fetch("/api/x", { method: "POST" }); return <Button onClick={go}>save</Button>; }`,
+      `export function Plain() { return <p>static</p>; }`,
+    ],
+  },
+  "focus-visible": {
+    invalid: [
+      jsx(`<button className="outline-none">x</button>`),
+      jsx(`<a className="focus:outline-none" href="/">x</a>`),
+      jsx(`<input className="focus:ring-2" />`),
+      jsx(`<div onClick={go}>x</div>`),
+      jsx(`<button className="outline-none focus-visible:bg-surface-2">x</button>`),
+      jsx(`<button className="outline-none focus-visible:outline-none">x</button>`),
+      jsx(`<button className="outline-none focus-visible:outline-offset-2">x</button>`),
+      jsx(`<div role="button" onClick={go}>x</div>`),
+    ],
+    valid: [
+      jsx(`<button className="outline-none focus-visible:outline-2 focus-visible:outline-accent">x</button>`),
+      jsx(`<input className="border focus-visible:ring-2" />`),
+      jsx(`<div role="button" tabIndex={0} onClick={go}>x</div>`),
+    ],
+  },
+  "motion-budget": {
+    invalid: [
+      jsx(`<div className="transition duration-300" />`),
+      jsx(`<div className="duration-150 ease-in-out" />`),
+      jsx(`<div className="animate-bounce" />`),
+      jsx(`<div style={{ transitionDuration: "400ms" }} />`),
+      jsx(`<motion.div transition={{ type: "spring" }} />`),
+    ],
+    valid: [
+      jsx(`<div className="transition-colors duration-150 ease-standard" />`),
+      jsx(`<div className="duration-0" />`),
+      jsx(`<div className="duration-(--duration-base) ease-standard motion-reduce:transition-none" />`),
+      jsx(`<div style={{ transitionDuration: "120ms", transitionTimingFunction: "var(--ease-standard)" }} />`),
+    ],
+  },
+  "kit-controls-only": {
+    invalid: [
+      jsx(`<button onClick={go}>x</button>`),
+      jsx(`<input type="text" />`),
+      jsx(`<select><option>a</option></select>`),
+      jsx(`<textarea />`),
+      `import { Button } from "@tallyline/silver-lining/src/react/button";`,
+    ],
+    valid: [
+      jsx(`<Button onClick={go}>x</Button>`),
+      jsx(`<button data-sl-control="button">x</button>`),
+      jsx(`<label data-sl-control="checkbox"><span><input type="checkbox" /></span></label>`),
+      jsx(`<input type="hidden" name="csrf" />`),
+      `import { Button } from "@tallyline/silver-lining/react";`,
+    ],
+  },
+};
+
+describe.each(RULES)("silver-lining/%s", (rule) => {
+  it.each(FIXTURES[rule].invalid)("fails the invalid fixture %#", (code) => {
+    expect(run(rule, code).length).toBeGreaterThan(0);
+  });
+  it.each(FIXTURES[rule].valid)("passes the valid fixture %#", (code) => {
+    expect(run(rule, code)).toEqual([]);
+  });
+});
+
+describe("async-states fixtures with route files", () => {
+  it("fails a fetching component even when loading.tsx and error.tsx supply the other two states", () => {
+    const code = `export function Panel() { useEffect(() => { fetch("/api/p").then(set); }, []); if (!data) return null; return data.map((r) => <Row key={r.id} {...r} />); }`;
+    expect(run("async-states", code)).toHaveLength(1);
+  });
+});
+
+describe("css rules", () => {
+  const rules = (css: string) => cssViolations(css).map((v) => v.rule);
+  it.each([
+    ["banned-font", "body { font-family: Inter, sans-serif; }", "css/banned-font"],
+    ["slow duration", "a { transition: color 300ms var(--ease-standard); }", "css/motion-budget"],
+    ["stock easing", "a { transition: color 150ms ease-in-out; }", "css/motion-budget"],
+    ["other curve", "a { transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }", "css/motion-budget"],
+    ["outline none", "a:focus { outline: none; }", "css/outline-removed"],
+    ["content shadow", ".panel { box-shadow: 0 1px 3px var(--sl-scrim); }", "css/overlay-shadow"],
+    ["gradient", ".hero { background: linear-gradient(red, blue); }", "css/gradient-glass"],
+    ["glass", ".card { backdrop-filter: blur(8px); }", "css/gradient-glass"],
+    ["motion for users who allow it", "@media (prefers-reduced-motion: no-preference) { a { transition-duration: 500ms; } }", "css/motion-budget"],
+    ["outline colour is not a replacement", "a:focus-visible { outline: none; outline-color: var(--color-accent); }", "css/outline-removed"],
+  ])("fails %s", (_name, css, rule) => {
+    expect(rules(css)).toContain(rule);
+  });
+  it.each([
+    "body { font-family: var(--font-sans); }",
+    "a { transition: color var(--duration-fast) var(--ease-standard); }",
+    "a { transition: color 150ms cubic-bezier(0.2, 0, 0, 1); }",
+    "a:focus:not(:focus-visible) { outline: none; }",
+    "a:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--color-accent); }",
+    "a:focus-visible { box-shadow: 0 0 0 2px var(--color-accent), inset 0 0 0 1px var(--color-accent); }",
+    ".menu { box-shadow: var(--shadow-overlay); }",
+    ".dialog-frame { box-shadow: 0 8px 28px var(--sl-scrim); }",
+    "@media (prefers-reduced-motion: reduce) { * { animation-duration: 0.01ms; transition-duration: 0.01ms; } }",
+  ])("passes %s", (css) => {
+    expect(rules(css)).toEqual([]);
   });
 });

@@ -1,0 +1,105 @@
+{
+  "pendingFollow": [
+    "follow",
+    "follow-plans",
+    "follow-runs",
+    "follow-prs",
+    "follow-ci",
+    "follow-roadmap",
+    "follow-versions"
+  ],
+  "screens": {
+    "activity": {
+      "clipping": 1,
+      "kit-controls": 6
+    },
+    "board": {
+      "clipping": 2,
+      "kit-controls": 10
+    },
+    "cycle": {
+      "clipping": 1,
+      "kit-controls": 7
+    },
+    "insights": {
+      "clipping": 1,
+      "kit-controls": 7
+    },
+    "issue": {
+      "clipping": 2,
+      "kit-controls": 18
+    },
+    "issues": {
+      "clipping": 2,
+      "kit-controls": 11
+    },
+    "landing": {
+      "clipping": 1
+    },
+    "login": {
+      "kit-controls": 3
+    },
+    "mock:follow-ci-permission": {
+      "clipping": 3,
+      "axe": 1
+    },
+    "mock:follow-detail": {
+      "clipping": 2
+    },
+    "mock:follow-error": {
+      "clipping": 3,
+      "axe": 1
+    },
+    "mock:follow-loading": {
+      "axe": 1
+    },
+    "mock:follow-no-repo": {
+      "clipping": 3,
+      "axe": 1
+    },
+    "mock:follow": {
+      "clipping": 3,
+      "axe": 1
+    },
+    "my-issues": {
+      "clipping": 1,
+      "kit-controls": 6
+    },
+    "project": {
+      "clipping": 1,
+      "kit-controls": 10
+    },
+    "review": {
+      "clipping": 1,
+      "kit-controls": 6
+    },
+    "roadmap": {
+      "clipping": 2,
+      "kit-controls": 14
+    },
+    "settings-account": {
+      "clipping": 1,
+      "kit-controls": 6
+    },
+    "settings-agents": {
+      "clipping": 1,
+      "kit-controls": 6
+    },
+    "settings-members": {
+      "clipping": 1,
+      "kit-controls": 8
+    },
+    "settings-workspace": {
+      "clipping": 1,
+      "kit-controls": 6
+    },
+    "settings": {
+      "clipping": 1,
+      "kit-controls": 7
+    },
+    "triage": {
+      "clipping": 1,
+      "kit-controls": 6
+    }
+  }
+}
