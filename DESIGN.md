@@ -1055,7 +1055,7 @@ The debug launch argument `-TallylineFixtureMode` serves bundled fixture JSON an
 
 ## Enforcement Map
 
-Binds R22 to R27. Each rule has one gate. "Active" gates run in CI at zero tolerance. The web gates are all Active: `apps/web/lint-design-allowlist.json` and `tools/e2e/design-gate-baseline.json` are deleted, any lint violation or design-gate probe violation fails, and the `(design)` mock route group is gone (the PNGs in `docs/design/v1/mocks/` remain as the historical record). The iOS gates (the baselines in `SourceLintTests`, the exception lists in `DesignGateTests`) still run as a ratchet until the iOS half of U13 flips them. A false positive is fixed in the rule, never allowlisted.
+Binds R22 to R27. Each rule has one gate. "Active" gates run in CI at zero tolerance. The web gates are all Active: `apps/web/lint-design-allowlist.json` and `tools/e2e/design-gate-baseline.json` are deleted, any lint violation or design-gate probe violation fails, and the `(design)` mock route group is gone (the PNGs in `docs/design/v1/mocks/` remain as the historical record). The iOS gates are Active too: `SourceLintTests` has no baselines and `DesignGateTests` has no exception lists, so any offender or audit issue fails. Two system controls the app does not draw are carved out in the audit and nowhere else: the iOS 26 search field clipping its own placeholder, and the system keyboard frame. A false positive is fixed in the rule, never allowlisted.
 
 The nine frontend-craft rules (owner rules of 2026-11-29, `_LUKE/frontend-craft/SKILL.md` in the luke-agents repo) are external authority. This document binds them by number and does not copy their text. Where this document and those rules disagree on a number, the stricter one wins.
 
@@ -1069,15 +1069,15 @@ The nine frontend-craft rules (owner rules of 2026-11-29, `_LUKE/frontend-craft/
 | iOS: no springs or bounce, no raw curves, no custom glass, no system colours | 1, 3, 5 | `SourceLintTests` | Active |
 | Nested cards; shadows outside overlays | 1 | `silver-lining` ESLint rules, AST on known components and class lists, and the `lint-design.ts` CSS scan | Active |
 | Gradients and `backdrop-filter` in content | 3 | `silver-lining` ESLint rule and the `lint-design.ts` CSS scan | Active |
-| Inter or Roboto | 6 | `silver-lining` ESLint rule and CSS scan; iOS `Font.custom` only in `TLFont` (`SourceLintTests`) | Active (web), Ratchet (iOS) |
+| Inter or Roboto | 6 | `silver-lining` ESLint rule and CSS scan; iOS `Font.custom` only in `TLFont` (`SourceLintTests`) | Active |
 | Missing `tabular-nums` on numeric columns | 2 | ESLint rule: the kit `Table` or `tabular-nums` around `RelativeTime` and the number and date formatters | Active |
 | Async view missing loading, empty or error | 2 | ESLint rule on data-loading components in `apps/web/components` (the component renders its own `EmptyState`), plus the state matrix in the design gate | Active |
 | Interactive control without `focus-visible` | 8 | ESLint rule (outline or ring removed without a replacement, `focus:` instead of `focus-visible:`, click handlers on unfocusable elements), plus axe in the design gate | Active |
 | Off-budget motion (raw duration, raw curve, `ease-out`; the CSS scan reads durations and easings declared inside keyframe steps too) | 5 | ESLint rule and `lint-design.ts` CSS scan | Active |
-| Raw `<button>`, `<input>`, `<select>`, `<textarea>` outside the kit | 8 | ESLint rule (web); iOS source lint for system button styles, system picker, toggle and menu styles, and spacing literals | Active (web), Ratchet (iOS) |
+| Raw `<button>`, `<input>`, `<select>`, `<textarea>` outside the kit | 8 | ESLint rule (web); iOS source lint for system button styles, system picker, toggle and menu styles, and spacing literals | Active |
 | Overflow, clipped text without a title, token fonts not loaded, controls outside `data-sl-control`, pointer rows taller than 40 px, axe violations | 2, 7, 8, 9 | `pnpm test:design-gate`: 1440x900 and 390x844, dark and light | Active |
 | Follow panel state matrix: loading, empty, error forced per panel; no centred spinner, no blank container | 2, 9 | `pnpm test:design-gate` using `page.route` on the BFF follow routes. Runs against the `data-follow-panel` panels U8 built | Active |
-| iOS: clipped text, Dynamic Type, hit regions, element descriptions on every primary screen | 8, 9 | `DesignGateTests` (`performAccessibilityAudit`) in `.github/workflows/ios.yml` | Ratchet |
+| iOS: clipped text, Dynamic Type, hit regions, element descriptions on every primary screen | 8, 9 | `DesignGateTests` and `ScreensAuditTests` (`performAccessibilityAudit`) in `.github/workflows/ios.yml`, all UI tests | Active |
 
 Review-only rules, judged by a person in code review and from the PR screenshots:
 - The four-neutral-surface-step budget per screen (craft rule 3).
