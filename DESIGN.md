@@ -1055,7 +1055,7 @@ The debug launch argument `-TallylineFixtureMode` serves bundled fixture JSON an
 
 ## Enforcement Map
 
-Binds R22 to R27. Each rule has one gate. "Active" gates run in CI at zero tolerance. "Ratchet" gates run in CI today with per-file, per-rule baselines that may only fall (`apps/web/lint-design-allowlist.json`, `tools/e2e/design-gate-baseline.json`, the baselines in `SourceLintTests`, the exception lists in `DesignGateTests`). U13 flips every ratchet to zero tolerance and deletes `apps/web/lint-design-allowlist.json`. A false positive is fixed in the rule, never allowlisted.
+Binds R22 to R27. Each rule has one gate. "Active" gates run in CI at zero tolerance. The web gates are all Active: `apps/web/lint-design-allowlist.json` and `tools/e2e/design-gate-baseline.json` are deleted, any lint violation or design-gate probe violation fails, and the `(design)` mock route group is gone (the PNGs in `docs/design/v1/mocks/` remain as the historical record). The iOS gates (the baselines in `SourceLintTests`, the exception lists in `DesignGateTests`) still run as a ratchet until the iOS half of U13 flips them. A false positive is fixed in the rule, never allowlisted.
 
 The nine frontend-craft rules (owner rules of 2026-11-29, `_LUKE/frontend-craft/SKILL.md` in the luke-agents repo) are external authority. This document binds them by number and does not copy their text. Where this document and those rules disagree on a number, the stricter one wins.
 
@@ -1067,16 +1067,16 @@ The nine frontend-craft rules (owner rules of 2026-11-29, `_LUKE/frontend-craft/
 | Token drift across CSS, JSON, TS and Swift, including motion | 3, 5 | `pnpm test:token-parity`; `design-md.test.ts` pins this file to the generator | Active |
 | Motion tokens: 120 to 180 ms, one easing, no overshoot | 5 | `generator.test.ts` and `design-md.test.ts` | Active |
 | iOS: no springs or bounce, no raw curves, no custom glass, no system colours | 1, 3, 5 | `SourceLintTests` | Active |
-| Nested cards; shadows outside overlays | 1 | `silver-lining` ESLint rules, AST on known components and class lists, and the `lint-design.ts` CSS scan | Ratchet |
-| Gradients and `backdrop-filter` in content | 3 | `silver-lining` ESLint rule and the `lint-design.ts` CSS scan | Ratchet |
-| Inter or Roboto | 6 | `silver-lining` ESLint rule and CSS scan; iOS `Font.custom` only in `TLFont` (`SourceLintTests`) | Ratchet |
-| Missing `tabular-nums` on numeric columns | 2 | ESLint rule: the kit `Table` or `tabular-nums` around `RelativeTime` and the number and date formatters | Ratchet |
-| Async view missing loading, empty or error | 2 | ESLint rule on data-loading components in `apps/web/components` (the component renders its own `EmptyState`), plus the state matrix in the design gate | Ratchet |
-| Interactive control without `focus-visible` | 8 | ESLint rule (outline or ring removed without a replacement, `focus:` instead of `focus-visible:`, click handlers on unfocusable elements), plus axe in the design gate | Ratchet |
-| Off-budget motion (raw duration, raw curve, `ease-out`; the CSS scan reads durations and easings declared inside keyframe steps too) | 5 | ESLint rule and `lint-design.ts` CSS scan | Ratchet |
-| Raw `<button>`, `<input>`, `<select>`, `<textarea>` outside the kit | 8 | ESLint rule (web); iOS source lint for system button styles, system picker, toggle and menu styles, and spacing literals | Ratchet |
-| Overflow, clipped text without a title, token fonts not loaded, controls outside `data-sl-control`, pointer rows taller than 40 px, axe violations | 2, 7, 8, 9 | `pnpm test:design-gate`: 1440x900 and 390x844, dark and light | Ratchet |
-| Follow panel state matrix: loading, empty, error forced per panel; no centred spinner, no blank container | 2, 9 | `pnpm test:design-gate` using `page.route` on the BFF follow routes. Built; switches on when U8 renders `data-follow-panel` and deletes `pendingFollow` | Ratchet, pending U8 |
+| Nested cards; shadows outside overlays | 1 | `silver-lining` ESLint rules, AST on known components and class lists, and the `lint-design.ts` CSS scan | Active |
+| Gradients and `backdrop-filter` in content | 3 | `silver-lining` ESLint rule and the `lint-design.ts` CSS scan | Active |
+| Inter or Roboto | 6 | `silver-lining` ESLint rule and CSS scan; iOS `Font.custom` only in `TLFont` (`SourceLintTests`) | Active (web), Ratchet (iOS) |
+| Missing `tabular-nums` on numeric columns | 2 | ESLint rule: the kit `Table` or `tabular-nums` around `RelativeTime` and the number and date formatters | Active |
+| Async view missing loading, empty or error | 2 | ESLint rule on data-loading components in `apps/web/components` (the component renders its own `EmptyState`), plus the state matrix in the design gate | Active |
+| Interactive control without `focus-visible` | 8 | ESLint rule (outline or ring removed without a replacement, `focus:` instead of `focus-visible:`, click handlers on unfocusable elements), plus axe in the design gate | Active |
+| Off-budget motion (raw duration, raw curve, `ease-out`; the CSS scan reads durations and easings declared inside keyframe steps too) | 5 | ESLint rule and `lint-design.ts` CSS scan | Active |
+| Raw `<button>`, `<input>`, `<select>`, `<textarea>` outside the kit | 8 | ESLint rule (web); iOS source lint for system button styles, system picker, toggle and menu styles, and spacing literals | Active (web), Ratchet (iOS) |
+| Overflow, clipped text without a title, token fonts not loaded, controls outside `data-sl-control`, pointer rows taller than 40 px, axe violations | 2, 7, 8, 9 | `pnpm test:design-gate`: 1440x900 and 390x844, dark and light | Active |
+| Follow panel state matrix: loading, empty, error forced per panel; no centred spinner, no blank container | 2, 9 | `pnpm test:design-gate` using `page.route` on the BFF follow routes. Runs against the `data-follow-panel` panels U8 built | Active |
 | iOS: clipped text, Dynamic Type, hit regions, element descriptions on every primary screen | 8, 9 | `DesignGateTests` (`performAccessibilityAudit`) in `.github/workflows/ios.yml` | Ratchet |
 
 Review-only rules, judged by a person in code review and from the PR screenshots:

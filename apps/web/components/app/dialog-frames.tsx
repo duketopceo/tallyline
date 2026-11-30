@@ -5,7 +5,7 @@ import { Skeleton } from "./ui";
 export function ModalFrame() {
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/80 pt-[15vh]" role="status" aria-busy="true" aria-label="Loading">
-      <div className="w-full max-w-lg rounded-md border border-lining-bright bg-surface-1 p-3 shadow-lg">
+      <div className="w-full max-w-lg rounded-md border border-lining-bright bg-surface-1 p-3">
         <Skeleton className="h-8 w-full" />
         <div className="mt-2 space-y-1.5">
           <Skeleton className="h-7 w-full" />

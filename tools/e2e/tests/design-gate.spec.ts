@@ -1,6 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { followCore, MOCK_SCREENS } from "../../../apps/web/lib/design-fixtures";
+import { followCore } from "../../../apps/web/lib/follow-test-fixtures";
 import {
   FONT_FAMILIES,
   PROBES,
@@ -11,66 +10,23 @@ import {
   probeOverflow,
   probeRowHeight,
   runProbes,
-  type ProbeName,
   type ProbeResult,
 } from "../lib/layout-probes";
 import { resolvePath, SCREENS, THEMES, VIEWPORTS } from "../lib/screens";
 import { forceTheme, SAME_ORIGIN } from "./helpers";
 
 // Design gate (R24, R27): every primary screen at 1440x900 and 390x844, in both themes, through
-// the layout probes. Violations are baselined per screen and probe in design-gate-baseline.json:
-// a count may only fall. Over the baseline fails; under it fails until the baseline is lowered
-// (DESIGN_GATE_UPDATE=1), so migrated screens cannot regress. DESIGN_GATE_SEED=1 records
-// today's state and is how the file was first written. U13 deletes the baseline.
+// the layout probes, at zero tolerance. Any probe violation on any screen fails; there is no
+// baseline file and no exception list.
 //
 // Run with `pnpm test:design-gate` (the design-gate project). `pnpm test:e2e` runs this project
 // first, then the rest, in one Playwright run.
 
-const BASELINE_PATH = new URL("../design-gate-baseline.json", import.meta.url);
-
-interface Baseline {
-  _comment?: string;
-  screens: Record<string, Partial<Record<ProbeName, number>>>;
-}
-
-const baseline: Baseline = JSON.parse(readFileSync(BASELINE_PATH, "utf8"));
-// Playwright restarts the worker after a failed test, so observations live on disk (the output
-// directory is cleared at the start of every run), not in module state.
-const OBSERVED_DIR = new URL("../test-results/gate-observed/", import.meta.url);
-const SEEDING = process.env.DESIGN_GATE_SEED === "1";
-if (SEEDING && process.env.CI) throw new Error("DESIGN_GATE_SEED records today's state and must never run in CI");
-
-function record(screen: string, variant: string, result: ProbeResult) {
-  mkdirSync(OBSERVED_DIR, { recursive: true });
-  const counts = Object.fromEntries(PROBES.map((p) => [p, result[p].length]));
-  writeFileSync(new URL(`${screen.replace(/[^\w.-]/g, "_")}__${variant}.json`, OBSERVED_DIR), JSON.stringify({ screen, variant, counts }));
-}
-
-function readObserved(): Map<string, { max: Partial<Record<ProbeName, number>>; variants: Set<string> }> {
-  const out = new Map<string, { max: Partial<Record<ProbeName, number>>; variants: Set<string> }>();
-  let files: string[] = [];
-  try {
-    files = readdirSync(OBSERVED_DIR);
-  } catch {
-    return out;
-  }
-  for (const f of files) {
-    const rec = JSON.parse(readFileSync(new URL(f, OBSERVED_DIR), "utf8")) as { screen: string; variant: string; counts: Record<ProbeName, number> };
-    const o = out.get(rec.screen) ?? { max: {}, variants: new Set<string>() };
-    o.variants.add(rec.variant);
-    for (const p of PROBES) o.max[p] = Math.max(o.max[p] ?? 0, rec.counts[p] ?? 0);
-    out.set(rec.screen, o);
-  }
-  return out;
-}
-
-function overBaseline(screen: string, result: ProbeResult): string[] {
-  const allowed = baseline.screens[screen] ?? {};
+function describeFailures(result: ProbeResult): string[] {
   const out: string[] = [];
   for (const p of PROBES) {
     const n = result[p].length;
-    const max = allowed[p] ?? 0;
-    if (n > max) out.push(`${p}: ${n} violation(s), baseline allows ${max}\n    ${result[p].slice(0, 8).join("\n    ")}`);
+    if (n > 0) out.push(`${p}: ${n} violation(s)\n    ${result[p].slice(0, 8).join("\n    ")}`);
   }
   return out;
 }
@@ -80,10 +36,7 @@ async function settle(page: Page) {
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
 }
 
-const targets = [
-  ...SCREENS.map((s) => ({ key: s.name, path: s.path, out: s.kind === "out" })),
-  ...MOCK_SCREENS.map((m) => ({ key: `mock:${m.slug}`, path: `/design/mocks/${m.slug}`, out: false })),
-];
+const targets = SCREENS.map((s) => ({ key: s.name, path: s.path, out: s.kind === "out" }));
 
 const IDS = { issue: "", project: "" };
 
@@ -186,64 +139,19 @@ test.describe("@design-gate screens", () => {
           for (const theme of THEMES) {
             await forceTheme(page, theme);
             const result = await runProbes(page);
-            record(target.key, `${vp.name}-${theme}`, result);
-            failures.push(...overBaseline(target.key, result).map((f) => `[${theme}] ${f}`));
+            failures.push(...describeFailures(result).map((f) => `[${theme}] ${f}`));
           }
-          if (!SEEDING) expect(failures, failures.join("\n")).toEqual([]);
+          expect(failures, failures.join("\n")).toEqual([]);
         } finally {
           await ctx.close();
         }
       });
     }
   }
-
-  test("the baseline only shrinks: lower it when a screen improves", () => {
-    const observed = readObserved();
-    const complete = (v: Set<string>) => VIEWPORTS.every((vp) => THEMES.every((t) => v.has(`${vp.name}-${t}`)));
-    const slack: string[] = [];
-    const known = new Set(targets.map((t) => t.key));
-    for (const screen of Object.keys(baseline.screens)) {
-      if (!known.has(screen)) slack.push(`${screen}: not a gated screen any more, delete it from the baseline`);
-    }
-    const next: Baseline["screens"] = {};
-    for (const [screen, allowed] of Object.entries(baseline.screens)) {
-      const o = observed.get(screen);
-      next[screen] = { ...allowed };
-      if (!o || !complete(o.variants)) continue;
-      for (const p of PROBES) {
-        const had = allowed[p] ?? 0;
-        const now = o.max[p] ?? 0;
-        if (now < had) {
-          slack.push(`${screen} ${p}: ${now} now, baseline says ${had}`);
-          next[screen]![p] = now;
-        }
-      }
-    }
-    if (SEEDING || process.env.DESIGN_GATE_UPDATE === "1") {
-      // screens this run did not observe keep their allowance
-      const seeded: Baseline["screens"] = { ...baseline.screens };
-      for (const [screen, o] of observed) {
-        const counts: Partial<Record<ProbeName, number>> = {};
-        for (const p of PROBES) {
-          const now = o.max[p] ?? 0;
-          const had = baseline.screens[screen]?.[p];
-          // update mode only lowers; seed mode records today's state
-          const value = SEEDING ? now : Math.min(had ?? 0, now);
-          if (value > 0) counts[p] = value;
-        }
-        if (Object.keys(counts).length > 0) seeded[screen] = counts;
-        else delete seeded[screen];
-      }
-      writeFileSync(BASELINE_PATH, `${JSON.stringify({ ...baseline, screens: seeded }, null, 2)}\n`);
-      return;
-    }
-    expect(slack, `lower design-gate-baseline.json (DESIGN_GATE_UPDATE=1):\n${slack.join("\n")}`).toEqual([]);
-  });
 });
 
 // R25: each Follow panel is forced into loading, empty and error. Contract: a panel is an element
-// with data-follow-panel="<id>". U8 built the panels and deleted pendingFollow from the baseline, which
-// switched the matrix on.
+// with data-follow-panel="<id>". The matrix always runs.
 const FOLLOW_PANELS = ["plans", "runs", "prs", "ci", "roadmap", "versions"] as const;
 type FollowState = "loading" | "empty" | "error";
 const FOLLOW_STATES: readonly FollowState[] = ["loading", "empty", "error"];

@@ -40,7 +40,7 @@ const STATE_PILL: Record<IssueState, string> = {
 export function StatePill({ state }: { state: IssueState }) {
   return (
     <span
-      className={`rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase ${STATE_PILL[state]}`}
+      className={`rounded-full border px-2 py-0.5 font-mono text-micro uppercase ${STATE_PILL[state]}`}
     >
       {state.replace("_", " ")}
     </span>
@@ -96,7 +96,7 @@ export function LabelChip({
   label: { id: string; name: string; color: string };
 }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-lining-faint bg-surface-2 px-1.5 py-px font-mono text-[11px] text-ink-subtle">
+    <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-lining-faint bg-surface-2 px-1.5 py-px font-mono text-micro text-ink-subtle">
       <span
         className="h-1.5 w-1.5 rounded-full"
         style={{ backgroundColor: label.color }}
@@ -121,7 +121,7 @@ export function Avatar({ actor }: { actor?: ActorRef | undefined }) {
   }
   return (
     <span className="relative inline-flex shrink-0" title={actor.name}>
-      <span className="flex h-5 w-5 items-center justify-center rounded-full border border-lining bg-surface-3 font-mono text-[11px] text-ink-muted">
+      <span className="flex h-5 w-5 items-center justify-center rounded-full border border-lining bg-surface-3 font-mono text-micro text-ink-muted">
         {actor.initials}
       </span>
       {actor.kind === "agent" && (
@@ -149,7 +149,7 @@ export function relativeTime(iso: string): string {
 export function RelativeTime({ iso }: { iso: string }) {
   return (
     <span
-      className="shrink-0 font-mono text-[11px] text-ink-tertiary"
+      className="shrink-0 font-mono text-micro text-ink-tertiary"
       title={new Date(iso).toLocaleString()}
     >
       {relativeTime(iso)}

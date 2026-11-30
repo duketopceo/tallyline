@@ -3,31 +3,21 @@
 //      dropped: it pulls braces@3.0.3 (GHSA-vfj7-8cjw-p6xm, no patched release), which
 //      fails the dependency-review gate.
 //   2. ESLint rules silver-lining/no-raw-color + no-offscale-font + no-palette-color over apps/web component code
-// ESLint violations are counted per file against apps/web/lint-design-allowlist.json.
-// The allowlist is a ratchet: a file may never exceed its count, and when a file
-// drops below it the allowlist must be lowered in the same change.
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+// Zero tolerance: any violation fails; no exceptions file exists.
+import { readdirSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ESLint } from "eslint";
 import postcss from "postcss";
 import { cssViolations } from "./css-rules.ts";
-import { ratchetFailures, ruleKey, type Entry } from "./ratchet.ts";
+import { ruleKey, violationFailures } from "./ratchet.ts";
 
 const here = (p: string) => fileURLToPath(new URL(`../${p}`, import.meta.url));
 const repoRoot = resolve(here("."), "../..");
-const allowlistPath = resolve(repoRoot, "apps/web/lint-design-allowlist.json");
-const update = process.argv.includes("--update-allowlist");
-const seed = process.argv.includes("--seed-allowlist");
-
-interface Allowlist {
-  _comment?: string;
-  files: Record<string, Entry>;
-}
 
 let failed = false;
 
-// 1. CSS: raw colours and off-scale font-size (postcss; zero tolerance, no allowlist)
+// 1. CSS: raw colours and off-scale font-size (postcss; zero tolerance)
 const tokens = JSON.parse(readFileSync(here("tokens.json"), "utf8")) as { type: Record<string, { size: string }> };
 const FONT_SCALE = Object.values(tokens.type).map((t) => Number.parseFloat(t.size));
 const cssFiles: string[] = [];
@@ -61,7 +51,7 @@ for (const file of cssFiles) {
       else if (/^[\d.]+(rem|em|pt)$/.test(value.trim())) report("font-size must be a scale px or var()");
     }
   });
-  // Design v1 CSS rules run as a ratchet: baselined per file and rule, new ones fail.
+  // Design v1 CSS rules: any violation fails.
   for (const v of cssViolations(root, file)) {
     const key = ruleKey(relative(repoRoot, file), v.rule);
     cssCounts.set(key, (cssCounts.get(key) ?? 0) + 1);
@@ -99,48 +89,18 @@ for (const r of results) {
   }
 }
 
-const allow: Allowlist = JSON.parse(readFileSync(allowlistPath, "utf8"));
 const total = [...counts.values()].reduce((a, b) => a + b, 0);
-const allowedTotal = Object.values(allow.files).reduce((a, e) => a + e.count, 0);
 
-if (update || seed) {
-  if (seed && process.env.CI) {
-    console.error("--seed-allowlist records today's state and must never run in CI");
-    process.exit(1);
-  }
-  const next: Allowlist = { ...(allow._comment ? { _comment: allow._comment } : {}), files: {} };
-  const refused: string[] = [];
-  for (const [f, n] of [...counts].sort()) {
-    const had = allow.files[f]?.count;
-    // --update-allowlist only ever lowers a count; --seed-allowlist records new keys and raises
-    if (!seed && (had === undefined || n > had)) {
-      refused.push(`${f}: ${n} found, baseline ${had ?? "none"}`);
-      continue;
-    }
-    next.files[f] = { count: n, tracking: allow.files[f]?.tracking ?? (f.includes("#") ? "U8-U12 migration (design v1 plan)" : "U4 migration (frontend polish plan)") };
-  }
-  if (refused.length > 0) {
-    console.error(`Refusing to raise the baseline (fix these instead):\n  ${refused.join("\n  ")}`);
-    process.exit(1);
-  }
-  writeFileSync(allowlistPath, `${JSON.stringify(next, null, 2)}\n`);
-  console.log(`allowlist rewritten: ${total} violations in ${Object.keys(next.files).length} entries`);
-  process.exit(0);
-}
-
-console.log(`\nlint:design violations (${total} total, allowlisted ${allowedTotal}):`);
+console.log(`\nlint:design violations (${total} total):`);
 const byFile = new Map<string, string[]>();
 for (const e of entries) byFile.set(e.key, [...(byFile.get(e.key) ?? []), e.text]);
-for (const [f, ls] of byFile) {
-  const a = allow.files[f]?.count ?? 0;
-  console.log(`  ${f}: ${ls.length} (allowed ${a})`);
-}
+for (const [f, ls] of byFile) console.log(`  ${f}: ${ls.length}`);
 if (process.env.LINT_DESIGN_VERBOSE) for (const e of entries) console.log(`    ${e.text}`);
 
-for (const f of ratchetFailures(counts, allow.files)) {
+for (const f of violationFailures(counts)) {
   failed = true;
   console.error(f.message);
-  if (f.kind === "over") for (const l of byFile.get(f.file) ?? []) console.error(`    ${l}`);
+  for (const l of byFile.get(f.file) ?? []) console.error(`    ${l}`);
 }
-console.log(`lint:design ${failed ? "FAILED" : "ok"}: ${total} allowlisted violations remaining`);
+console.log(`lint:design ${failed ? "FAILED" : "ok"}: ${total} violations`);
 process.exit(failed ? 1 : 0);

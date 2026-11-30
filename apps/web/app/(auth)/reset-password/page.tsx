@@ -48,7 +48,7 @@ function ResetInner() {
         <div className="mt-5">
           <Notice tone="error" title="This link is missing its token">
             Open the link from the email again, or{" "}
-            <Link href="/forgot-password" className="text-accent rounded-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            <Link href="/forgot-password" className="text-accent rounded-xs underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               request a new one
             </Link>
             .
@@ -78,7 +78,7 @@ function ResetInner() {
             <div className="mt-4">
               <Notice tone="error" title={error}>
                 {/expired|used/.test(error) && (
-                  <Link href="/forgot-password" className="text-accent rounded-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                  <Link href="/forgot-password" className="text-accent rounded-xs underline underline-offset-2 hover:no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                     Request a new link
                   </Link>
                 )}

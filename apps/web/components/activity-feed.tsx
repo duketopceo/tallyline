@@ -229,7 +229,7 @@ export function ActivityFeed({
                 {evt.actorType === "agent" && (
                   <Sparkle size={12} label="agent" />
                 )}
-                <span className="truncate text-ink-muted">
+                <span className="truncate text-ink-muted" title={evt.actorName ?? evt.actorType}>
                   {evt.actorName ?? evt.actorType}
                 </span>
               </span>
@@ -246,7 +246,7 @@ export function ActivityFeed({
                 </Link>
               )}
               {evt.issueTitle && (
-                <span className="truncate text-ink-tertiary">
+                <span className="truncate text-ink-tertiary" title={evt.issueTitle}>
                   {evt.issueTitle}
                 </span>
               )}

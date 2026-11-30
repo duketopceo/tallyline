@@ -7,7 +7,7 @@
 //                                   arbitrary shadow values
 //   Design v1 (U15), each in rules/<name>.mjs: no-nested-card, no-overlay-shadow,
 //   no-gradient-glass, no-banned-font, numeric-tabular, async-states, focus-visible,
-//   motion-budget, kit-controls-only. They run through `pnpm lint:design` as a ratchet.
+//   motion-budget, kit-controls-only. They run through `pnpm lint:design` at zero tolerance.
 // Colour comes from tokens (Tailwind utilities or var(--sl-*)); type from the scale
 // (text-micro, text-xs, text-body, text-sm, text-title, text-headline, text-2xl).
 

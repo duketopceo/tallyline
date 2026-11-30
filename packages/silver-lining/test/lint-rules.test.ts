@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error plain .mjs plugin without types
 import silverLining from "../eslint/index.mjs";
 import { cssViolations } from "../scripts/css-rules.ts";
-import { ratchetFailures, ruleKey } from "../scripts/ratchet.ts";
+import { readFileSync } from "node:fs";
+import { ruleKey, violationFailures } from "../scripts/ratchet.ts";
 
 const linter = new Linter();
 const config = [
@@ -94,37 +95,33 @@ describe("design lint rules: className fixtures", () => {
   });
 });
 
-describe("ratchet", () => {
-  const files = { "a.tsx": { count: 2, tracking: "t" } };
-  it("passes at the exact count", () => {
-    expect(ratchetFailures(new Map([["a.tsx", 2]]), files)).toEqual([]);
+describe("zero tolerance", () => {
+  it("passes with no violations", () => {
+    expect(violationFailures(new Map())).toEqual([]);
+    expect(violationFailures(new Map([["a.tsx", 0]]))).toEqual([]);
   });
-  it("fails over the count", () => {
-    expect(ratchetFailures(new Map([["a.tsx", 3]]), files)).toHaveLength(1);
+  it("fails on a single violation", () => {
+    expect(violationFailures(new Map([["a.tsx", 1]]))).toHaveLength(1);
   });
-  it("fails under the count until the entry is lowered", () => {
-    expect(ratchetFailures(new Map([["a.tsx", 1]]), files)).toHaveLength(1);
-    expect(ratchetFailures(new Map(), files)).toHaveLength(1);
+  it("fails per rule key, so one clean rule never hides another", () => {
+    const counts = new Map([["a.tsx#focus-visible", 0], ["a.tsx#motion-budget", 1]]);
+    expect(violationFailures(counts).map((f) => f.file)).toEqual(["a.tsx#motion-budget"]);
   });
-  it("gives new files zero allowance", () => {
-    expect(ratchetFailures(new Map([["new.tsx", 1]]), files)).toHaveLength(2);
+  it("lint-design.ts reads no allowlist file", () => {
+    const src = readFileSync(new URL("../scripts/lint-design.ts", import.meta.url), "utf8");
+    expect(src).not.toMatch(/allowlist/i);
+    expect(src).not.toMatch(/--update|--seed/);
   });
 });
 
-describe("ratchet keys", () => {
-  it("keeps the legacy per-file key for the three token rules", () => {
+describe("report keys", () => {
+  it("keeps the per-file key for the three token rules", () => {
     expect(ruleKey("a.tsx", "silver-lining/no-raw-color")).toBe("a.tsx");
     expect(ruleKey("a.tsx", "silver-lining/no-palette-color")).toBe("a.tsx");
   });
-  it("baselines each Design v1 rule on its own", () => {
+  it("reports each Design v1 rule on its own", () => {
     expect(ruleKey("a.tsx", "silver-lining/async-states")).toBe("a.tsx#async-states");
     expect(ruleKey("a.css", "css/motion-budget")).toBe("a.css#css/motion-budget");
-  });
-  it("a shrunk rule cannot hide a new violation of another rule in the same file", () => {
-    const files = { "a.tsx#focus-visible": { count: 3, tracking: "t" }, "a.tsx#motion-budget": { count: 0, tracking: "t" } };
-    const counts = new Map([["a.tsx#focus-visible", 2], ["a.tsx#motion-budget", 1]]);
-    const kinds = ratchetFailures(counts, files).map((f) => f.kind).sort();
-    expect(kinds).toEqual(["over", "under"]);
   });
 });
 
