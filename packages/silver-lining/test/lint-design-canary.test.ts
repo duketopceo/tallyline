@@ -1,0 +1,47 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { runLintDesign } from "../scripts/lint-design.ts";
+
+// Behavioural canary: the real lint:design pipeline run against a temp tree must fail on a
+// violating file and pass on a clean one. Guards against the gate silently scanning nothing.
+describe("lint:design pipeline canary", () => {
+  let root: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "lint-design-canary-"));
+    mkdirSync(join(root, "apps/web/components"), { recursive: true });
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const write = (rel: string, text: string) => writeFileSync(join(root, rel), text);
+
+  it("passes on a token-only component", async () => {
+    write("apps/web/components/ok.tsx", `export const X = () => <div className="bg-surface-1 text-ink" />;\n`);
+    const result = await runLintDesign({ root });
+    expect(result.failed, result.messages.join("\n")).toBe(false);
+  });
+
+  it.each([
+    ["a raw hex colour", `export const X = () => <div style={{ color: "#ff0000" }} className="p-2" />;\n`],
+    ["an off-scale text size", `export const X = () => <div className="text-[13px]" />;\n`],
+    ["a palette colour", `export const X = () => <div className="bg-red-600" />;\n`],
+  ])("fails on %s in a component", async (_name, source) => {
+    write("apps/web/components/bad.tsx", source);
+    const result = await runLintDesign({ root });
+    expect(result.failed, result.messages.join("\n")).toBe(true);
+  });
+
+  it("fails on a raw colour in CSS", async () => {
+    write("apps/web/components/bad.css", `.a { color: #ff0000; }\n`);
+    const result = await runLintDesign({ root });
+    expect(result.failed, result.messages.join("\n")).toBe(true);
+  });
+});

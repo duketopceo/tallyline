@@ -164,10 +164,7 @@ final class ScreensAuditTests: TallylineUITestCase {
 
     @MainActor
     private func openProject() {
-        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Project tlysentinelios'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "The Following list must show the fixture project")
-        row.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["follow-screen"].waitForExistence(timeout: 20), "The Follow screen did not open")
+        openFixtureProject()
     }
 
     @MainActor

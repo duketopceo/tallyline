@@ -201,13 +201,13 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
             </div>
             <div className="flex h-9 items-center gap-3 border-b border-lining-faint bg-surface-2 px-3 text-body">
               <span className="font-mono text-xs text-ink-subtle">TAL-43</span>
-              <span className="min-w-0 flex-1 truncate text-ink-muted">Review agent patch for the importer</span>
+              <span className="min-w-0 flex-1 truncate text-ink-muted" title="Review agent patch for the importer">Review agent patch for the importer</span>
               <StatusBadge tone="attention" label="in review" />
             </div>
             <div className="flex items-center gap-2 p-3">
               <Button variant="primary">Approve run</Button>
               <Button>Send back</Button>
-              <span className="text-xs text-ink-disabled">Disabled hint</span>
+              <span aria-disabled="true" className="text-xs text-ink-disabled">Disabled hint</span>
             </div>
           </div>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-xs text-ink-subtle">

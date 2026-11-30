@@ -17,7 +17,7 @@ export function sessionStatus(status: string) {
 export function SessionBadge({ status }: { status: string }) {
   const s = sessionStatus(status);
   return (
-    <span className={`inline-flex items-center gap-1 text-[12px] font-medium ${s.tone}`}>
+    <span className={`inline-flex items-center gap-1 text-xs font-medium ${s.tone}`}>
       {s.shape === "dot" && <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />}
       {s.shape === "ring" && <IconCircle size={12} aria-hidden />}
       {s.shape === "x" && <IconX size={12} aria-hidden />}

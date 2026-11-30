@@ -95,7 +95,7 @@ export function RowPicker({
       role="menu"
       aria-label={title}
     >
-      <div className="mb-1 font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+      <div className="mb-1 font-mono text-micro uppercase tracking-wider text-ink-tertiary">
         {title}
         {multi && (
           <span className="ml-2 normal-case text-ink-muted">
@@ -108,8 +108,9 @@ export function RowPicker({
           <li
             key={o.value || "__empty"}
             role="menuitem"
+            tabIndex={-1}
             aria-selected={i === hi}
-            className={`flex h-6 cursor-pointer items-center gap-2 rounded-sm px-2 font-mono text-[12px] ${
+            className={`flex h-6 cursor-pointer items-center gap-2 rounded-sm px-2 font-mono text-xs ${
               i === hi ? "bg-surface-3 text-ink" : "text-ink-muted"
             }`}
             onMouseEnter={() => setHi(i)}
@@ -141,14 +142,14 @@ export function RowPicker({
             )}
             <span className="truncate">{o.label}</span>
             {o.hint && (
-              <kbd className="ml-auto font-mono text-[11px] text-ink-tertiary">
+              <kbd className="ml-auto font-mono text-micro text-ink-tertiary">
                 {o.hint}
               </kbd>
             )}
           </li>
         ))}
         {options.length === 0 && (
-          <li className="px-2 py-1 font-mono text-[11px] text-ink-tertiary">
+          <li className="px-2 py-1 font-mono text-micro text-ink-tertiary">
             no options
           </li>
         )}

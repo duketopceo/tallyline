@@ -20,10 +20,7 @@ final class FollowTests: TallylineUITestCase {
     private func openFollow(_ variant: String? = nil, extra: [String] = []) {
         launchFixtureMode(extraArguments: (variant.map { ["-TallylineFixtureFollow", $0] } ?? []) + extra)
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20), "The shell must open signed in from fixtures")
-        let row = app.buttons.matching(Self.projectRow).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "The Following tab must list the fixture project")
-        row.tap()
-        XCTAssertTrue(screen.waitForExistence(timeout: 20), "The Follow screen did not open")
+        openFixtureProject()
     }
 
     private var screen: XCUIElement { app.descendants(matching: .any)["follow-screen"] }
@@ -142,10 +139,7 @@ final class FollowTests: TallylineUITestCase {
         XCTAssertTrue(app.staticTexts["Runs outside a plan"].waitForExistence(timeout: 10) || app.staticTexts["Runs"].exists)
         try audit(Self.auditTypes, "follow default")
         launchFixtureMode(extraArguments: ["-TallylineFixtureFollow", "busy"] + Self.xxxl)
-        let row = app.buttons.matching(Self.projectRow).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 20))
-        row.tap()
-        XCTAssertTrue(screen.waitForExistence(timeout: 20))
+        openFixtureProject()
         try audit(Self.largeTextAuditTypes, "follow XXXL")
     }
 

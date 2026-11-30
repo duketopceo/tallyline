@@ -87,18 +87,13 @@ jobs:
           }
           check TallylineWidgets com.apple.widgetkit-extension
           check TallylineShare com.apple.share-services
-      - name: Accessibility audit, kit gallery, design gate, Follow and screens audit (UI tests)
+      - name: UI tests (all, fixture mode)
         run: |
           set -o pipefail
           xcodebuild test-without-building \
             -project Tallyline.xcodeproj -scheme Tallyline \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build/dd \
-            -only-testing:TallylineUITests/AccessibilityAuditTests \
-            -only-testing:TallylineUITests/KitGalleryTests \
-            -only-testing:TallylineUITests/DesignGateTests \
-            -only-testing:TallylineUITests/FollowTests \
-            -only-testing:TallylineUITests/ScreensAuditTests \
             CODE_SIGNING_ALLOWED=NO > build/uitest.log 2>&1 \
             || { grep -E "error|failed|Audit|issue" build/uitest.log | head -60; exit 1; }
           grep -E "Executed|TEST SUCCEEDED" build/uitest.log | tail -3

@@ -1,6 +1,8 @@
-# Design v1 mock screens
+# Design v1 mock screens (historical record)
 
-Reviewed mocks of the Design v1 contract (`DESIGN.md`, `1.0.0-rc.1`), rendered by the real web app from typed fixtures. They use the real token CSS and markup shaped like the planned control kit, so they cannot promise anything the tokens cannot deliver. U5 replaces the mock markup with real kit components, and U13 deletes the route.
+These PNGs are the reviewed mocks of the Design v1 contract (`DESIGN.md`, `1.0.0-rc.1`). They were rendered by the web app from typed fixtures, using the real token CSS and markup shaped like the planned control kit. They are kept as a record of what was reviewed and approved. They are no longer regenerated.
+
+The mock routes (the `(design)` route group), `apps/web/lib/design-fixtures.ts` and `tools/e2e/scripts/shoot-mocks.mjs` were removed in U13. The live screens are now checked by the design gate (`tools/e2e/tests/design-gate.spec.ts`, screen list in `tools/e2e/lib/screens.ts`) and the iOS `DesignGateTests`; `tools/e2e/scripts/shoot.mjs` captures the real screens. Do not treat these PNGs as the current UI.
 
 ## Screens
 
@@ -21,19 +23,9 @@ Reviewed mocks of the Design v1 contract (`DESIGN.md`, `1.0.0-rc.1`), rendered b
 
 `<slug>-<width>-<theme>.png`, width `1440` (1440x900) or `390` (390x844), theme `dark` or `light`.
 
-## Regenerate
-
-```sh
-pnpm --filter @tallyline/web exec next dev -p 3100
-node tools/e2e/scripts/shoot-mocks.mjs            # signs in through /api/login (seeded stack)
-SHOOT_NO_API=1 node tools/e2e/scripts/shoot-mocks.mjs   # no API: placeholder session cookie
-```
-
-The routes live under `apps/web/app/(design)/design/mocks`. The `(design)` layout calls `notFound()` when `NODE_ENV` is `production`, so a production build returns 404 for the index and every screen. Fixtures are in `apps/web/lib/design-fixtures.ts`; every name, repo and host is invented, and each fixture parses with the schemas in `packages/types/src/follow.ts`.
-
 ## iOS mapping
 
-The iOS mocks are the 390-wide renders. U11 captures real simulator screenshots. The SwiftUI mapping:
+The iOS mocks are the 390-wide renders; U11 shipped the real SwiftUI screens. The mapping the mocks were reviewed against:
 
 | Web mock | SwiftUI |
 |---|---|

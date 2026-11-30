@@ -76,6 +76,13 @@ export default async function globalSetup() {
       }
     }
   }
+  // a second membership so /workspaces renders its chooser instead of redirecting. Best effort: the
+  // runner may not be allowed to create workspaces on a pre-existing deployment, and 409 means it exists.
+  await ctx.post(`${API}/v1/auth/login`, { data: { email: EMAIL, password: PASSWORD } });
+  const seed = await ctx.post(`${API}/v1/workspaces`, { data: { slug: "e2e-second", name: "E2E Second" } });
+  if (!seed.ok() && seed.status() !== 409) {
+    console.warn(`second workspace not seeded (${seed.status()}); /workspaces will redirect`);
+  }
   await ctx.dispose();
 
   const browser = await request.newContext({ baseURL: WEB });

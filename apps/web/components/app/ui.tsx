@@ -51,14 +51,14 @@ export function Assignee({ type, name, size = 20 }: { type: "human" | "agent" | 
     );
   }
   return (
-    <span title={name} role="img" aria-label={name} style={{ width: size, height: size }} className="inline-flex shrink-0 items-center justify-center rounded-full bg-surface-4 text-[11px] font-medium text-ink-muted">
+    <span title={name} role="img" aria-label={name} style={{ width: size, height: size }} className="inline-flex shrink-0 items-center justify-center rounded-full bg-surface-4 text-micro font-medium text-ink-muted">
       {initials(name)}
     </span>
   );
 }
 
 export function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs border border-current/40 px-1 font-mono text-[11px] text-current">{children}</kbd>;
+  return <kbd className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs border border-current/40 px-1 font-mono text-micro text-current">{children}</kbd>;
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {

@@ -196,11 +196,11 @@ export function ProjectsSettings({ projects }: { projects: ProjectRow[] }) {
                   }}
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body text-ink">
+                  <span className="block truncate text-body text-ink" title={p.name}>
                     {p.name}
                   </span>
                   {p.description && (
-                    <span className="block truncate text-xs text-ink-subtle">
+                    <span className="block truncate text-xs text-ink-subtle" title={p.description}>
                       {p.description}
                     </span>
                   )}

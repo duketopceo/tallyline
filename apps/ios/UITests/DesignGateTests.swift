@@ -8,11 +8,8 @@ import XCTest
 /// pixel sampling of redacted skeleton blocks would report placeholder colours
 /// instead of the tokens.
 ///
-/// `exceptions` lists audit types that screens known to be unmigrated still
-/// fail. The list only shrinks. A screen that fails an audit type it does not
-/// list fails the test, and a listed exception that no longer reproduces fails
-/// it too, so whoever migrates a screen (U11, U12) must delete its entry.
-/// U13 deletes the list.
+/// Zero tolerance: any audit issue fails the screen. The one carve-out is
+/// `isSystemSearchFieldClip`, a system control the app does not draw.
 final class DesignGateTests: TallylineUITestCase {
     override class var launchesAtSetUp: Bool { false }
 
@@ -28,8 +25,7 @@ final class DesignGateTests: TallylineUITestCase {
     }
 
     /// The signed-in tabs, the Follow screen in each of its states, and the kit
-    /// gallery. U11 migrated Following and Follow onto the kit: neither has an
-    /// entry in `exceptions`, and none may be added for them.
+    /// gallery.
     static let screens: [PrimaryScreen] = [
         PrimaryScreen(name: "following", tab: "Following", fixtureScreen: "app"),
         PrimaryScreen(name: "follow", tab: "Following", fixtureScreen: "app", follow: "busy", opensProject: true),
@@ -41,22 +37,6 @@ final class DesignGateTests: TallylineUITestCase {
         PrimaryScreen(name: "kit-gallery", tab: nil, fixtureScreen: "kit-gallery"),
     ]
 
-    /// Screen name to the audit type names it is known to fail. Shrink only.
-    /// U12 moved every screen onto the kit: the list is empty and stays empty.
-    static let exceptions: [String: Set<String>] = [:]
-
-    /// The same, for the largest accessibility text size. Shrink only. Empty since U12.
-    static let largeTextExceptions: [String: Set<String>] = [:]
-
-    /// The simulator runtime `ios.yml` pins (iOS 26.5). Exceptions are recorded
-    /// against it: a newer local runtime can stop raising an audit type that the
-    /// pinned one still raises, so "delete the stale exception" is only judged
-    /// on the pinned runtime. An unexpected failure fails on every runtime.
-    static let pinnedMajorVersion = 26
-    static var onPinnedRuntime: Bool {
-        ProcessInfo.processInfo.operatingSystemVersion.majorVersion == pinnedMajorVersion
-    }
-
     static let auditTypes: XCUIAccessibilityAuditType = [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped]
     static let largeTextAuditTypes: XCUIAccessibilityAuditType = [.sufficientElementDescription, .textClipped]
 
@@ -64,7 +44,7 @@ final class DesignGateTests: TallylineUITestCase {
     /// field sits in the tab bar's search accessory and clips its own placeholder.
     /// The app supplies only the prompt string; the field, its size and its font
     /// are the system's. Narrow on purpose: clipped text on the search field
-    /// element only, never another element or audit type on the Search screen.
+    /// element only, on whichever gated screen shows it, never another element or audit type.
     static func isSystemSearchFieldClip(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         issue.auditType == .textClipped && issue.element?.elementType == .searchField
     }
@@ -97,12 +77,8 @@ final class DesignGateTests: TallylineUITestCase {
     @MainActor func testKitGalleryGate() throws { try gate(Self.screen("kit-gallery")) }
 
     @MainActor
-    func testExceptionsReferenceGatedScreens() {
-        let gated = Set(Self.screens.map(\.name))
-        XCTAssertEqual(gated.count, Self.screens.count, "Screen names must be unique")
-        for name in Self.exceptions.keys.sorted() + Self.largeTextExceptions.keys.sorted() {
-            XCTAssertTrue(gated.contains(name), "Exception for \(name), which is not a gated screen: delete it")
-        }
+    func testScreenNamesAreUnique() {
+        XCTAssertEqual(Set(Self.screens.map(\.name)).count, Self.screens.count, "Screen names must be unique")
     }
 
     /// The largest accessibility text size, every screen: clipped text and
@@ -114,22 +90,15 @@ final class DesignGateTests: TallylineUITestCase {
         for screen in Self.screens {
             launchFixtureMode(screen: screen.fixtureScreen, extraArguments: Self.xxxlArguments + screen.followArguments)
             try open(screen)
-            let allowed = Self.largeTextExceptions[screen.name] ?? []
-            var seen: Set<String> = []
             var failed: [String] = []
             try app.performAccessibilityAudit(for: Self.largeTextAuditTypes) { issue in
                 let type = Self.name(of: issue.auditType)
                 print("design gate large text \(screen.name): \(type): \(issue.compactDescription)")
                 if Self.isSystemSearchFieldClip(issue) { return true }
-                seen.insert(type)
-                if allowed.contains(type) { return true }
                 failed.append("\(type): \(issue.compactDescription)")
                 return false
             }
-            XCTAssertEqual(failed, [], "\(screen.name) at the largest text size fails audit types that are not in largeTextExceptions")
-            if Self.onPinnedRuntime {
-                XCTAssertEqual(allowed.subtracting(seen).sorted(), [], "\(screen.name) no longer fails these at the largest text size: delete them from largeTextExceptions")
-            }
+            XCTAssertEqual(failed, [], "\(screen.name) at the largest text size fails the audit")
         }
     }
 
@@ -154,10 +123,7 @@ final class DesignGateTests: TallylineUITestCase {
             }
             XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10) || app.scrollViews.firstMatch.waitForExistence(timeout: 10), "\(screen.name) did not render")
             if screen.opensProject {
-                let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Project tlysentinelios'")).firstMatch
-                XCTAssertTrue(row.waitForExistence(timeout: 20), "\(screen.name): the Following list must show the fixture project")
-                row.tap()
-                XCTAssertTrue(app.scrollViews["follow-screen"].waitForExistence(timeout: 20) || app.otherElements["follow-screen"].waitForExistence(timeout: 5), "\(screen.name): the Follow screen did not open")
+                openFixtureProject()
                 // let the CI and versions reads settle so the audit sees the final layout
                 let settled = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'tl-empty-state', 'tl-error-state', 'follow-freshness'} OR label IN {'Failing', 'Passing'}")).firstMatch
                 XCTAssertTrue(settled.waitForExistence(timeout: 20), "\(screen.name): the Follow screen never settled")
@@ -176,23 +142,15 @@ final class DesignGateTests: TallylineUITestCase {
         attachment.lifetime = .keepAlways
         add(attachment)
 
-        let allowed = Self.exceptions[screen.name] ?? []
-        var seen: Set<String> = []
         var unexpected: [String] = []
         try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
             let type = Self.name(of: issue.auditType)
             print("design gate \(screen.name): \(type): \(issue.compactDescription) on \(issue.element?.debugDescription ?? "no element")")
             if Self.isSystemSearchFieldClip(issue) { return true }
-            seen.insert(type)
-            if allowed.contains(type) { return true }
             unexpected.append("\(type): \(issue.compactDescription)")
             return false
         }
-        XCTAssertEqual(unexpected, [], "\(screen.name) fails audit types that are not in its exception list")
-        if Self.onPinnedRuntime {
-            let stale = allowed.subtracting(seen).sorted()
-            XCTAssertEqual(stale, [], "\(screen.name) no longer fails these audit types: delete them from DesignGateTests.exceptions")
-        }
+        XCTAssertEqual(unexpected, [], "\(screen.name) fails the accessibility audit")
     }
 }
 

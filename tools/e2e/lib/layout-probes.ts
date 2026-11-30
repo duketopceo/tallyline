@@ -8,9 +8,10 @@ import type { Page } from "@playwright/test";
 // per node. A list of 300 identical rows is one violation, so baselines do not move with the
 // amount of data in the database.
 
-export const PROBES = ["overflow", "clipping", "fonts", "kit-controls", "row-height", "axe"] as const;
-export type ProbeName = (typeof PROBES)[number];
-export type ProbeResult = Record<ProbeName, string[]>;
+import { PROBE_NAMES, type ProbeName, type ProbeResult } from "./describe-failures";
+
+export const PROBES = PROBE_NAMES;
+export type { ProbeName, ProbeResult };
 
 export const FONT_FAMILIES = { sans: "Atkinson Hyperlegible Next", mono: "Commit Mono" } as const;
 export const MAX_ROW_PX = 40;

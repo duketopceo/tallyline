@@ -26,4 +26,23 @@ class TallylineUITestCase: XCTestCase {
         app.launchArguments = ["-TallylineFixtureMode", "-TallylineFixtureScreen", screen] + extraArguments
         app.launch()
     }
+
+    /// Opens the fixture project's Follow screen from the Following tab. The list can
+    /// still be settling when the row first exists, so the tap waits until the row is
+    /// hittable and is repeated once if the Follow screen has not appeared.
+    @MainActor
+    @discardableResult
+    func openFixtureProject(file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Project tlysentinelios'")).firstMatch
+        let screen = app.descendants(matching: .any)["follow-screen"]
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "The Following list must show the fixture project", file: file, line: line)
+        let hittable = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: row)
+        wait(for: [hittable], timeout: 10)
+        row.tap()
+        if !screen.waitForExistence(timeout: 10), row.exists {
+            row.tap()
+        }
+        XCTAssertTrue(screen.waitForExistence(timeout: 20), "The Follow screen did not open", file: file, line: line)
+        return screen
+    }
 }
