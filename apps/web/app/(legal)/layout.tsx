@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { buttonClass } from "@tallyline/silver-lining/react";
 import { LegalLinks } from "@/components/legal-links";
 import { TallyMark } from "@/components/tally-mark";
 
@@ -14,10 +15,7 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
             <TallyMark size={20} />
             <span className="text-sm font-semibold tracking-tight">tallyline</span>
           </Link>
-          <Link
-            href="/login"
-            className="ml-auto rounded-sm border border-lining bg-surface-1 px-3 py-1.5 text-sm text-ink-muted hover:border-lining-strong hover:text-ink"
-          >
+          <Link href="/login" className={`${buttonClass()} ml-auto`}>
             Sign in
           </Link>
         </div>
@@ -26,7 +24,7 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="border-t border-lining-faint">
-        <div className="mx-auto max-w-3xl px-4 py-6 text-[12px] text-ink-tertiary sm:px-6">
+        <div className="mx-auto max-w-3xl px-4 py-6 text-xs text-ink-tertiary sm:px-6">
           <LegalLinks />
         </div>
       </footer>

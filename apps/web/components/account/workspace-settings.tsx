@@ -3,18 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useState, type FormEvent } from "react";
 import { validateSlug } from "@/lib/account-forms";
-import {
-  dangerBtn,
-  errorMessage,
-  field,
-  labelCls,
-  formatDate,
-  ghostBtn,
-  Notice,
-  Panel,
-  primaryBtn,
-  TypeToConfirm,
-} from "@/components/account/ui";
+import { Button, buttonClass, Input, Section } from "@tallyline/silver-lining/react";
+import { errorMessage, formatDate, Notice, TypeToConfirm } from "@/components/account/ui";
 
 export interface WorkspaceInfo {
   slug: string;
@@ -40,6 +30,7 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
 
   async function saveDetails(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const fd = new FormData(e.currentTarget);
     const name = String(fd.get("name") ?? "").trim();
     const slug = isOwner ? String(fd.get("slug") ?? "").trim() : ws.slug;
@@ -121,7 +112,7 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
   }
 
   const exportLink = (
-    <a href="/api/settings/workspace/export" download className={ghostBtn}>
+    <a href="/api/settings/workspace/export" download className={buttonClass()}>
       Download workspace export
     </a>
   );
@@ -132,21 +123,21 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
         <Notice tone="attention" title={`${ws.name} is scheduled for deletion`}>
           <p>
             It is closed for everyone and will be permanently deleted on{" "}
-            <time dateTime={ws.purgeAfter}>{formatDate(ws.purgeAfter)}</time>.
+            <time dateTime={ws.purgeAfter} className="tabular-nums">{formatDate(ws.purgeAfter)}</time>.
             {isOwner ? " Restore it to bring everything back as it was." : " Ask an owner to restore it."}
           </p>
           {isOwner && (
-            <button type="button" onClick={restore} disabled={busy} className={`${primaryBtn} mt-3`}>
-              {busy ? "Restoring…" : "Restore workspace"}
-            </button>
+            <Button variant="primary" onClick={restore} loading={busy} loadingLabel="Restoring…" className="mt-3">
+              Restore workspace
+            </Button>
           )}
           {restoreError && <p className="mt-2 text-urgent">{restoreError}</p>}
         </Notice>
       )}
       {restored && !ws.deletedAt && <Notice tone="healthy" title={`${ws.name} is restored`} />}
 
-      <Panel title="Workspace">
-        <dl className="mt-3 grid grid-cols-[96px_1fr] gap-y-2 text-[13px]">
+      <Section title="Workspace">
+        <dl className="mt-3 grid grid-cols-[96px_1fr] gap-y-2 text-body">
           <dt className="text-ink-subtle">Name</dt>
           <dd className="text-ink">{ws.name}</dd>
           <dt className="text-ink-subtle">Slug</dt>
@@ -154,10 +145,10 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
           <dt className="text-ink-subtle">Your role</dt>
           <dd className="text-ink">{role}</dd>
         </dl>
-      </Panel>
+      </Section>
 
       {canEdit && (
-        <Panel
+        <Section
           title="Edit workspace"
           hint={
             isOwner
@@ -166,56 +157,48 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
           }
         >
           <form onSubmit={saveDetails} className="mt-1" noValidate>
-            <label htmlFor="ws-name" className={labelCls}>
-              Name
-            </label>
-            <input id="ws-name" name="name" defaultValue={ws.name} maxLength={120} className={field} />
-            <label htmlFor="ws-slug" className={labelCls}>
-              Slug
-            </label>
-            <input
-              id="ws-slug"
-              name="slug"
-              defaultValue={ws.slug}
-              maxLength={48}
-              readOnly={!isOwner}
-              aria-describedby={isOwner ? undefined : "ws-slug-note"}
-              autoComplete="off"
-              spellCheck={false}
-              className={`${field} font-mono`}
-            />
-            {!isOwner && (
-              <p id="ws-slug-note" className="mt-1 text-xs text-ink-subtle">
-                Only an owner can change the slug.
-              </p>
-            )}
+            <div className="mt-3 flex flex-col gap-3">
+              <Input id="ws-name" label="Name" name="name" defaultValue={ws.name} maxLength={120} />
+              <Input
+                id="ws-slug"
+                label="Slug"
+                name="slug"
+                defaultValue={ws.slug}
+                maxLength={48}
+                readOnly={!isOwner}
+                autoComplete="off"
+                spellCheck={false}
+                className="font-mono"
+                helper={isOwner ? undefined : "Only an owner can change the slug."}
+              />
+            </div>
             {detailsError && (
-              <p role="alert" className="mt-3 text-body text-urgent">
-                {detailsError}
-              </p>
+              <div className="mt-3">
+                <Notice tone="error" title={detailsError} />
+              </div>
             )}
             {detailsSaved && !detailsError && (
               <div className="mt-3">
                 <Notice tone="healthy" title="Workspace saved" />
               </div>
             )}
-            <button type="submit" disabled={busy} className={`${primaryBtn} mt-4`}>
-              {busy ? "Saving…" : "Save workspace"}
-            </button>
+            <Button type="submit" variant="primary" loading={busy} loadingLabel="Saving…" className="mt-4">
+              Save workspace
+            </Button>
           </form>
-        </Panel>
+        </Section>
       )}
 
-      <Panel
+      <Section
         title="Export"
         hint="One JSON file with every issue, comment, project, cycle, view, agent, webhook and activity entry in this workspace, plus an attachments manifest. Secrets and token hashes are left out."
       >
         <div className="mt-4">
-          {canExport ? exportLink : <p className="text-[13px] text-ink-subtle">Admins and owners can export.</p>}
+          {canExport ? exportLink : <p className="text-body text-ink-subtle">Admins and owners can export.</p>}
         </div>
-      </Panel>
+      </Section>
 
-      <Panel
+      <Section
         title="Leave workspace"
         tone="danger"
         hint={
@@ -224,13 +207,13 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
             : "You lose access to its issues, and your personal access tokens for it stop working. An owner or admin can invite you back."
         }
       >
-        <button type="button" onClick={() => setLeaving(true)} className={`${dangerBtn} mt-4`}>
+        <Button variant="danger" onClick={() => setLeaving(true)} className="mt-4">
           Leave workspace
-        </button>
-      </Panel>
+        </Button>
+      </Section>
 
       {!ws.deletedAt && (
-        <Panel
+        <Section
           title="Danger zone"
           tone="danger"
           hint={
@@ -240,11 +223,11 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
           }
         >
           {isOwner && (
-            <button type="button" onClick={() => setDeleting(true)} className={`${dangerBtn} mt-4`}>
+            <Button variant="danger" onClick={() => setDeleting(true)} className="mt-4">
               Delete workspace
-            </button>
+            </Button>
           )}
-        </Panel>
+        </Section>
       )}
 
       {leaving && (
@@ -278,7 +261,7 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
           <p>You can restore it for 7 days. After that, it is permanently deleted and cannot be recovered.</p>
           <p>
             Want a copy first?{" "}
-            <a href="/api/settings/workspace/export" download className="text-accent underline underline-offset-2">
+            <a href="/api/settings/workspace/export" download className="rounded-xs text-accent underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
               Download workspace export
             </a>
           </p>

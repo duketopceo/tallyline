@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Button, Input, Notice, Select } from "@tallyline/silver-lining/react";
 import { parseUserCode, type ApprovableWorkspace } from "@/lib/device-code";
 
 interface Pending {
@@ -40,6 +41,7 @@ export function DeviceForm({
   const first = workspaces[0]?.slug;
 
   async function lookup(raw: string) {
+    if (pending) return;
     const code = parseUserCode(raw);
     if (!code) {
       setError("That doesn't look like a code. It has eight letters and numbers, like BCDF-GHJK.");
@@ -96,7 +98,7 @@ export function DeviceForm({
   if (workspaces.length === 0) {
     return (
       <>
-        <h1 className="mt-2 text-[17px] font-semibold">Ask an admin to connect the CLI</h1>
+        <h1 className="mt-2 text-headline font-semibold">Ask an admin to connect the CLI</h1>
         <p className="mt-2 text-sm text-ink-subtle">
           Connecting the command line needs an admin or owner of a workspace, because it creates a
           personal access token. Ask one to approve this, or create a token yourself if you are
@@ -110,7 +112,7 @@ export function DeviceForm({
     const ws = workspaces.find((w) => w.slug === step.workspace)?.name ?? step.workspace;
     return (
       <>
-        <h1 className="mt-2 text-[17px] font-semibold">
+        <h1 className="mt-2 text-headline font-semibold">
           {step.decision === "approve" ? "You're connected" : "Request denied"}
         </h1>
         <p className="mt-2 text-sm text-ink-subtle" role="status">
@@ -127,42 +129,35 @@ export function DeviceForm({
   if (step.kind === "enter") {
     return (
       <>
-        <h1 className="mt-2 text-[17px] font-semibold">Connect the command line</h1>
+        <h1 className="mt-2 text-headline font-semibold">Connect the command line</h1>
         <p className="mt-2 text-sm text-ink-subtle">
           Enter the code your terminal is showing.
         </p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (pending || input.trim() === "") return;
             void lookup(input);
           }}
         >
-          <label className="mt-4 block text-sm font-medium" htmlFor="code">
-            Code
-          </label>
-          <input
-            id="code"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            autoFocus
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder="BCDF-GHJK"
-            className="mt-1 w-full rounded-sm border border-lining bg-surface-1 px-2 py-2 font-mono text-sm tracking-widest"
-          />
-          {error && (
-            <p role="alert" className="mt-3 text-sm text-urgent">
-              {error}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={pending || input.trim() === ""}
-            className="mt-4 w-full rounded-sm bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
-          >
-            Continue
-          </button>
+          <div className="mt-4 flex flex-col gap-3">
+            <Input
+              label="Code"
+              id="code"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              autoFocus
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              placeholder="BCDF-GHJK"
+              className="font-mono tracking-widest"
+            />
+            {error && <Notice tone="error" title={error} />}
+            <Button type="submit" variant="primary" disabled={pending || input.trim() === ""} className="w-full">
+              Continue
+            </Button>
+          </div>
         </form>
       </>
     );
@@ -170,7 +165,7 @@ export function DeviceForm({
 
   return (
     <>
-      <h1 className="mt-2 text-[17px] font-semibold">Connect {step.pending.clientName}?</h1>
+      <h1 className="mt-2 text-headline font-semibold">Connect {step.pending.clientName}?</h1>
       <p className="mt-2 text-sm text-ink-subtle">
         This will sign the command line in to Tallyline as you. Only continue if you just started
         this from your own terminal and the code there is{" "}
@@ -179,66 +174,53 @@ export function DeviceForm({
       {step.pending.requestIp && (
         <p className="mt-2 text-xs text-ink-subtle">
           Requested from {step.pending.requestIp}. The code expires at{" "}
-          {new Date(step.pending.expiresAt).toLocaleTimeString()}.
+          <span className="tabular-nums">{new Date(step.pending.expiresAt).toLocaleTimeString()}</span>.
         </p>
       )}
       {workspaces.length > 1 && (
-        <>
-          <label className="mt-4 block text-sm font-medium" htmlFor="ws">
-            Workspace
-          </label>
-          <select
-            id="ws"
-            value={workspace}
-            onChange={(e) => setWorkspace(e.target.value)}
-            className="mt-1 w-full rounded-sm border border-lining bg-surface-1 px-2 py-2 text-sm"
-          >
+        <div className="mt-4">
+          <Select label="Workspace" id="ws" value={workspace} onChange={(e) => setWorkspace(e.target.value)}>
             {workspaces.map((w) => (
               <option key={w.slug} value={w.slug}>
                 {w.name}
               </option>
             ))}
-          </select>
-        </>
+          </Select>
+        </div>
       )}
       <fieldset className="mt-4">
-        <legend className="text-sm font-medium">Access</legend>
-        <label className="mt-1 flex items-start gap-2 text-sm">
-          <input type="radio" name="access" checked={access === "read"} onChange={() => setAccess("read")} />
+        <legend className="text-body font-medium">Access</legend>
+        <label className="mt-1 flex items-start gap-2 text-body">
+          <input type="radio" data-sl-control="radio" className="mt-0.5 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" name="access" checked={access === "read"} onChange={() => setAccess("read")} />
           <span>Read only: view issues, agents, members and activity</span>
         </label>
-        <label className="mt-1 flex items-start gap-2 text-sm">
-          <input type="radio" name="access" checked={access === "write"} onChange={() => setAccess("write")} />
+        <label className="mt-1 flex items-start gap-2 text-body">
+          <input type="radio" data-sl-control="radio" className="mt-0.5 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" name="access" checked={access === "write"} onChange={() => setAccess("write")} />
           <span>Read and write: also create, update, triage and comment</span>
         </label>
       </fieldset>
       {blockedReason && (
-        <p role="alert" className="mt-3 rounded-sm border border-lining p-2 text-sm text-ink-subtle">
-          {blockedReason}
-        </p>
+        <div className="mt-3">
+          <Notice tone="attention" title={blockedReason} />
+        </div>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-urgent">
-          {error}
-        </p>
+        <div className="mt-3">
+          <Notice tone="error" title={error} />
+        </div>
       )}
       <div className="mt-5 flex gap-2">
-        <button
-          type="button"
+        <Button
+          variant="primary"
           disabled={pending || !workspace || blockedReason !== null}
           onClick={() => void decide(true)}
-          className="flex-1 rounded-sm bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+          className="flex-1"
         >
           Allow
-        </button>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => void decide(false)}
-          className="flex-1 rounded-sm border border-lining px-3 py-2 text-sm font-medium"
-        >
+        </Button>
+        <Button disabled={pending} onClick={() => void decide(false)} className="flex-1">
           Deny
-        </button>
+        </Button>
       </div>
       <p className="mt-3 text-xs text-ink-subtle">
         The token lasts 90 days. You can revoke it any time in Settings, Tokens.

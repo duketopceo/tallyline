@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ErrorLine, Panel, SecretReveal, errorMessage, primaryBtn } from "./ui";
+import { Button, Section } from "@tallyline/silver-lining/react";
+import { ErrorLine, SecretReveal, errorMessage } from "./ui";
 
 type Minted = { code: string; qrSvg?: string };
 
@@ -38,15 +39,15 @@ export function PairingPanel() {
 
   return (
     <div className="max-w-xl p-4">
-      <Panel
+      <Section
         id="pair-phone"
         title="Pair a phone"
         hint="Create a single-use code, then scan the code below or type it in the Tallyline app on your phone. It expires after five minutes."
       >
         <ErrorLine message={error} />
-        <button type="button" onClick={create} disabled={pending} className={`${primaryBtn} mt-4`}>
+        <Button variant="primary" onClick={create} disabled={pending} className="mt-4">
           {pending ? "Creating..." : "Create pairing code"}
-        </button>
+        </Button>
         {minted && (
           // keyed by value: a re-minted code gets a fresh five-minute reveal
           // window and a fresh QR, and a failed mint leaves both on screen
@@ -66,7 +67,7 @@ export function PairingPanel() {
             />
           </div>
         )}
-      </Panel>
+      </Section>
     </div>
   );
 }

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, EmptyState, Input, ButtonLink, Notice } from "@tallyline/silver-lining/react";
 import { RelativeTime } from "@/components/primitives";
 import {
   levelClass,
@@ -11,13 +12,6 @@ import {
   syncStatusText,
   type ErrorHealth,
 } from "@/lib/glitchtip-errors";
-
-const fieldClass =
-  "h-8 rounded-sm border border-lining bg-surface-2 px-2 font-mono text-body text-ink outline-none placeholder:text-ink-tertiary focus:border-lining-strong disabled:opacity-50";
-const buttonClass =
-  "rounded-sm border border-lining px-2.5 py-1 text-xs text-ink hover:bg-surface-2 disabled:opacity-50";
-const ghostClass =
-  "rounded-sm px-2 py-1 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink disabled:opacity-50";
 
 // A project's production error health, read from Tallyline's cache of its
 // mapped GlitchTip project. Admins map and unmap; members can sync and file a
@@ -95,11 +89,7 @@ export function ProjectErrors({
       <h2 id="errors-heading" className="text-micro uppercase text-ink-tertiary">
         Production errors
       </h2>
-      {message && (
-        <p role="alert" className="rounded-sm border border-lining-bright px-3 py-2 text-body text-ink-muted">
-          {message}
-        </p>
-      )}
+      {message && <Notice tone="error" title={message} />}
       {health === null ? (
         <p className="text-body text-ink-subtle">The error feed did not load. Nothing was changed.</p>
       ) : !health.connected ? (
@@ -116,34 +106,30 @@ export function ProjectErrors({
       ) : !health.mapped ? (
         canAdmin ? (
           <div className="flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1 text-xs text-ink-subtle">
-              GlitchTip organization
-              <input
-                value={orgSlug}
-                onChange={(e) => setOrgSlug(e.target.value)}
-                placeholder="acme"
-                className={fieldClass}
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-ink-subtle">
-              GlitchTip project
-              <input
-                value={projectSlug}
-                onChange={(e) => setProjectSlug(e.target.value)}
-                placeholder="api"
-                className={fieldClass}
-              />
-            </label>
-            <button onClick={mapProject} disabled={busy} className={buttonClass}>
+            <Input
+              label="GlitchTip organization"
+              value={orgSlug}
+              onChange={(e) => setOrgSlug(e.target.value)}
+              placeholder="acme"
+              className="font-mono"
+            />
+            <Input
+              label="GlitchTip project"
+              value={projectSlug}
+              onChange={(e) => setProjectSlug(e.target.value)}
+              placeholder="api"
+              className="font-mono"
+            />
+            <Button onClick={mapProject} disabled={busy}>
               Show errors here
-            </button>
+            </Button>
           </div>
         ) : (
           <p className="text-body text-ink-subtle">This project has no GlitchTip mapping yet.</p>
         )
       ) : (
-        <div className="rounded-md border border-lining-faint bg-surface-2 p-4">
-          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+        <div className="border-t border-lining-faint pt-3">
+          <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
             <span className="font-medium text-ink">{openLabel(health.openCount, health.openCapped)}</span>
             <span className="text-ink-muted">{syncStatusText(health.status)}</span>
             {health.lastSyncedAt && (
@@ -154,36 +140,39 @@ export function ProjectErrors({
             )}
             <span className="ml-auto flex items-center gap-1">
               {health.link && safeLink(health.link.url) && (
-                <a
+                <ButtonLink
+                  variant="ghost"
+                  size="sm"
                   href={safeLink(health.link.url)!}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-sm px-2 py-1 text-ink-subtle hover:bg-surface-2 hover:text-ink"
                 >
                   Open GlitchTip ↗
-                </a>
+                </ButtonLink>
               )}
-              <button onClick={syncNow} disabled={busy} className={ghostClass}>
+              <Button variant="ghost" size="sm" onClick={syncNow} disabled={busy}>
                 Sync now
-              </button>
+              </Button>
               {canAdmin && (
-                <button onClick={unmap} disabled={busy} className={ghostClass}>
+                <Button variant="ghost" size="sm" onClick={unmap} disabled={busy}>
                   Unmap
-                </button>
+                </Button>
               )}
             </span>
           </div>
           {health.recent.length === 0 ? (
-            <p className="text-body text-ink-subtle">
-              {health.status === "ok" ? "No open errors. Nothing has failed in production lately." : "No errors to show yet."}
-            </p>
+            <EmptyState
+              compact
+              title="No errors"
+              reason={health.status === "ok" ? "No open errors. Nothing has failed in production lately." : "No errors to show yet."}
+            />
           ) : (
             <ol className="flex flex-col divide-y divide-lining-faint">
               {health.recent.map((e) => {
                 const href = safeLink(e.link);
                 const key = tickets[e.glitchtipId];
                 return (
-                  <li key={e.id} data-error-id={e.glitchtipId} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-body">
+                  <li key={e.id} data-error-id={e.glitchtipId} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-body tabular-nums">
                     <span className={`font-mono text-micro uppercase ${levelClass(e.level)}`}>{e.level}</span>
                     {href ? (
                       <a href={href} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-ink hover:underline">
@@ -203,9 +192,9 @@ export function ProjectErrors({
                     ) : e.ticketIssueId ? (
                       <span className="font-mono text-micro text-ink-tertiary">ticket filed</span>
                     ) : (
-                      <button onClick={() => fileTicket(e.glitchtipId)} disabled={busy} className={ghostClass}>
+                      <Button variant="ghost" size="sm" onClick={() => fileTicket(e.glitchtipId)} disabled={busy}>
                         File ticket
-                      </button>
+                      </Button>
                     )}
                   </li>
                 );

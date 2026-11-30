@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { Button, EmptyState, Input, Notice, Select } from "@tallyline/silver-lining/react";
 
 export interface GithubRepoRow {
   id: string;
@@ -88,16 +89,22 @@ export function GithubRepoPanel({
 
   if (!installed && repos.length === 0) {
     return (
-      <div className="p-4 text-sm text-ink-subtle">
-        <p>GitHub is not connected.</p>
-        {installUrl && (
-          <p className="mt-2">
-            <a href={installUrl} className="text-accent hover:text-accent-hover">
-              Install the GitHub App ↗
-            </a>{" "}
-            to link repositories for two-way issue sync.
-          </p>
-        )}
+      <div className="p-4">
+        <EmptyState
+          compact
+          title="GitHub is not connected"
+          reason="GitHub is not connected."
+          action={
+            installUrl ? (
+              <span className="text-sm text-ink-subtle">
+                <a href={installUrl} className="text-accent hover:text-accent-hover">
+                  Install the GitHub App ↗
+                </a>{" "}
+                to link repositories for two-way issue sync.
+              </span>
+            ) : undefined
+          }
+        />
       </div>
     );
   }
@@ -105,29 +112,28 @@ export function GithubRepoPanel({
   return (
     <div className="p-4">
       {error && (
-        <p
-          role="alert"
-          className="mb-3 rounded-sm border border-lining-bright px-3 py-2 text-sm text-ink-muted"
-        >
-          {error}
-        </p>
+        <div className="mb-3">
+          <Notice tone="error" title={error} />
+        </div>
       )}
       <div className="mb-3 flex items-center gap-3">
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Filter repositories…"
-          aria-label="Filter repositories"
-          className="h-8 w-64 rounded-sm border border-lining bg-surface-2 px-2 text-[13px] text-ink outline-none placeholder:text-ink-tertiary focus:border-lining-strong"
-        />
-        <span className="font-mono text-[11px] text-ink-tertiary">
+        <div className="w-64">
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Filter repositories…"
+            label="Filter repositories"
+            labelHidden
+          />
+        </div>
+        <span className="font-mono text-micro tabular-nums text-ink-tertiary">
           {enabledCount} connected · {repos.length} available
         </span>
       </div>
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-lining-faint text-left font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+          <tr className="border-b border-lining-faint text-left font-mono text-micro uppercase tracking-wider text-ink-tertiary">
             <th className="pb-2 font-normal">Repository</th>
             <th className="pb-2 font-normal">Sync</th>
             <th className="pb-2 font-normal">Project</th>
@@ -137,12 +143,12 @@ export function GithubRepoPanel({
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} className="border-b border-lining-faint">
-              <td className="py-2.5 pr-4 font-mono text-[13px] text-ink">
+              <td className="py-2.5 pr-4 font-mono text-body text-ink">
                 {r.fullName}
               </td>
               <td className="py-2.5 pr-4">
                 <span
-                  className={`font-mono text-[11px] uppercase tracking-wider ${
+                  className={`font-mono text-micro uppercase tracking-wider ${
                     r.enabled ? "text-accent" : "text-ink-tertiary"
                   }`}
                 >
@@ -150,12 +156,13 @@ export function GithubRepoPanel({
                 </span>
               </td>
               <td className="py-2.5 pr-4">
-                <select
-                  aria-label={`Project for ${r.fullName}`}
+                <Select
+                  size="sm"
+                  label={`Project for ${r.fullName}`}
+                  labelHidden
                   value={r.projectId ?? ""}
                   disabled={busy === r.id}
                   onChange={(e) => setProject(r, e.target.value)}
-                  className="h-7 rounded-sm border border-lining bg-surface-2 px-1.5 text-[13px] text-ink outline-none focus:border-lining-strong disabled:opacity-50"
                 >
                   <option value="">No project</option>
                   {projects.map((p) => (
@@ -163,16 +170,12 @@ export function GithubRepoPanel({
                       {p.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </td>
               <td className="py-2.5 text-right">
-                <button
-                  onClick={() => setEnabled(r, !r.enabled)}
-                  disabled={busy === r.id}
-                  className="rounded-sm px-2 py-1 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink disabled:opacity-50"
-                >
+                <Button variant="ghost" size="sm" onClick={() => setEnabled(r, !r.enabled)} disabled={busy === r.id}>
                   {r.enabled ? "disconnect" : "connect"}
-                </button>
+                </Button>
               </td>
             </tr>
           ))}

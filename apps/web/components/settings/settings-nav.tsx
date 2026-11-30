@@ -17,7 +17,7 @@ export function SettingsNav({ sections }: { sections: SettingsSection[] }) {
     >
       <Link
         href="/settings"
-        className="mx-0 mt-3 flex h-8 items-center rounded-sm px-2 text-sm font-semibold text-ink hover:bg-surface-2"
+        className="mx-0 mt-3 flex h-8 items-center rounded-sm px-2 text-body font-semibold text-ink hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         Settings
       </Link>
@@ -25,7 +25,7 @@ export function SettingsNav({ sections }: { sections: SettingsSection[] }) {
         <div key={s.id} role="group" aria-labelledby={`settings-nav-${s.id}`}>
           <p
             id={`settings-nav-${s.id}`}
-            className="px-2 pb-1 pt-4 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle"
+            className="px-2 pb-1 pt-4 text-micro font-medium uppercase text-ink-subtle"
           >
             {s.label}
           </p>
@@ -37,7 +37,7 @@ export function SettingsNav({ sections }: { sections: SettingsSection[] }) {
                   <Link
                     href={i.href}
                     aria-current={active ? "page" : undefined}
-                    className={`flex h-8 items-center rounded-sm px-2 text-body ${
+                    className={`flex h-8 items-center rounded-sm px-2 text-body transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                       active ? "bg-surface-3 text-ink" : "text-ink-muted hover:bg-surface-2 hover:text-ink"
                     }`}
                   >

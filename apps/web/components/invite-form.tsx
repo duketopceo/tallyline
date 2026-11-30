@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, EmptyState, Input, Notice, Row, Section, Select } from "@tallyline/silver-lining/react";
+import { ConfirmDialog } from "@/components/settings/ui";
 
 export interface InviteRow {
   id: string;
@@ -16,10 +18,6 @@ export interface TeamRow {
   key: string;
   name: string;
 }
-
-const field =
-  "mt-1 w-full rounded-sm border border-lining bg-surface-2 px-3 py-2 text-sm text-ink outline-none focus:border-lining-strong";
-const label = "mt-4 block text-xs text-ink-subtle";
 
 export function InvitePanel({
   invites,
@@ -37,6 +35,7 @@ export function InvitePanel({
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     setPending(true);
     setError(null);
     setJoinUrl(null);
@@ -91,104 +90,72 @@ export function InvitePanel({
 
   return (
     <div className="grid gap-6 p-4 lg:grid-cols-2">
-      <form
-        onSubmit={create}
-        className="rounded-md border border-lining bg-surface-1 p-5"
-      >
-        <h2 className="text-sm font-semibold">Invite link</h2>
-        <p className="mt-1 text-xs text-ink-subtle">
-          Share the join URL — bound to an email, or open to anyone holding it.
-        </p>
+      <form onSubmit={create}>
+        <Section title="Invite link" hint="Share the join URL — bound to an email, or open to anyone holding it.">
+          <div className="mt-3 flex flex-col gap-3">
+            {error && <Notice tone="error" title={error} />}
 
-        {error && (
-          <p
-            role="alert"
-            className="mt-3 rounded-sm border border-lining-bright px-3 py-2 text-sm text-ink-muted"
-          >
-            {error}
-          </p>
-        )}
+            <Input
+              id="inv-email"
+              name="email"
+              type="email"
+              label="Email (optional — binds the invite to one address)"
+            />
 
-        <label className={label} htmlFor="inv-email">
-          Email (optional — binds the invite to one address)
-        </label>
-        <input id="inv-email" name="email" type="email" className={field} />
+            <div className="grid grid-cols-2 gap-3">
+              <Select id="inv-role" name="role" label="Role" defaultValue="member">
+                <option value="member">member</option>
+                <option value="admin">admin</option>
+              </Select>
+              <Select id="inv-team" name="teamId" label="Team (optional)">
+                <option value="">—</option>
+                {teams.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.key}
+                  </option>
+                ))}
+              </Select>
+            </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className={label} htmlFor="inv-role">
-              Role
-            </label>
-            <select id="inv-role" name="role" defaultValue="member" className={field}>
-              <option value="member">member</option>
-              <option value="admin">admin</option>
-            </select>
+            <Input
+              id="inv-days"
+              name="expiresInDays"
+              type="number"
+              min={1}
+              max={90}
+              defaultValue={7}
+              label="Expires in days"
+              className="tabular-nums"
+            />
+
+            <Button type="submit" variant="primary" loading={pending} loadingLabel="Creating…" className="w-full">
+              Create invite
+            </Button>
+
+            {joinUrl && (
+              <div className="border-t border-lining-faint pt-3">
+                <p className="font-mono text-micro uppercase text-ink-tertiary">join url — shown once</p>
+                <p className="mt-1 break-all font-mono text-xs text-ink">{joinUrl}</p>
+                <Button size="sm" onClick={() => copy(joinUrl)} className="mt-2">
+                  {copied ? "copied" : "copy"}
+                </Button>
+              </div>
+            )}
           </div>
-          <div>
-            <label className={label} htmlFor="inv-team">
-              Team (optional)
-            </label>
-            <select id="inv-team" name="teamId" className={field}>
-              <option value="">—</option>
-              {teams.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.key}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <label className={label} htmlFor="inv-days">
-          Expires in days
-        </label>
-        <input
-          id="inv-days"
-          name="expiresInDays"
-          type="number"
-          min={1}
-          max={90}
-          defaultValue={7}
-          className={field}
-        />
-
-        <button
-          type="submit"
-          disabled={pending}
-          className="mt-5 w-full rounded-sm bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
-        >
-          {pending ? "Creating…" : "Create invite"}
-        </button>
-
-        {joinUrl && (
-          <div className="mt-4 rounded-sm border border-lining-faint bg-surface-2 p-3">
-            <p className="font-mono text-[10px] uppercase tracking-wider text-ink-tertiary">
-              join url — shown once
-            </p>
-            <p className="mt-1 break-all font-mono text-xs text-ink">{joinUrl}</p>
-            <button
-              type="button"
-              onClick={() => copy(joinUrl)}
-              className="mt-2 rounded-sm border border-lining px-2 py-1 text-xs text-ink-muted hover:bg-surface-1"
-            >
-              {copied ? "copied" : "copy"}
-            </button>
-          </div>
-        )}
+        </Section>
       </form>
 
-      <div className="rounded-md border border-lining bg-surface-1 p-5">
-        <h2 className="text-sm font-semibold">Pending invites</h2>
+      <Section title="Pending invites" count={invites.length}>
         {invites.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-subtle">No open invites.</p>
+          <EmptyState compact title="No open invites" reason="No open invites." />
         ) : (
-          <ul className="mt-3 divide-y divide-lining-faint">
+          <ul className="mt-2 divide-y divide-lining-faint">
             {invites.map((i) => (
-              <li key={i.id} className="flex items-center justify-between py-2.5 text-sm">
-                <div>
+              <Row as="li" key={i.id} className="justify-between">
+                <div className="min-w-0 truncate">
                   <span className="text-ink">{i.email ?? "open link"}</span>
                   <span
-                    className="ml-2 font-mono text-[10px] uppercase tracking-wider text-ink-tertiary"
+                    className="ml-2 font-mono text-micro uppercase tabular-nums text-ink-tertiary"
                     // date format follows the viewer's locale, which can differ from the server's
                     suppressHydrationWarning
                   >
@@ -196,46 +163,24 @@ export function InvitePanel({
                     {new Date(i.expiresAt).toLocaleDateString()}
                   </span>
                 </div>
-                <button
-                  onClick={() => setConfirmRevoke(i)}
-                  className="rounded-sm px-2 py-1 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink"
-                >
+                <Button variant="ghost" size="sm" onClick={() => setConfirmRevoke(i)}>
                   revoke
-                </button>
-              </li>
+                </Button>
+              </Row>
             ))}
           </ul>
         )}
-      </div>
+      </Section>
 
       {confirmRevoke && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-6"
+        <ConfirmDialog
+          title="Revoke invite"
+          confirmLabel="revoke"
+          onConfirm={() => revoke(confirmRevoke)}
+          onCancel={() => setConfirmRevoke(null)}
         >
-          <div className="w-full max-w-sm rounded-md border border-lining bg-surface-1 p-5">
-            <h2 className="text-sm font-semibold">Revoke invite</h2>
-            <p className="mt-2 text-sm text-ink-subtle">
-              Revoke the invite for {confirmRevoke.email ?? "the open link"}?
-              The join URL stops working immediately.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                onClick={() => setConfirmRevoke(null)}
-                className="rounded-sm px-3 py-1.5 text-sm text-ink-subtle hover:bg-surface-2"
-              >
-                cancel
-              </button>
-              <button
-                onClick={() => revoke(confirmRevoke)}
-                className="rounded-sm bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-500"
-              >
-                revoke
-              </button>
-            </div>
-          </div>
-        </div>
+          Revoke the invite for {confirmRevoke.email ?? "the open link"}? The join URL stops working immediately.
+        </ConfirmDialog>
       )}
     </div>
   );

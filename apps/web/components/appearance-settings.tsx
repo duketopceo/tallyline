@@ -13,9 +13,11 @@ import {
   normalizeCustom,
   tokens,
 } from "@tallyline/silver-lining";
+import { Button } from "@tallyline/silver-lining/react";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { resolvedMode } from "@/lib/appearance";
 import { APPEARANCE_EVENT, applyAppearance, readStoredCustom } from "@/lib/appearance-client";
+import { StatusBadge } from "@/components/follow/atoms";
 
 // Settings > Appearance. Choosing a theme (or moving a custom slider) applies
 // instantly to <html> with no reload and is remembered per device in a cookie
@@ -44,14 +46,15 @@ function Slider({ label, value, min, max, step, onChange }: SliderProps) {
       <span className="w-28 shrink-0">{label}</span>
       <input
         type="range"
+        data-sl-control="slider"
         min={min}
         max={max}
         step={step}
         value={value}
         onChange={(e) => onChange(Number(e.target.value))}
-        className="min-w-0 flex-1 accent-accent"
+        className="min-w-0 flex-1 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       />
-      <output className="w-12 shrink-0 text-right font-mono text-ink-muted">
+      <output className="w-12 shrink-0 text-right font-mono tabular-nums text-ink-muted">
         {+value.toFixed(3)}
       </output>
     </label>
@@ -136,22 +139,23 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
       <div>
         <fieldset>
           <legend className="text-xs text-ink-subtle">Theme</legend>
-          <div className="mt-2 flex flex-col gap-2">
+          <div className="mt-2 flex flex-col divide-y divide-lining-faint border-y border-lining-faint">
             {THEME_CHOICES.map((c) => (
               <label
                 key={c.id}
-                className="flex cursor-pointer items-start gap-3 rounded-sm border border-lining px-3 py-2 has-[:checked]:border-lining-strong has-[:checked]:bg-surface-1"
+                className="flex cursor-pointer items-start gap-3 px-3 py-2 has-[:checked]:bg-surface-1"
               >
                 <input
                   type="radio"
+                  data-sl-control="radio"
                   name="theme"
                   value={c.id}
                   checked={theme === c.id}
                   onChange={() => setTheme(c.id)}
-                  className="mt-0.5 accent-accent"
+                  className="mt-0.5 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
                 <span>
-                  <span className="block text-sm text-ink">{c.label}</span>
+                  <span className="block text-body text-ink">{c.label}</span>
                   <span className="block text-xs text-ink-subtle">{c.hint}</span>
                 </span>
               </label>
@@ -173,13 +177,9 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
               Outputs are clamped so text always meets the contrast floors, whatever you pick.
               A dark base gives a dark theme; a light base gives a light one.
             </p>
-            <button
-              type="button"
-              onClick={() => setCustom(DEFAULT_CUSTOM)}
-              className="self-start rounded-sm border border-control px-3 py-1.5 text-xs text-ink hover:bg-surface-1"
-            >
+            <Button size="sm" onClick={() => setCustom(DEFAULT_CUSTOM)} className="self-start">
               Reset custom theme
-            </button>
+            </Button>
           </fieldset>
         )}
       </div>
@@ -188,46 +188,40 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
         <h2 className="text-xs text-ink-subtle">Preview</h2>
         <div
           style={style}
-          className="mt-2 rounded-md border border-lining bg-canvas p-4 text-ink"
+          className="mt-2 border border-lining bg-canvas p-4 text-ink"
           data-testid="appearance-preview"
         >
-          <div className="rounded-sm border border-lining bg-surface-1">
-            <div className="flex h-9 items-center gap-3 border-b border-lining-faint px-3 text-[13px]">
+          <div className="border-y border-lining-faint bg-surface-1">
+            <div className="flex h-9 items-center gap-3 border-b border-lining-faint px-3 text-body">
               <span className="font-mono text-xs text-ink-subtle">TAL-42</span>
               <span className="min-w-0 flex-1 truncate text-ink">Triage the failing nightly run</span>
-              <span className="rounded-full border border-attention px-2 py-0.5 font-mono text-[11px] text-attention">
+              <span className="rounded-full border border-attention px-2 py-0.5 font-mono text-xs text-attention">
                 in progress
               </span>
             </div>
-            <div className="flex h-9 items-center gap-3 border-b border-lining-faint bg-surface-2 px-3 text-[13px]">
+            <div className="flex h-9 items-center gap-3 border-b border-lining-faint bg-surface-2 px-3 text-body">
               <span className="font-mono text-xs text-ink-subtle">TAL-43</span>
               <span className="min-w-0 flex-1 truncate text-ink-muted">Review agent patch for the importer</span>
-              <span className="rounded-full border border-accent px-2 py-0.5 font-mono text-[11px] text-accent">
-                in review
-              </span>
+              <StatusBadge tone="attention" label="in review" />
             </div>
             <div className="flex items-center gap-2 p-3">
-              <button type="button" className="rounded-sm bg-accent px-3 py-1.5 text-[13px] font-medium text-on-accent">
-                Approve run
-              </button>
-              <button type="button" className="rounded-sm border border-control px-3 py-1.5 text-[13px] text-ink">
-                Send back
-              </button>
+              <Button variant="primary">Approve run</Button>
+              <Button>Send back</Button>
               <span className="text-xs text-ink-disabled">Disabled hint</span>
             </div>
           </div>
           <dl className="mt-3 grid grid-cols-3 gap-2 text-xs text-ink-subtle">
             <div>
               <dt>Ink on surface-4</dt>
-              <dd className="font-mono text-ink">{ratio("ink")}:1</dd>
+              <dd className="font-mono tabular-nums text-ink">{ratio("ink")}:1</dd>
             </div>
             <div>
               <dt>Muted</dt>
-              <dd className="font-mono text-ink">{ratio("ink-muted")}:1</dd>
+              <dd className="font-mono tabular-nums text-ink">{ratio("ink-muted")}:1</dd>
             </div>
             <div>
               <dt>Subtle</dt>
-              <dd className="font-mono text-ink">{ratio("ink-subtle")}:1</dd>
+              <dd className="font-mono tabular-nums text-ink">{ratio("ink-subtle")}:1</dd>
             </div>
           </dl>
         </div>

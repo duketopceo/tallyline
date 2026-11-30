@@ -6,7 +6,6 @@ import { armSecretExpiry, secretTestId } from "@/lib/secret-expiry";
 import { apiFailure } from "@/lib/secrets-key";
 import { SettingsHeader } from "@/components/settings/settings-header";
 
-export { dangerBtn, field, ghostBtn, labelCls, Panel, primaryBtn } from "@/components/kit-compat";
 export { Notice } from "@tallyline/silver-lining/react";
 
 export function PageHeader({ title, meta }: { title: string; meta?: string }) {
@@ -172,7 +171,7 @@ export function ScopeBadges({ scopes }: { scopes: string[] }) {
       {scopes.map((s) => (
         <span
           key={s}
-          className={`rounded-full border px-2 py-0.5 font-mono text-[11px] uppercase ${
+          className={`rounded-full border px-2 py-0.5 font-mono text-micro uppercase ${
             s === "write"
               ? "border-attention text-attention"
               : "border-lining text-ink-subtle"

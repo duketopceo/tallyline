@@ -7,7 +7,6 @@ import { Button, Input } from "@tallyline/silver-lining/react";
 // Settings > Workspace, password reset, email verification). Token classes
 // only; see docs/design/silver-lining.md.
 
-export { dangerBtn, field, ghostBtn, labelCls, Panel, primaryBtn } from "@/components/kit-compat";
 export { Notice } from "@tallyline/silver-lining/react";
 
 export async function errorMessage(res: Response, fallback: string): Promise<string> {
@@ -73,7 +72,7 @@ export function TypeToConfirm({
         <h2 id={titleId} className="text-sm font-semibold text-ink">
           {title}
         </h2>
-        <div className="mt-2 space-y-2 text-[13px] text-ink-muted">{children}</div>
+        <div className="mt-2 space-y-2 text-body text-ink-muted">{children}</div>
         <div className="mt-4">
           <Input
             id={inputId}
@@ -87,7 +86,7 @@ export function TypeToConfirm({
           />
         </div>
         {error && (
-          <p role="alert" className="mt-3 text-[13px] text-urgent">
+          <p role="alert" className="mt-3 text-body text-urgent">
             {error}
           </p>
         )}

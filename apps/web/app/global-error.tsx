@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { Button } from "@tallyline/silver-lining/react";
 import { captureWebException } from "@/lib/telemetry";
 
 export default function GlobalError({
@@ -22,13 +23,7 @@ export default function GlobalError({
           <p className="text-sm opacity-75">
             An unexpected error occurred while rendering this page. Your data is unchanged.
           </p>
-          <button
-            type="button"
-            onClick={reset}
-            className="px-3 py-1.5 text-sm border rounded"
-          >
-            Try again
-          </button>
+          <Button onClick={reset}>Try again</Button>
         </div>
       </body>
     </html>

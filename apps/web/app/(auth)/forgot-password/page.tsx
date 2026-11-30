@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { AuthCard } from "@/components/account/auth-card";
-import { errorMessage, field, labelCls, Notice, primaryBtn } from "@/components/account/ui";
+import { Button, Input } from "@tallyline/silver-lining/react";
+import { errorMessage, Notice } from "@/components/account/ui";
 
 export default function ForgotPasswordPage() {
   const [pending, setPending] = useState(false);
@@ -12,6 +13,7 @@ export default function ForgotPasswordPage() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     setPending(true);
     setError(null);
     const email = String(new FormData(e.currentTarget).get("email") ?? "");
@@ -32,13 +34,13 @@ export default function ForgotPasswordPage() {
           <Notice tone="healthy" title="Check your email">
             If an account uses {sent}, a reset link is on its way. It works once and expires in 30 minutes.
           </Notice>
-          <Link href="/login" className="mt-5 inline-block text-[13px] text-accent hover:underline">
+          <Link href="/login" className="mt-5 inline-block rounded-xs text-body text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             Back to sign in
           </Link>
         </div>
       ) : (
         <form onSubmit={onSubmit}>
-          <p className="mt-2 text-[13px] text-ink-muted">
+          <p className="mt-2 text-body text-ink-muted">
             Enter the email you sign in with. We will send a link to set a new password.
           </p>
           {error && (
@@ -46,14 +48,13 @@ export default function ForgotPasswordPage() {
               <Notice tone="error" title={error} />
             </div>
           )}
-          <label htmlFor="email" className={labelCls}>
-            Email
-          </label>
-          <input id="email" name="email" type="email" required autoFocus autoComplete="email" className={field} />
-          <button type="submit" disabled={pending} className={`${primaryBtn} mt-6 w-full`}>
-            {pending ? "Sending…" : "Send reset link"}
-          </button>
-          <Link href="/login" className="mt-4 inline-block text-[13px] text-accent hover:underline">
+          <div className="mt-4">
+            <Input label="Email" id="email" name="email" type="email" required autoFocus autoComplete="email" />
+          </div>
+          <Button type="submit" variant="primary" loading={pending} loadingLabel="Sending…" className="mt-6 w-full">
+            Send reset link
+          </Button>
+          <Link href="/login" className="mt-4 inline-block rounded-xs text-body text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
             Back to sign in
           </Link>
         </form>

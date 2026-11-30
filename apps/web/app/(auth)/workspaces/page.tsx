@@ -24,7 +24,7 @@ export default async function WorkspacesPage() {
         <p className="font-mono text-xs uppercase tracking-widest text-accent">
           tallyline
         </p>
-        <h1 className="mt-2 text-lg font-semibold">Choose a workspace</h1>
+        <h1 className="mt-2 text-headline font-semibold">Choose a workspace</h1>
         <WorkspaceChooser memberships={memberships} />
       </div>
     </main>

@@ -24,7 +24,7 @@ export default async function ProjectsPage() {
       <SettingsHeader
         title="Projects"
         actions={
-        <span className="font-mono text-[11px] text-ink-tertiary">
+        <span className="font-mono text-xs tabular-nums text-ink-tertiary">
           {rows.length}
         </span>
         }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Button, EmptyState, Input, Notice } from "@tallyline/silver-lining/react";
 
 export interface LabelRow {
   id: string;
@@ -55,6 +56,7 @@ export function LabelsSettings({ labels }: { labels: LabelRow[] }) {
   }
 
   async function create() {
+    if (busy === "form" || !name.trim()) return;
     const ok = await run(
       "/api/labels",
       {
@@ -87,52 +89,55 @@ export function LabelsSettings({ labels }: { labels: LabelRow[] }) {
   return (
     <div className="mx-auto w-full max-w-2xl p-4">
       {error && (
-        <p
-          role="alert"
-          className="mb-3 rounded-sm border border-lining-bright px-3 py-2 text-sm text-ink-muted"
-        >
-          {error}
-        </p>
+        <div className="mb-3">
+          <Notice tone="error" title={error} />
+        </div>
       )}
 
       <form
-        className="mb-4 flex items-center gap-2"
+        className="mb-4 flex items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           void create();
         }}
       >
-        <input
-          type="color"
-          value={color}
-          onChange={(e) => setColor(e.target.value)}
-          aria-label="Label color"
-          className="h-7 w-9 cursor-pointer rounded-sm border border-control bg-surface-1 p-0.5"
-        />
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="New label name"
-          required
-          maxLength={60}
-          className="min-w-0 flex-1 rounded-sm border border-control bg-surface-1 px-2 py-1.5 text-[13px] text-ink placeholder:text-ink-disabled focus-visible:outline-2 focus-visible:outline-accent"
-        />
-        <button
-          type="submit"
-          disabled={busy === "form" || !name.trim()}
-          className="rounded-sm bg-accent px-3 py-1.5 text-[13px] font-medium text-on-accent disabled:opacity-50"
-        >
+        <div className="w-12 shrink-0">
+          <Input
+            label="Label color"
+            labelHidden
+            type="color"
+            value={color}
+            onChange={(e) => setColor(e.target.value)}
+            className="cursor-pointer p-0.5"
+          />
+        </div>
+        <div className="min-w-0 flex-1">
+          <Input
+            label="New label name"
+            labelHidden
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="New label name"
+            required
+            maxLength={60}
+          />
+        </div>
+        <Button type="submit" variant="primary" disabled={busy === "form" || !name.trim()}>
           Add label
-        </button>
+        </Button>
       </form>
 
       {labels.length === 0 ? (
-        <p className="py-8 text-center text-sm text-ink-subtle">
-          No labels yet. Labels tag issues and board cards — the pickers
-          (<kbd className="font-mono">l</kbd> on a row) read this list.
-        </p>
+        <EmptyState
+          title="No labels yet"
+          reason={
+            <>
+              Labels tag issues and board cards. The pickers (<kbd className="font-mono">l</kbd> on a row) read this list.
+            </>
+          }
+        />
       ) : (
-        <ul className="divide-y divide-lining-faint rounded-sm border border-lining">
+        <ul className="divide-y divide-lining-faint border-y border-lining-faint">
           {labels.map((l) => (
             <li key={l.id} className="flex items-center gap-3 px-3 py-2">
               <span
@@ -142,57 +147,52 @@ export function LabelsSettings({ labels }: { labels: LabelRow[] }) {
               />
               {editing === l.id ? (
                 <>
-                  <input
-                    value={editName}
-                    onChange={(e) => setEditName(e.target.value)}
-                    aria-label="Label name"
-                    maxLength={60}
-                    className="min-w-0 flex-1 rounded-sm border border-control bg-surface-1 px-2 py-1 text-[13px] text-ink focus-visible:outline-2 focus-visible:outline-accent"
-                  />
-                  <input
-                    type="color"
-                    value={editColor}
-                    onChange={(e) => setEditColor(e.target.value)}
-                    aria-label="Label color"
-                    className="h-6 w-8 cursor-pointer rounded-sm border border-control bg-surface-1 p-0.5"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => void save(l)}
-                    disabled={busy === l.id || !editName.trim()}
-                    className="font-mono text-[11px] text-accent hover:underline disabled:opacity-50"
-                  >
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      label="Label name"
+                      labelHidden
+                      size="sm"
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      maxLength={60}
+                    />
+                  </div>
+                  <div className="w-12 shrink-0">
+                    <Input
+                      label="Label color"
+                      labelHidden
+                      size="sm"
+                      type="color"
+                      value={editColor}
+                      onChange={(e) => setEditColor(e.target.value)}
+                      className="cursor-pointer p-0.5"
+                    />
+                  </div>
+                  <Button variant="primary" size="sm" onClick={() => void save(l)} disabled={busy === l.id || !editName.trim()}>
                     save
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditing(null)}
-                    className="font-mono text-[11px] text-ink-subtle hover:text-ink"
-                  >
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
                     cancel
-                  </button>
+                  </Button>
                 </>
               ) : (
                 <>
-                  <span className="min-w-0 flex-1 truncate text-[13px] text-ink">
-                    {l.name}
-                  </span>
-                  <span className="font-mono text-[11px] text-ink-tertiary">
-                    {l.color}
-                  </span>
-                  <button
-                    type="button"
+                  <span className="min-w-0 flex-1 truncate text-body text-ink">{l.name}</span>
+                  <span className="font-mono text-xs tabular-nums text-ink-tertiary">{l.color}</span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => {
                       setEditing(l.id);
                       setEditName(l.name);
                       setEditColor(l.color);
                     }}
-                    className="font-mono text-[11px] text-ink-subtle hover:text-ink"
                   >
                     edit
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="danger"
+                    size="sm"
                     onClick={() =>
                       void run(
                         `/api/labels/${l.id}`,
@@ -202,10 +202,9 @@ export function LabelsSettings({ labels }: { labels: LabelRow[] }) {
                       )
                     }
                     disabled={busy === l.id}
-                    className="font-mono text-[11px] text-ink-subtle hover:text-danger disabled:opacity-50"
                   >
                     delete
-                  </button>
+                  </Button>
                 </>
               )}
             </li>
