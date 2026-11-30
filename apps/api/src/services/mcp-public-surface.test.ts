@@ -21,36 +21,35 @@ const DEFAULT_ISSUER = "https://api.tallyline.app";
 const DEFAULT_RESOURCE = "https://api.tallyline.app/mcp";
 const ALT_RESOURCE = `${ALT}/mcp`;
 
-async function ctx(url: string, host?: string) {
+async function surfaceFor(requestUrl: string, host?: string) {
   const init: RequestInit = host ? { headers: { host } } : {};
-  const req = new Request(url, init);
   const app = new Hono();
-  let captured: ReturnType<typeof resolveMcpSurface> | undefined;
-  app.get("/probe", (c) => {
+  let captured!: ReturnType<typeof resolveMcpSurface>;
+  app.all("*", (c) => {
     captured = resolveMcpSurface(c);
     return c.text("ok");
   });
-  await app.fetch(req);
-  return captured!;
+  await app.fetch(new Request(requestUrl, init));
+  return captured;
 }
 
 describe("resolveMcpSurface", () => {
   it("uses the default issuer on the canonical API host", async () => {
-    const s = await ctx("https://api.tallyline.app/.well-known/oauth-authorization-server");
+    const s = await surfaceFor("https://api.tallyline.app/.well-known/oauth-authorization-server");
     expect(s.issuer).toBe(DEFAULT_ISSUER);
     expect(s.resource).toBe(DEFAULT_RESOURCE);
     expect(s.prmUrl).toBe(`${DEFAULT_ISSUER}/.well-known/oauth-protected-resource/mcp`);
   });
 
   it("advertises the alternate surface when Host matches MCP_PUBLIC_ORIGINS", async () => {
-    const s = await ctx("http://127.0.0.1/mcp", "tallyline-mcp.pacehq-apps.com");
+    const s = await surfaceFor("http://127.0.0.1/mcp", "tallyline-mcp.pacehq-apps.com");
     expect(s.issuer).toBe(ALT);
     expect(s.resource).toBe(ALT_RESOURCE);
     expect(s.prmUrl).toBe(`${ALT}/.well-known/oauth-protected-resource/mcp`);
   });
 
   it("falls back to the default for a non-allowlisted host", async () => {
-    const s = await ctx("http://127.0.0.1/mcp", "evil.example.com");
+    const s = await surfaceFor("http://127.0.0.1/mcp", "evil.example.com");
     expect(s.issuer).toBe(DEFAULT_ISSUER);
     expect(s.resource).toBe(DEFAULT_RESOURCE);
   });
