@@ -78,7 +78,7 @@ struct CreateIssueView: View {
             }
             .sensoryFeedback(.success, trigger: created)
             .task {
-                titleFocused = true
+                titleFocused = !Self.auditFixture
                 if assignee == nil, let agent = UserDefaults.standard.string(forKey: "defaultAgentId"), !agent.isEmpty {
                     assignee = "agent:\(agent)"
                 }
@@ -86,6 +86,16 @@ struct CreateIssueView: View {
                 if teamId.isEmpty { teamId = TeamMemory().pick(from: catalog.teams)?.id ?? "" }
             }
         }
+    }
+
+    /// The fixture-mode audit renders compose without the keyboard: the system
+    /// keyboard's suggestion bar is not app UI and has undescribed cells.
+    private static var auditFixture: Bool {
+        #if DEBUG
+        FixtureMode.isActive
+        #else
+        false
+        #endif
     }
 
     private func open(_ which: ComposeSheet) {
