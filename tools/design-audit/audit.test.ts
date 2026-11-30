@@ -11,6 +11,7 @@ import {
   countRawControls,
   countWebRules,
   iosOwner,
+  isStaticSource,
   maskSource,
   routeOf,
   runAudit,
@@ -116,7 +117,8 @@ describe("web audit", () => {
     "apps/web/app/(app)/board/page.tsx": 'import { Col } from "@/components/col"; export default function P() { return <Col />; }',
     "apps/web/app/(app)/board/loading.tsx": "export default function L() { return null; }",
     "apps/web/app/(app)/board/error.tsx": "export default function E() { return null; }",
-    "apps/web/app/(app)/triage/page.tsx": "export default function P() { return <button className=\"x\">t</button>; }",
+    "apps/web/app/(app)/triage/page.tsx":
+      "export default async function P() { await load(); return <button className=\"x\">t</button>; }",
     "apps/web/app/(app)/mystery/page.tsx": "export default function P() { return null; }",
     "apps/web/app/(design)/design/mocks/page.tsx": "export default function P() { return <button>mock</button>; }",
     "apps/web/components/col.tsx": "export function Col() { return <input />; }",
@@ -130,7 +132,51 @@ describe("web audit", () => {
     expect(triage).toMatchObject({ loading: "missing", error: "missing", errorInheritedFrom: "(app)", loadingInheritedFrom: null });
     expect(triage?.violations).toContain("rule 2: no own error.tsx");
     const root = web.pages.find((p) => p.route === "/");
-    expect(root).toMatchObject({ loading: "missing", error: "missing", errorInheritedFrom: null });
+    expect(root).toMatchObject({ loading: "static", error: "static", static: true });
+  });
+
+  it("exempts a static page and adds no rule 2 violation", () => {
+    const web = auditWeb(
+      fixtureRoot({
+        "apps/web/app/layout.tsx": "export default function L() { return null; }",
+        "apps/web/app/(legal)/terms/page.tsx":
+          'import { Doc } from "@/components/doc"; export default function P() { return <Doc />; }',
+        "apps/web/components/doc.tsx": "export function Doc() { return <article>terms</article>; }",
+      }),
+    );
+    const terms = web.pages.find((p) => p.route === "/terms");
+    expect(terms).toMatchObject({ static: true, loading: "static", error: "static" });
+    expect(terms?.violations).toEqual([]);
+    expect(web.totals).toMatchObject({ missingLoading: 0, missingError: 0, staticPages: 1 });
+  });
+
+  it("does not exempt an async default export, an await or a fetch in a reached module", () => {
+    const web = auditWeb(
+      fixtureRoot({
+        "apps/web/app/layout.tsx": "export default function L() { return null; }",
+        "apps/web/app/(legal)/status/page.tsx":
+          "export default async function P() { return <main />; }",
+        "apps/web/app/(legal)/reached/page.tsx":
+          'import { load } from "@/lib/load"; export default function P() { return <main>{String(load)}</main>; }',
+        "apps/web/lib/load.ts": "export async function load() { return await Promise.resolve(1); }",
+        "apps/web/app/(legal)/client/page.tsx":
+          '"use client"; export default function P() { fetch("/api/x"); return <main />; }',
+        "apps/web/app/(legal)/hook/page.tsx":
+          'import { useQuery } from "@tanstack/react-query"; export default function P() { useQuery({}); return <main />; }',
+      }),
+    );
+    for (const route of ["/status", "/reached", "/client", "/hook"]) {
+      const row = web.pages.find((p) => p.route === route);
+      expect(row, route).toMatchObject({ static: false, loading: "missing", error: "missing" });
+      expect(row?.violations, route).toEqual(["rule 2: no own loading.tsx", "rule 2: no own error.tsx"]);
+    }
+    expect(web.totals).toMatchObject({ missingLoading: 4, missingError: 4, staticPages: 0 });
+  });
+
+  it("ignores await and fetch that only appear in comments or strings", () => {
+    expect(isStaticSource('// await fetch(x)\nexport default function P() { return <p>{"await fetch("}</p>; }')).toBe(true);
+    expect(isStaticSource("export default async function P() { return null; }")).toBe(false);
+    expect(isStaticSource("export function P() { useEffect(() => {}, []); return null; }")).toBe(false);
   });
 
   it("follows local imports for controls and excludes the design mocks group", () => {

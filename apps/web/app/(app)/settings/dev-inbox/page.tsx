@@ -1,3 +1,4 @@
+import { EmptyState } from "@tallyline/silver-lining/react";
 import { SettingsHeader } from "@/components/settings/settings-header";
 import { api } from "@/lib/api";
 
@@ -23,24 +24,31 @@ export default async function DevInboxPage() {
       <SettingsHeader title="Dev inbox" />
       <div className="mx-auto w-full max-w-3xl space-y-3 p-4">
         {!res.ok ? (
-          <p className="text-[13px] text-ink-subtle">
-            {res.status === 404
-              ? "The dev inbox is off: it only exists with MAIL_TRANSPORT=log outside production."
-              : "Only instance admins can read the dev inbox."}
-          </p>
+          <EmptyState
+            compact
+            flavor="permission"
+            title="Dev inbox unavailable"
+            reason={
+              res.status === 404
+                ? "The dev inbox is off: it only exists with MAIL_TRANSPORT=log outside production."
+                : "Only instance admins can read the dev inbox."
+            }
+          />
         ) : messages.length === 0 ? (
-          <p className="text-[13px] text-ink-subtle">
-            No mail yet. Password reset and email confirmation messages appear here while MAIL_TRANSPORT=log.
-          </p>
+          <EmptyState
+            compact
+            title="No mail"
+            reason="No mail yet. Password reset and email confirmation messages appear here while MAIL_TRANSPORT=log."
+          />
         ) : (
-          <ul className="space-y-3" aria-label="Captured mail">
+          <ul aria-label="Captured mail">
             {messages.map((m) => (
-              <li key={m.id} className="rounded-md border border-lining bg-surface-1 p-4">
-                <p className="text-[13px] font-medium text-ink">{m.subject}</p>
-                <p className="mt-1 font-mono text-[11px] text-ink-subtle">
+              <li key={m.id} className="border-b border-lining-faint py-3">
+                <p className="text-body font-medium text-ink">{m.subject}</p>
+                <p className="mt-1 font-mono text-micro text-ink-subtle">
                   to {m.to} · {m.kind} · <time dateTime={m.sentAt}>{m.sentAt}</time>
                 </p>
-                <pre className="mt-3 whitespace-pre-wrap break-all font-mono text-[12px] text-ink-muted">{m.text}</pre>
+                <pre className="mt-3 whitespace-pre-wrap break-all font-mono text-xs text-ink-muted">{m.text}</pre>
               </li>
             ))}
           </ul>

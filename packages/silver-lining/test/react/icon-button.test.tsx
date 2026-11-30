@@ -20,9 +20,9 @@ describe("IconButton", () => {
 
   it("reveals the tooltip on hover and keyboard focus only", () => {
     const { container } = render(<IconButton label="Close" icon={<svg />} />);
-    const tip = container.querySelector("[aria-hidden].opacity-0");
-    expect(tip?.getAttribute("class")).toContain("group-hover:opacity-100");
-    expect(tip?.getAttribute("class")).toContain("group-has-[:focus-visible]:opacity-100");
+    const tip = container.querySelector("[aria-hidden].hidden");
+    expect(tip?.getAttribute("class")).toContain("group-hover:block");
+    expect(tip?.getAttribute("class")).toContain("group-has-[:focus-visible]:block");
   });
 
   it("sizes md 32 px and sm 28 px", () => {

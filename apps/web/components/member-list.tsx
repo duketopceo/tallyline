@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, EmptyState, Notice, Select, Table, type Column } from "@tallyline/silver-lining/react";
+import { ConfirmDialog } from "@/components/settings/ui";
 
 export interface MemberRow {
   id: string;
@@ -64,102 +66,84 @@ export function MemberList({
     await call(member, { method: "DELETE" }, "could not remove member");
   }
 
+  const columns: Column<MemberRow>[] = [
+    {
+      key: "name",
+      header: "Name",
+      width: "30%",
+      cell: (m) => (
+        <span className="text-ink">
+          {m.name}
+          {m.userId === selfId && <span className="ml-2 font-mono text-micro text-ink-tertiary">you</span>}
+        </span>
+      ),
+      title: (m) => m.name,
+    },
+    { key: "email", header: "Email", width: "36%", cell: (m) => m.email },
+    {
+      key: "role",
+      header: "Role",
+      width: "18%",
+      cell: (m) =>
+        canAdmin ? (
+          <Select
+            label={`Role for ${m.name}`}
+            labelHidden
+            size="sm"
+            value={m.role}
+            disabled={busy === m.id}
+            onChange={(e) => changeRole(m, e.target.value)}
+          >
+            {ROLE_ORDER.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </Select>
+        ) : (
+          <span className="font-mono text-xs uppercase text-ink-subtle">{m.role}</span>
+        ),
+      title: (m) => m.role,
+    },
+    ...(canAdmin
+      ? [
+          {
+            key: "actions",
+            header: "",
+            width: "16%",
+            cell: (m: MemberRow) => (
+              <Button variant="ghost" size="sm" onClick={() => setConfirmRemove(m)} disabled={busy === m.id}>
+                remove
+              </Button>
+            ),
+            title: () => "",
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div className="p-4">
       {error && (
-        <p
-          role="alert"
-          className="mb-3 rounded-sm border border-lining-bright px-3 py-2 text-sm text-ink-muted"
-        >
-          {error}
-        </p>
+        <div className="mb-3">
+          <Notice tone="error" title={error} />
+        </div>
       )}
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-lining-faint text-left font-mono text-[10px] uppercase tracking-wider text-ink-tertiary">
-            <th className="pb-2 font-normal">Name</th>
-            <th className="pb-2 font-normal">Email</th>
-            <th className="pb-2 font-normal">Role</th>
-            {canAdmin && <th className="pb-2 font-normal" />}
-          </tr>
-        </thead>
-        <tbody>
-          {members.map((m) => (
-            <tr key={m.id} className="border-b border-lining-faint">
-              <td className="py-2.5 pr-4 text-ink">
-                {m.name}
-                {m.userId === selfId && (
-                  <span className="ml-2 font-mono text-[10px] text-ink-tertiary">
-                    you
-                  </span>
-                )}
-              </td>
-              <td className="py-2.5 pr-4 text-ink-muted">{m.email}</td>
-              <td className="py-2.5 pr-4">
-                {canAdmin ? (
-                  <select
-                    aria-label={`Role for ${m.name}`}
-                    value={m.role}
-                    disabled={busy === m.id}
-                    onChange={(e) => changeRole(m, e.target.value)}
-                    className="rounded-sm border border-lining bg-surface-2 px-2 py-1 text-xs text-ink outline-none focus:border-lining-strong"
-                  >
-                    {ROLE_ORDER.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-ink-subtle">
-                    {m.role}
-                  </span>
-                )}
-              </td>
-              {canAdmin && (
-                <td className="py-2.5 text-right">
-                  <button
-                    onClick={() => setConfirmRemove(m)}
-                    disabled={busy === m.id}
-                    className="rounded-sm px-2 py-1 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink disabled:opacity-50"
-                  >
-                    remove
-                  </button>
-                </td>
-              )}
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      {members.length === 0 ? (
+        <EmptyState title="No members" reason="This workspace has no members yet. Invite people from the Invites page." />
+      ) : (
+        <Table label="Members" columns={columns} rows={members} rowKey={(m) => m.id} />
+      )}
 
       {confirmRemove && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-6"
+        <ConfirmDialog
+          title="Remove member"
+          confirmLabel="remove"
+          onConfirm={() => remove(confirmRemove)}
+          onCancel={() => setConfirmRemove(null)}
         >
-          <div className="w-full max-w-sm rounded-md border border-lining bg-surface-1 p-5">
-            <h2 className="text-sm font-semibold">Remove member</h2>
-            <p className="mt-2 text-sm text-ink-subtle">
-              Remove {confirmRemove.name} ({confirmRemove.email}) from this
-              workspace? Their sessions and tokens stop working immediately.
-            </p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                onClick={() => setConfirmRemove(null)}
-                className="rounded-sm px-3 py-1.5 text-sm text-ink-subtle hover:bg-surface-2"
-              >
-                cancel
-              </button>
-              <button
-                onClick={() => remove(confirmRemove)}
-                className="rounded-sm bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-500"
-              >
-                remove
-              </button>
-            </div>
-          </div>
-        </div>
+          Remove {confirmRemove.name} ({confirmRemove.email}) from this workspace? Their sessions and tokens stop working immediately.
+        </ConfirmDialog>
       )}
     </div>
   );

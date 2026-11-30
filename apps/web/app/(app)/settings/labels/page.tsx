@@ -21,7 +21,7 @@ export default async function LabelsPage() {
       <SettingsHeader
         title="Labels"
         actions={
-        <span className="font-mono text-[11px] text-ink-tertiary">
+        <span className="font-mono text-xs tabular-nums text-ink-tertiary">
           {rows.length}
         </span>
         }

@@ -24,13 +24,13 @@ export function SettingsHeader({
       {back && (
         <Link
           href={back.href}
-          className="-ml-1 flex h-8 items-center gap-1 rounded-sm pl-0.5 pr-1.5 text-body text-ink-subtle hover:bg-surface-2 hover:text-ink md:hidden"
+          className="-ml-1 flex h-8 items-center gap-1 rounded-sm pl-0.5 pr-1.5 text-body text-ink-subtle hover:bg-surface-2 hover:text-ink md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           <IconCollapse size={14} aria-hidden="true" />
           {back.label}
         </Link>
       )}
-      <h1 className="min-w-0 truncate text-sm font-semibold">{title}</h1>
+      <h1 className="min-w-0 truncate text-body font-semibold">{title}</h1>
       {(meta || actions) && (
         <div className="ml-auto flex shrink-0 items-center gap-3 font-mono text-micro text-ink-tertiary">
           {meta && <span>{meta}</span>}

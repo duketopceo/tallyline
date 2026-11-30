@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, Input, Notice, Select } from "@tallyline/silver-lining/react";
 import {
   buildConfigBody,
   revealFrom,
@@ -24,12 +25,6 @@ export interface TeamOption {
   key: string;
   name: string;
 }
-
-const ghostButtonClass =
-  "rounded-sm px-2 py-1 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink";
-
-const fieldClass =
-  "h-8 rounded-sm border border-lining bg-surface-2 px-2 text-[13px] text-ink outline-none placeholder:text-ink-tertiary focus:border-lining-strong disabled:opacity-50";
 
 export function GlitchtipPanel({
   status,
@@ -126,7 +121,7 @@ export function GlitchtipPanel({
         <h2 id="glitchtip-heading" className="text-sm font-semibold">
           GlitchTip
         </h2>
-        <span className="font-mono text-[11px] text-ink-tertiary">
+        <span className="font-mono text-micro text-ink-tertiary">
           {configured
             ? `${status.enabled ? "on" : "off"} · secret …${status.tokenLast4}${
                 status.lastReceivedAt ? ` · last alert ${status.lastReceivedAt.slice(0, 16).replace("T", " ")}` : " · no alerts yet"
@@ -141,37 +136,37 @@ export function GlitchtipPanel({
       </p>
 
       {error && (
-        <p role="alert" className="mb-3 rounded-sm border border-lining-bright px-3 py-2 text-sm text-ink-muted">
-          {error}
-        </p>
+        <div className="mb-3">
+          <Notice tone="error" title={error} />
+        </div>
       )}
 
       {reveal && (
-        <div className="mb-4 rounded-sm border border-lining-strong bg-surface-2 p-3">
+        <div className="mb-4 border-y border-lining-strong py-3">
           <p className="mb-2 text-sm text-ink">
             Webhook URL. It is shown once; copy it into GlitchTip now.
           </p>
-          <div className="flex items-center gap-2">
-            <input
-              readOnly
-              value={reveal.webhookUrl}
-              aria-label="GlitchTip webhook URL"
-              onFocus={(e) => e.currentTarget.select()}
-              className={`${fieldClass} w-full font-mono text-[12px]`}
-            />
-            <button
-              onClick={copy}
-              className={ghostButtonClass}
-            >
+          <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1">
+              <Input
+                readOnly
+                value={reveal.webhookUrl}
+                label="GlitchTip webhook URL"
+                labelHidden
+                onFocus={(e) => e.currentTarget.select()}
+                className="font-mono text-xs"
+              />
+            </div>
+            <Button variant="ghost" onClick={copy}>
               {copied ? "copied" : "copy"}
-            </button>
+            </Button>
           </div>
         </div>
       )}
 
       <table className="mb-3 w-full max-w-xl text-sm">
         <thead>
-          <tr className="border-b border-lining-faint text-left font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+          <tr className="border-b border-lining-faint text-left font-mono text-micro uppercase tracking-wider text-ink-tertiary">
             <th className="pb-2 font-normal">GlitchTip project</th>
             <th className="pb-2 font-normal">Team</th>
             <th className="pb-2 font-normal" />
@@ -181,20 +176,23 @@ export function GlitchtipPanel({
           {rows.map((r, i) => (
             <tr key={i} className="border-b border-lining-faint">
               <td className="py-2 pr-3">
-                <input
+                <Input
+                  size="sm"
                   value={r.name}
-                  aria-label={`GlitchTip project name, row ${i + 1}`}
+                  label={`GlitchTip project name, row ${i + 1}`}
+                  labelHidden
                   placeholder="project name"
                   onChange={(e) => updateRow(i, { name: e.target.value })}
-                  className={`${fieldClass} w-full font-mono`}
+                  className="font-mono"
                 />
               </td>
               <td className="py-2 pr-3">
-                <select
+                <Select
+                  size="sm"
                   value={r.team}
-                  aria-label={`Team for row ${i + 1}`}
+                  label={`Team for row ${i + 1}`}
+                  labelHidden
                   onChange={(e) => updateRow(i, { team: e.target.value })}
-                  className={fieldClass}
                 >
                   <option value="">choose team</option>
                   {teams.map((t) => (
@@ -202,16 +200,17 @@ export function GlitchtipPanel({
                       {t.key} · {t.name}
                     </option>
                   ))}
-                </select>
+                </Select>
               </td>
               <td className="py-2 text-right">
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setRows(rows.filter((_, j) => j !== i))}
                   aria-label={`Remove row ${i + 1}`}
-                  className={ghostButtonClass}
                 >
                   remove
-                </button>
+                </Button>
               </td>
             </tr>
           ))}
@@ -226,54 +225,36 @@ export function GlitchtipPanel({
       </table>
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <button
-          onClick={() => setRows([...rows, { name: "", team: "" }])}
-          className={ghostButtonClass}
-        >
+        <Button variant="ghost" size="sm" onClick={() => setRows([...rows, { name: "", team: "" }])}>
           add project
-        </button>
-        <label className="flex items-center gap-2 text-sm text-ink-subtle">
-          Default team for unmapped projects
-          <select
-            value={dflt}
-            onChange={(e) => setDflt(e.target.value)}
-            aria-label="Default team for unmapped projects"
-            className={fieldClass}
-          >
-            <option value="">reject them</option>
-            {teams.map((t) => (
-              <option key={t.key} value={t.key}>
-                {t.key} · {t.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        </Button>
+        <Select
+          size="sm"
+          value={dflt}
+          label="Default team for unmapped projects"
+          onChange={(e) => setDflt(e.target.value)}
+        >
+          <option value="">reject them</option>
+          {teams.map((t) => (
+            <option key={t.key} value={t.key}>
+              {t.key} · {t.name}
+            </option>
+          ))}
+        </Select>
       </div>
 
       <div className="flex items-center gap-3">
-        <button
-          onClick={save}
-          disabled={busy}
-          className="rounded-sm border border-lining px-3 py-1.5 text-sm text-ink hover:bg-surface-2 disabled:opacity-50"
-        >
+        <Button onClick={save} disabled={busy}>
           {configured ? "Save mapping" : "Set up GlitchTip"}
-        </button>
+        </Button>
         {configured && (
           <>
-            <button
-              onClick={rotate}
-              disabled={busy}
-              className={`${ghostButtonClass} disabled:opacity-50`}
-            >
+            <Button variant="ghost" size="sm" onClick={rotate} disabled={busy}>
               rotate secret
-            </button>
-            <button
-              onClick={remove}
-              disabled={busy}
-              className={`${ghostButtonClass} disabled:opacity-50`}
-            >
+            </Button>
+            <Button variant="ghost" size="sm" onClick={remove} disabled={busy}>
               delete
-            </button>
+            </Button>
           </>
         )}
       </div>

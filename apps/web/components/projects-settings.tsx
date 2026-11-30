@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, EmptyState, IconButton, Input, Notice, Select } from "@tallyline/silver-lining/react";
 import { ProjectIcon } from "@/components/project-icon";
 import { isPublicLogoUrl, normalizeLogoInput } from "@/lib/project-logo";
 
@@ -128,12 +129,9 @@ export function ProjectsSettings({ projects }: { projects: ProjectRow[] }) {
   return (
     <div className="mx-auto w-full max-w-2xl p-4">
       {error && (
-        <p
-          role="alert"
-          className="mb-3 rounded-sm border border-lining-bright px-3 py-2 text-sm text-ink-muted"
-        >
-          {error}
-        </p>
+        <div className="mb-3">
+          <Notice tone="error" title={error} />
+        </div>
       )}
 
       <form
@@ -143,90 +141,93 @@ export function ProjectsSettings({ projects }: { projects: ProjectRow[] }) {
           void create();
         }}
       >
-        <div className="flex items-center gap-2">
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="New project name"
-            required
-            maxLength={200}
-            className="min-w-0 flex-1 rounded-sm border border-control bg-surface-1 px-2 py-1.5 text-[13px] text-ink placeholder:text-ink-disabled focus-visible:outline-2 focus-visible:outline-accent"
-          />
-          <button
-            type="submit"
-            disabled={busy === "form" || !name.trim()}
-            className="rounded-sm bg-accent px-3 py-1.5 text-[13px] font-medium text-on-accent disabled:opacity-50"
-          >
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <Input
+              label="New project name"
+              labelHidden
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="New project name"
+              required
+              maxLength={200}
+            />
+          </div>
+          <Button type="submit" variant="primary" disabled={busy === "form" || !name.trim()}>
             Add project
-          </button>
+          </Button>
         </div>
-        <input
+        <Input
+          label="Description (optional)"
+          labelHidden
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Description (optional)"
-          className="rounded-sm border border-control bg-surface-1 px-2 py-1.5 text-[13px] text-ink placeholder:text-ink-disabled focus-visible:outline-2 focus-visible:outline-accent"
         />
       </form>
 
       {projects.length === 0 ? (
-        <p className="py-8 text-center text-sm text-ink-subtle">
-          No projects yet. Projects group issues across cycles — set one from
-          an issue's property rail.
-        </p>
+        <EmptyState
+          title="No projects yet"
+          reason="Projects group issues across cycles. Set one from an issue's property rail."
+        />
       ) : (
         <>
           <p className="mb-2 text-xs text-ink-subtle">
             Click a project&apos;s logo to add or change it.
           </p>
-        <ul className="divide-y divide-lining-faint rounded-sm border border-lining">
+        <ul className="divide-y divide-lining-faint border-y border-lining-faint">
           {projects.map((p) => (
             <li key={p.id} className="px-3 py-2">
               <div className="flex items-center gap-3">
-                <button
-                  type="button"
+                <IconButton
+                  size="sm"
+                  label={`Logo for ${p.name}`}
+                  title={p.iconUrl ? "Change logo" : "Add a logo"}
+                  aria-expanded={logoEdit === p.id}
+                  icon={<ProjectIcon name={p.name} iconUrl={p.iconUrl} size={20} />}
                   onClick={() => {
                     setLogoEdit((cur) => (cur === p.id ? null : p.id));
                     setLogoDraft((d) =>
                       p.id in d ? d : { ...d, [p.id]: p.iconUrl ?? "" },
                     );
                   }}
-                  aria-expanded={logoEdit === p.id}
-                  aria-label={`Logo for ${p.name}`}
-                  title={p.iconUrl ? "Change logo" : "Add a logo"}
-                  className="shrink-0 rounded-xs hover:ring-1 hover:ring-lining-bright focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <ProjectIcon name={p.name} iconUrl={p.iconUrl} size={20} />
-                </button>
+                />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px] text-ink">
+                  <span className="block truncate text-body text-ink">
                     {p.name}
                   </span>
                   {p.description && (
-                    <span className="block truncate text-[12px] text-ink-subtle">
+                    <span className="block truncate text-xs text-ink-subtle">
                       {p.description}
                     </span>
                   )}
                 </span>
                 {p.targetDate && (
-                  <span className="shrink-0 font-mono text-[11px] text-ink-tertiary">
+                  <span className="shrink-0 font-mono text-xs tabular-nums text-ink-tertiary">
                     → {new Date(p.targetDate).toLocaleDateString()}
                   </span>
                 )}
-                <select
-                  value={p.status}
-                  onChange={(e) => void setStatus(p, e.target.value)}
-                  disabled={busy === p.id}
-                  aria-label={`Status for ${p.name}`}
-                  className="rounded-sm border border-control bg-surface-1 px-1.5 py-1 font-mono text-[11px] text-ink-muted focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  {STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
+                <div className="w-32 shrink-0">
+                  <Select
+                    label={`Status for ${p.name}`}
+                    labelHidden
+                    size="sm"
+                    value={p.status}
+                    onChange={(e) => void setStatus(p, e.target.value)}
+                    disabled={busy === p.id}
+                    className="font-mono"
+                  >
+                    {STATUSES.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+                <Button
+                  variant="danger"
+                  size="sm"
                   onClick={() =>
                     void run(
                       `/api/projects/${p.id}`,
@@ -236,10 +237,9 @@ export function ProjectsSettings({ projects }: { projects: ProjectRow[] }) {
                     )
                   }
                   disabled={busy === p.id}
-                  className="font-mono text-[11px] text-ink-subtle hover:text-danger disabled:opacity-50"
                 >
                   delete
-                </button>
+                </Button>
               </div>
               {logoEdit === p.id && (
                 <form
@@ -249,31 +249,27 @@ export function ProjectsSettings({ projects }: { projects: ProjectRow[] }) {
                     void saveLogo(p);
                   }}
                 >
-                  <input
-                    value={logoDraft[p.id] ?? ""}
-                    onChange={(e) =>
-                      setLogoDraft((d) => ({ ...d, [p.id]: e.target.value }))
-                    }
-                    placeholder="https://example.com/logo.svg"
-                    aria-label={`Logo URL for ${p.name}`}
-                    autoFocus
-                    spellCheck={false}
-                    className="min-w-0 flex-1 rounded-sm border border-control bg-surface-1 px-2 py-1 font-mono text-xs text-ink placeholder:text-ink-disabled focus-visible:outline-2 focus-visible:outline-accent"
-                  />
-                  <button
-                    type="submit"
-                    disabled={busy === p.id}
-                    className="rounded-sm bg-accent px-2.5 py-1 text-xs font-medium text-on-accent disabled:opacity-50"
-                  >
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      label={`Logo URL for ${p.name}`}
+                      labelHidden
+                      size="sm"
+                      value={logoDraft[p.id] ?? ""}
+                      onChange={(e) =>
+                        setLogoDraft((d) => ({ ...d, [p.id]: e.target.value }))
+                      }
+                      placeholder="https://example.com/logo.svg"
+                      autoFocus
+                      spellCheck={false}
+                      className="font-mono"
+                    />
+                  </div>
+                  <Button type="submit" variant="primary" size="sm" disabled={busy === p.id}>
                     Save
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setLogoEdit(null)}
-                    className="rounded-sm px-2 py-1 text-xs text-ink-subtle hover:text-ink"
-                  >
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={() => setLogoEdit(null)}>
                     Cancel
-                  </button>
+                  </Button>
                 </form>
               )}
             </li>

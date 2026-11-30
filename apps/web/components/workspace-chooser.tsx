@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, Notice } from "@tallyline/silver-lining/react";
 import { DEFAULT_LANDING } from "@/lib/landing";
 
 interface Membership {
@@ -41,28 +42,19 @@ export function WorkspaceChooser({
 
   return (
     <div className="mt-5 space-y-2">
-      {error && (
-        <p
-          role="alert"
-          className="rounded-sm border border-lining-bright px-3 py-2 text-sm text-ink-muted"
-        >
-          {error}
-        </p>
-      )}
+      {error && <Notice tone="error" title={error} />}
       {memberships.map((m) => (
-        <button
+        <Button
           key={m.workspaceId}
           onClick={() => pick(m.workspaceSlug)}
           disabled={pending !== null}
-          className="flex w-full items-center justify-between rounded-sm border border-lining bg-surface-2 px-4 py-3 text-left hover:border-lining-strong disabled:opacity-60"
+          className="h-auto w-full justify-between px-4 py-3 text-left"
         >
-          <span className="text-sm font-medium text-ink">
-            {m.workspaceSlug}
-          </span>
-          <span className="font-mono text-[11px] uppercase tracking-widest text-ink-subtle">
+          <span className="text-sm font-medium text-ink">{m.workspaceSlug}</span>
+          <span className="font-mono text-micro uppercase tracking-widest text-ink-subtle">
             {pending === m.workspaceSlug ? "entering…" : m.role}
           </span>
-        </button>
+        </Button>
       ))}
     </div>
   );

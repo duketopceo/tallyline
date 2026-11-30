@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, Checkbox, EmptyState, Input, Notice, Section, Select } from "@tallyline/silver-lining/react";
 
 export interface CycleRow {
   id: string;
@@ -35,8 +36,6 @@ function AutoSchedule({ team }: { team: TeamRow }) {
   const [tz, setTz] = useState(team.timezone ?? "");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
-  const field =
-    "rounded-sm border border-control bg-surface-1 px-1.5 py-1 text-[12px] text-ink focus-visible:outline-2 focus-visible:outline-accent";
 
   async function save() {
     setBusy(true);
@@ -69,35 +68,26 @@ function AutoSchedule({ team }: { team: TeamRow }) {
         void save();
       }}
     >
-      <span className="w-10 font-mono text-[12px] text-ink">{team.key}</span>
-      <label className="flex items-center gap-1.5 text-[12px] text-ink-subtle">
-        <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} className="accent-accent" />
-        Auto-schedule
-      </label>
-      <label className="flex items-center gap-1.5 text-[12px] text-ink-subtle">
-        Starts
-        <select value={weekday} onChange={(e) => setWeekday(Number(e.target.value))} className={field}>
-          {WEEKDAYS.map((w, i) => (
-            <option key={w} value={i}>{w}</option>
-          ))}
-        </select>
-      </label>
-      <label className="flex items-center gap-1.5 text-[12px] text-ink-subtle">
-        Days
-        <input type="number" min={1} max={28} value={length} onChange={(e) => setLength(Number(e.target.value))} className={`${field} w-14`} />
-      </label>
-      <label className="flex items-center gap-1.5 text-[12px] text-ink-subtle">
-        Upcoming
-        <input type="number" min={1} max={6} value={ahead} onChange={(e) => setAhead(Number(e.target.value))} className={`${field} w-12`} />
-      </label>
-      <label className="flex items-center gap-1.5 text-[12px] text-ink-subtle">
-        Timezone
-        <input value={tz} onChange={(e) => setTz(e.target.value)} placeholder="UTC" maxLength={64} className={`${field} w-40 font-mono`} />
-      </label>
-      <button type="submit" disabled={busy} className="rounded-sm bg-accent px-3 py-1 text-[12px] font-medium text-on-accent disabled:opacity-50">
+      <span className="w-10 pb-1.5 font-mono text-xs text-ink">{team.key}</span>
+      <Checkbox label="Auto-schedule" checked={enabled} onChange={(e) => setEnabled(e.target.checked)} />
+      <Select label="Starts" size="sm" value={weekday} onChange={(e) => setWeekday(Number(e.target.value))}>
+        {WEEKDAYS.map((w, i) => (
+          <option key={w} value={i}>{w}</option>
+        ))}
+      </Select>
+      <div className="w-16">
+        <Input label="Days" size="sm" type="number" min={1} max={28} value={length} onChange={(e) => setLength(Number(e.target.value))} className="tabular-nums" />
+      </div>
+      <div className="w-20">
+        <Input label="Upcoming" size="sm" type="number" min={1} max={6} value={ahead} onChange={(e) => setAhead(Number(e.target.value))} className="tabular-nums" />
+      </div>
+      <div className="w-40">
+        <Input label="Timezone" size="sm" value={tz} onChange={(e) => setTz(e.target.value)} placeholder="UTC" maxLength={64} className="font-mono" />
+      </div>
+      <Button type="submit" variant="primary" size="sm" loading={busy} loadingLabel="Saving…">
         Save
-      </button>
-      {msg && <span role="status" className="text-[12px] text-ink-subtle">{msg}</span>}
+      </Button>
+      {msg && <span role="status" className="text-xs text-ink-subtle">{msg}</span>}
     </form>
   );
 }
@@ -186,123 +176,108 @@ export function CyclesSettings({
   return (
     <div className="mx-auto w-full max-w-2xl p-4">
       {error && (
-        <p
-          role="alert"
-          className="mb-3 rounded-sm border border-lining-bright px-3 py-2 text-sm text-ink-muted"
-        >
-          {error}
-        </p>
+        <div className="mb-3">
+          <Notice tone="error" title={error} />
+        </div>
       )}
 
-      <section aria-label="Weekly auto-schedule" className="mb-4">
-        <h2 className="mb-1 text-[13px] font-semibold text-ink">Weekly auto-schedule</h2>
-        <p className="mb-2 text-[12px] text-ink-subtle">
-          Keeps the current cycle and the next few ready, starting at local midnight in the timezone below (UTC when empty).
-        </p>
-        <div className="divide-y divide-lining-faint rounded-sm border border-lining">
+      <Section
+        title="Weekly auto-schedule"
+        hint="Keeps the current cycle and the next few ready, starting at local midnight in the timezone below (UTC when empty)."
+        className="mb-4"
+      >
+        <div className="mt-2 divide-y divide-lining-faint">
           {teams.map((t) => (
             <AutoSchedule key={`${t.id}:${t.cycleAutoEnabled}:${t.cycleLengthDays}:${t.cycleStartWeekday}:${t.cycleUpcomingCount}:${t.timezone}`} team={t} />
           ))}
         </div>
-      </section>
+      </Section>
 
       <form
-        className="mb-4 flex flex-wrap items-center gap-2"
+        className="mb-4 flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
           void create();
         }}
       >
         {teams.length > 1 && (
-          <select
-            value={teamKey}
-            onChange={(e) => setTeamKey(e.target.value)}
-            aria-label="Team"
-            className="rounded-sm border border-control bg-surface-1 px-1.5 py-1.5 font-mono text-[12px] text-ink focus-visible:outline-2 focus-visible:outline-accent"
-          >
+          <Select label="Team" labelHidden value={teamKey} onChange={(e) => setTeamKey(e.target.value)} className="font-mono">
             {teams.map((t) => (
               <option key={t.id} value={t.key}>
                 {t.key}
               </option>
             ))}
-          </select>
+          </Select>
         )}
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="Name (optional)"
-          maxLength={120}
-          className="min-w-0 flex-1 basis-36 rounded-sm border border-control bg-surface-1 px-2 py-1.5 text-[13px] text-ink placeholder:text-ink-disabled focus-visible:outline-2 focus-visible:outline-accent"
-        />
-        <input
+        <div className="min-w-0 flex-1 basis-36">
+          <Input
+            label="Name (optional)"
+            labelHidden
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Name (optional)"
+            maxLength={120}
+          />
+        </div>
+        <Input
+          label="Starts on"
+          labelHidden
           type="date"
           value={startsAt}
           onChange={(e) => setStartsAt(e.target.value)}
           required
-          aria-label="Starts on"
-          className="rounded-sm border border-control bg-surface-1 px-2 py-1.5 font-mono text-[12px] text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          className="font-mono tabular-nums"
         />
-        <input
+        <Input
+          label="Ends on"
+          labelHidden
           type="date"
           value={endsAt}
           onChange={(e) => setEndsAt(e.target.value)}
           required
-          aria-label="Ends on"
-          className="rounded-sm border border-control bg-surface-1 px-2 py-1.5 font-mono text-[12px] text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          className="font-mono tabular-nums"
         />
-        <label className="flex items-center gap-1.5 font-mono text-[11px] text-ink-subtle">
-          <input
-            type="checkbox"
-            checked={active}
-            onChange={(e) => setActive(e.target.checked)}
-            className="accent-accent"
-          />
-          active
-        </label>
-        <button
-          type="submit"
-          disabled={busy === "form" || !teamKey || !startsAt || !endsAt}
-          className="rounded-sm bg-accent px-3 py-1.5 text-[13px] font-medium text-on-accent disabled:opacity-50"
-        >
+        <Checkbox label="active" checked={active} onChange={(e) => setActive(e.target.checked)} />
+        <Button type="submit" variant="primary" disabled={busy === "form" || !teamKey || !startsAt || !endsAt}>
           Add cycle
-        </button>
+        </Button>
       </form>
 
       {cycles.length === 0 ? (
-        <p className="py-8 text-center text-sm text-ink-subtle">
-          No cycles yet. A cycle is a dated work window per team — the Cycle
-          view (<kbd className="font-mono">g c</kbd>) scopes issues to it.
-        </p>
+        <EmptyState
+          title="No cycles yet"
+          reason={
+            <>
+              A cycle is a dated work window per team. The Cycle view (<kbd className="font-mono">g c</kbd>) scopes issues to it.
+            </>
+          }
+        />
       ) : (
-        <ul className="divide-y divide-lining-faint rounded-sm border border-lining">
+        <ul className="divide-y divide-lining-faint border-y border-lining-faint">
           {cycles.map((c) => (
             <li key={c.id} className="flex items-center gap-3 px-3 py-2">
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[13px] text-ink">
+                <span className="block truncate text-body text-ink">
                   {teamName(c.teamId)} #{c.number}
                   {c.name ? ` — ${c.name}` : ""}
                 </span>
-                <span className="block font-mono text-[11px] text-ink-tertiary">
+                <span className="block font-mono text-xs tabular-nums text-ink-tertiary">
                   {day(c.startsAt)} → {day(c.endsAt)}
                 </span>
               </span>
               {c.isActive && (
-                <span className="rounded-full border border-accent px-2 py-0.5 font-mono text-[11px] text-accent">
+                <span className="rounded-full border border-accent px-2 py-0.5 font-mono text-xs text-accent">
                   active
                 </span>
               )}
               {!c.isActive && (
-                <button
-                  type="button"
-                  onClick={() => void patch(c, { isActive: true })}
-                  disabled={busy === c.id}
-                  className="font-mono text-[11px] text-ink-subtle hover:text-ink disabled:opacity-50"
-                >
+                <Button variant="ghost" size="sm" onClick={() => void patch(c, { isActive: true })} disabled={busy === c.id}>
                   activate
-                </button>
+                </Button>
               )}
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() =>
                   void run(
                     `/api/cycles/${c.id}/complete`,
@@ -312,12 +287,12 @@ export function CyclesSettings({
                   )
                 }
                 disabled={busy === c.id}
-                className="font-mono text-[11px] text-ink-subtle hover:text-ink disabled:opacity-50"
               >
                 complete
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
                 onClick={() =>
                   void run(
                     `/api/cycles/${c.id}`,
@@ -327,10 +302,9 @@ export function CyclesSettings({
                   )
                 }
                 disabled={busy === c.id}
-                className="font-mono text-[11px] text-ink-subtle hover:text-danger disabled:opacity-50"
               >
                 delete
-              </button>
+              </Button>
             </li>
           ))}
         </ul>

@@ -53,7 +53,8 @@ export function Table<T>({ label, columns, rows, rowKey, density = "default", se
       data-sl-control="table"
       // the one permitted horizontal scroller on narrow screens; the rendered gate skips its subtree
       data-scroll-x=""
-      className={cx("min-w-0 overflow-x-clip max-[480px]:overflow-x-auto", FOCUS_RING)}
+      // relative: absolutely positioned descendants (sr-only labels) stay inside the scroller
+      className={cx("relative min-w-0 overflow-x-clip max-[480px]:overflow-x-auto", FOCUS_RING)}
     >
       <table className="w-full table-fixed border-collapse text-body tabular-nums max-[480px]:min-w-160">
         <caption className="sr-only">{label}</caption>

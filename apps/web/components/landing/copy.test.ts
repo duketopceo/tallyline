@@ -48,7 +48,8 @@ describe("landing copy", () => {
     expect(text).toMatch(/checkout is not open yet/i);
     expect(text).toMatch(/you cannot buy a hosted plan today/i);
     expect(landingSource).not.toMatch(/buy now|subscribe|start trial|add to cart/i);
-    expect(landingSource).not.toMatch(/<button/i);
+    // a real <button> element, not the ButtonLink component (an anchor)
+    expect(landingSource).not.toMatch(/<button[\s>/]/i);
   });
 
   it("renders the pricing plans from the copy module", () => {

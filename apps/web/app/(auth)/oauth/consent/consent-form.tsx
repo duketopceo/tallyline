@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Button, Notice, Select } from "@tallyline/silver-lining/react";
 import { isNavigableRedirect } from "@/lib/consent-redirect";
 
 export interface ConsentView {
@@ -62,7 +63,7 @@ export function ConsentForm({ view }: { view: ConsentView }) {
   if (view.workspaces.length === 0) {
     return (
       <>
-        <h1 className="mt-2 text-[17px] font-semibold">No workspace to connect</h1>
+        <h1 className="mt-2 text-headline font-semibold">No workspace to connect</h1>
         <p className="mt-2 text-sm text-ink-subtle">
           Your account is not a member of any workspace.
         </p>
@@ -72,7 +73,7 @@ export function ConsentForm({ view }: { view: ConsentView }) {
 
   return (
     <>
-      <h1 className="mt-2 text-[17px] font-semibold">
+      <h1 className="mt-2 text-headline font-semibold">
         Connect {view.client.name} to Tallyline
       </h1>
       <p className="mt-2 text-sm text-ink-subtle">
@@ -80,31 +81,28 @@ export function ConsentForm({ view }: { view: ConsentView }) {
         you. It returns to <strong className="text-ink">{view.redirectHost}</strong>.
       </p>
       {view.loopbackOnly && (
-        <p role="alert" className="mt-3 rounded-sm border border-lining p-2 text-sm text-ink-subtle">
-          This app runs on your own computer. Only continue if you started this
-          connection yourself.
-        </p>
+        <div className="mt-3">
+          <Notice tone="attention" title="This app runs on your own computer.">
+            Only continue if you started this connection yourself.
+          </Notice>
+        </div>
       )}
-      <label className="mt-4 block text-sm font-medium" htmlFor="ws">
-        Workspace
-      </label>
-      <select
-        id="ws"
-        value={workspace}
-        onChange={(e) => setWorkspace(e.target.value)}
-        className="mt-1 w-full rounded-sm border border-lining bg-surface-1 px-2 py-2 text-sm"
-      >
-        {view.workspaces.map((w) => (
-          <option key={w.slug} value={w.slug}>
-            {w.name}
-          </option>
-        ))}
-      </select>
+      <div className="mt-4">
+        <Select label="Workspace" id="ws" value={workspace} onChange={(e) => setWorkspace(e.target.value)}>
+          {view.workspaces.map((w) => (
+            <option key={w.slug} value={w.slug}>
+              {w.name}
+            </option>
+          ))}
+        </Select>
+      </div>
       <fieldset className="mt-4">
-        <legend className="text-sm font-medium">Access</legend>
-        <label className="mt-1 flex items-start gap-2 text-sm">
+        <legend className="text-body font-medium">Access</legend>
+        <label className="mt-1 flex items-start gap-2 text-body">
           <input
             type="radio"
+            data-sl-control="radio"
+            className="mt-0.5 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             name="access"
             checked={access === "read"}
             onChange={() => setAccess("read")}
@@ -112,9 +110,11 @@ export function ConsentForm({ view }: { view: ConsentView }) {
           <span>Read only: view issues, agents, members and activity</span>
         </label>
         {canWrite && (
-          <label className="mt-1 flex items-start gap-2 text-sm">
+          <label className="mt-1 flex items-start gap-2 text-body">
             <input
               type="radio"
+              data-sl-control="radio"
+              className="mt-0.5 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               name="access"
               checked={access === "write"}
               onChange={() => setAccess("write")}
@@ -124,32 +124,27 @@ export function ConsentForm({ view }: { view: ConsentView }) {
         )}
       </fieldset>
       {blockedReason && (
-        <p role="alert" className="mt-3 rounded-sm border border-lining p-2 text-sm text-ink-subtle">
-          {blockedReason}
-        </p>
+        <div className="mt-3">
+          <Notice tone="attention" title={blockedReason} />
+        </div>
       )}
       {error && (
-        <p role="alert" className="mt-3 text-sm text-urgent">
-          {error}
-        </p>
+        <div className="mt-3">
+          <Notice tone="error" title={error} />
+        </div>
       )}
       <div className="mt-5 flex gap-2">
-        <button
-          type="button"
+        <Button
+          variant="primary"
           disabled={pending || !workspace || blockedReason !== null}
           onClick={() => void decide(true)}
-          className="flex-1 rounded-sm bg-accent px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+          className="flex-1"
         >
           Allow
-        </button>
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => void decide(false)}
-          className="flex-1 rounded-sm border border-lining px-3 py-2 text-sm font-medium"
-        >
+        </Button>
+        <Button disabled={pending} onClick={() => void decide(false)} className="flex-1">
           Deny
-        </button>
+        </Button>
       </div>
       <p className="mt-3 text-xs text-ink-subtle">
         You can revoke this connection at any time in Settings, Agents and keys.

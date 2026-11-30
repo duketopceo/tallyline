@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
+import { Button, EmptyState, Select, Textarea } from "@tallyline/silver-lining/react";
 import {
   HEALTH_META,
   UPDATE_HEALTH,
@@ -18,11 +19,10 @@ interface Draft {
 // and refreshes the server-rendered feed; errors stay visible.
 export function ProjectUpdateComposer({ projectId }: { projectId: string }) {
   const router = useRouter();
-  const uid = useId();
   const [health, setHealth] = useState<UpdateHealth>("on_track");
   const [body, setBody] = useState("");
   const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const [status, setStatus] = useState<{ ok: boolean; text: string; empty?: boolean } | null>(null);
   const [aiEnabled, setAiEnabled] = useState(false);
 
   useEffect(() => {
@@ -43,7 +43,7 @@ export function ProjectUpdateComposer({ projectId }: { projectId: string }) {
       if (!res.ok || !draft) {
         setStatus({ ok: false, text: draft?.error?.message ?? "The polished draft did not load. Nothing was changed." });
       } else if (draft.empty) {
-        setStatus({ ok: true, text: "No activity since the last update, so there is nothing to draft." });
+        setStatus({ ok: true, empty: true, text: "No activity since the last update, so there is nothing to draft." });
       } else {
         setHealth(draft.suggestedHealth);
         setBody(draft.body);
@@ -65,7 +65,7 @@ export function ProjectUpdateComposer({ projectId }: { projectId: string }) {
       if (!res.ok || !draft) {
         setStatus({ ok: false, text: "The draft did not load. Nothing was changed." });
       } else if (draft.empty) {
-        setStatus({ ok: true, text: "No activity since the last update, so there is nothing to draft." });
+        setStatus({ ok: true, empty: true, text: "No activity since the last update, so there is nothing to draft." });
       } else {
         setHealth(draft.suggestedHealth);
         setBody(draft.body);
@@ -103,70 +103,43 @@ export function ProjectUpdateComposer({ projectId }: { projectId: string }) {
   }
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="flex flex-col gap-3 rounded-md border border-lining-faint bg-surface-2 p-4" aria-label="Post a status update">
+    <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="flex flex-col gap-3 border-t border-lining-faint pt-3" aria-label="Post a status update">
       <div className="flex flex-wrap items-end gap-3">
-        <label htmlFor={`${uid}-health`} className="text-[12px] text-ink-subtle">
-          Health
-          <select
-            id={`${uid}-health`}
-            value={health}
-            onChange={(e) => setHealth(e.target.value as UpdateHealth)}
-            disabled={busy}
-            className="mt-1 block h-8 rounded-sm border border-control bg-surface-2 px-2 text-[13px] text-ink"
-          >
-            {UPDATE_HEALTH.map((h) => (
-              <option key={h} value={h}>{HEALTH_META[h].label}</option>
-            ))}
-          </select>
-        </label>
-        <button
-          type="button"
-          onClick={() => void prefill()}
-          disabled={busy}
-          className="h-8 rounded-sm border border-control px-2.5 text-[12px] text-ink-muted hover:bg-surface-3 hover:text-ink disabled:opacity-50"
-        >
+        <Select label="Health" value={health} onChange={(e) => setHealth(e.target.value as UpdateHealth)} disabled={busy}>
+          {UPDATE_HEALTH.map((h) => (
+            <option key={h} value={h}>{HEALTH_META[h].label}</option>
+          ))}
+        </Select>
+        <Button onClick={() => void prefill()} disabled={busy}>
           Draft from activity
-        </button>
+        </Button>
         {aiEnabled && (
-          <button
-            type="button"
-            onClick={() => void polish()}
-            disabled={busy}
-            className="h-8 rounded-sm border border-control px-2.5 text-[12px] text-ink-muted hover:bg-surface-3 hover:text-ink disabled:opacity-50"
-          >
+          <Button onClick={() => void polish()} disabled={busy}>
             Polish with AI
-          </button>
+          </Button>
         )}
       </div>
-      <label htmlFor={`${uid}-body`} className="text-[12px] text-ink-subtle">
-        Update (markdown)
-        <textarea
-          id={`${uid}-body`}
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          readOnly={busy}
-          rows={5}
-          maxLength={20_000}
-          onKeyDown={(e) => {
-            if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-              e.preventDefault();
-              void submit();
-            }
-          }}
-          className="mt-1 w-full resize-y rounded-sm border border-control bg-surface-2 px-3 py-2 text-[13px] text-ink"
-        />
-      </label>
+      <Textarea
+        label="Update (markdown)"
+        value={body}
+        onChange={(e) => setBody(e.target.value)}
+        readOnly={busy}
+        rows={5}
+        maxLength={20_000}
+        onKeyDown={(e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+            e.preventDefault();
+            void submit();
+          }
+        }}
+      />
       <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={busy || !body.trim()}
-          className="h-8 rounded-sm bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-        >
+        <Button type="submit" variant="primary" disabled={busy || !body.trim()}>
           Post update
-        </button>
-        <p role="status" aria-live="polite" className={`text-[12px] ${status && !status.ok ? "text-attention" : "text-ink-subtle"}`}>
-          {status?.text ?? ""}
-        </p>
+        </Button>
+        <div role="status" aria-live="polite" className={`text-xs ${status && !status.ok ? "text-attention" : "text-ink-subtle"}`}>
+          {status?.empty ? <EmptyState compact title="Nothing to draft" reason={status.text} /> : status?.text ?? ""}
+        </div>
       </div>
     </form>
   );
