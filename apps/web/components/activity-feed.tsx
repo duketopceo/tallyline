@@ -207,6 +207,7 @@ export function ActivityFeed({
           <li key={evt.id}>
             <div
               data-index={i}
+              data-cursor={i === cursor}
               tabIndex={-1}
               onClick={() => {
                 if (evt.issueKey) router.push(`/issues/${evt.issueKey}`);

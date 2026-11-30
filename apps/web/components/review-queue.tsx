@@ -12,6 +12,7 @@ import { SessionTimeline, type Outcome, type Session } from "@/components/sessio
 import { relTime } from "@/lib/format";
 import { Markdown } from "@/lib/markdown";
 
+import { isTypingTarget } from "@/lib/typing-target";
 export interface QueueRow {
   id: string;
   key: string;
@@ -29,9 +30,6 @@ interface Evidence {
   outcomes: Record<string, Outcome>;
 }
 
-function isTyping(el: EventTarget | null) {
-  return el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
-}
 
 // Review queue (Silver Lining section 10): pending items oldest first, each with
 // who asked and what changed; `a` approves, `r` sends back with a required
@@ -121,7 +119,7 @@ export function ReviewQueue({ queue }: { queue: QueueRow[] }) {
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
       const k = e.key;
       if (k === "j" || k === "ArrowDown") { e.preventDefault(); setCursor((c) => Math.min(c + 1, rows.length - 1)); }

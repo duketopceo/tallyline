@@ -60,6 +60,8 @@ export function RelationsSection({ issueKey }: { issueKey: string }) {
 
   async function add(e: FormEvent) {
     e.preventDefault();
+    // Enter in the lone field submits even while the kit button is inert
+    if (busy) return;
     const other = target.trim().toUpperCase();
     if (!other) return;
     setBusy(true);

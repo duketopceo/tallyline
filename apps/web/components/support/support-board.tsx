@@ -9,6 +9,7 @@ import { StateGlyph } from "@/components/app/ui";
 import { useMeta } from "@/components/app/providers";
 import { useToast } from "@/components/app/toast";
 import { relTime } from "@/lib/format";
+import { isTypingTarget } from "@/lib/typing-target";
 import {
   isSupportKind,
   KIND_FILTERS,
@@ -54,10 +55,6 @@ interface ThreadComment {
 
 const THREAD_GET_TIMEOUT_MS = 15_000;
 
-function isTypingTarget(el: EventTarget | null): boolean {
-  if (!(el instanceof HTMLElement)) return false;
-  return el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName);
-}
 
 export function SupportBoard({
   items,

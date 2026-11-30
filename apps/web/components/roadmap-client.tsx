@@ -19,6 +19,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PulseBand, useRoadmapPulse } from "@/components/roadmap-pulse";
 import type { RoadmapSummary } from "@/lib/roadmap-pulse";
 
+import { isTypingTarget } from "@/lib/typing-target";
 export interface RoadmapProject {
   id: string;
   name: string;
@@ -151,12 +152,6 @@ function buildTicks(min: number, max: number): { t: number; label: string }[] {
   return out;
 }
 
-function isTypingTarget(el: EventTarget | null): boolean {
-  if (!(el instanceof HTMLElement)) return false;
-  return (
-    el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
-  );
-}
 
 export function RoadmapClient({
   projects,

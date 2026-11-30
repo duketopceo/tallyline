@@ -1,5 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import { SAME_ORIGIN } from "./helpers";
+
+const API = `http://localhost:${process.env.E2E_API_PORT ?? "4100"}`;
+const RUN = Date.now();
 
 const TITLE = `e2e keymap ${Date.now()}`;
 
@@ -76,21 +80,128 @@ test(": opens command mode — :comment executes a real mutation", async ({
   ).toBeVisible();
 });
 
-async function waitForRows(page: import("@playwright/test").Page, selector: string) {
+async function waitForRows(page: Page, selector: string) {
   await page.waitForSelector("[data-qc-ready]", { timeout: 15_000 });
   const rows = page.locator(selector);
-  await rows.first().waitFor({ state: "attached", timeout: 4_000 }).catch(() => undefined);
-  test.skip((await rows.count()) < 2, "needs at least two seeded rows");
+  await rows.first().waitFor({ state: "attached", timeout: 15_000 });
+  expect(await rows.count()).toBeGreaterThanOrEqual(2);
   return rows;
+}
+
+async function workspace(page: Page) {
+  const me = (await (await page.request.get(`${API}/v1/auth/me`)).json()) as {
+    workspaceSlug: string;
+    userId: string;
+  };
+  return { ws: `${API}/v1/workspaces/${me.workspaceSlug}`, userId: me.userId };
+}
+
+async function seedIssues(
+  page: Page,
+  tag: string,
+  extra: Record<string, unknown> = {},
+  n = 2,
+) {
+  const keys: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const r = await page.request.post("/api/issues", {
+      headers: SAME_ORIGIN,
+      data: { title: `e2e keymap ${tag} ${RUN} ${i}`, state: "backlog", ...extra },
+    });
+    expect(r.ok(), await r.text()).toBeTruthy();
+    keys.push(((await r.json()) as { key: string }).key);
+  }
+  return keys;
+}
+
+// Two agent-filed issues, each dispatched and moved to in_review by the agent
+// itself. That fills /review (needs a dispatch) and /notifications (the
+// review_pending row goes to staff, never to the acting human) at once.
+async function seedReview(page: Page, tag: string) {
+  const { ws } = await workspace(page);
+  const agent = (await (
+    await page.request.post(`${ws}/agents`, {
+      data: { name: `e2e-keymap-${tag}-${RUN}`, harness: "claude-code" },
+    })
+  ).json()) as { id: string };
+  const k = (await (
+    await page.request.post(`${ws}/agents/${agent.id}/keys`, {
+      data: { name: "e2e", scopes: ["read", "write"] },
+    })
+  ).json()) as { key: string };
+  const bearer = {
+    "content-type": "application/json",
+    authorization: `Bearer ${k.key}`,
+  };
+  for (let i = 0; i < 2; i++) {
+    const created = await fetch(`${ws}/issues`, {
+      method: "POST",
+      headers: bearer,
+      body: JSON.stringify({ title: `e2e keymap ${tag} ${RUN} ${i}`, state: "backlog" }),
+    });
+    expect(created.ok).toBeTruthy();
+    const { key } = (await created.json()) as { key: string };
+    const assign = await page.request.patch(`${ws}/issues/${key}`, {
+      data: { assigneeType: "agent", assigneeId: agent.id },
+    });
+    expect(assign.ok(), await assign.text()).toBeTruthy();
+    for (const state of ["todo", "in_progress", "in_review"]) {
+      const moved = await fetch(`${ws}/issues/${key}`, {
+        method: "PATCH",
+        headers: bearer,
+        body: JSON.stringify({ state }),
+      });
+      expect(moved.ok, `${key} -> ${state}`).toBeTruthy();
+    }
+  }
+  // the web app caches workspace reference data (agent names) for 3s per session
+  await new Promise((r) => setTimeout(r, 3_200));
+}
+
+async function seedSupport(page: Page, tag: string) {
+  const { ws } = await workspace(page);
+  const project = (await (
+    await page.request.post(`${ws}/projects`, { data: { name: `e2e keymap ${tag} ${RUN} project` } })
+  ).json()) as { id: string };
+  const minted = await page.request.post(`${ws}/intake-credentials`, {
+    data: { projectId: project.id, label: `e2e keymap ${tag} ${RUN} app` },
+  });
+  expect(minted.ok(), await minted.text()).toBeTruthy();
+  const { key } = (await minted.json()) as { key: string };
+  for (let i = 0; i < 2; i++) {
+    const filed = await page.request.post(`${API}/v1/intake/${encodeURIComponent(key)}`, {
+      data: {
+        kind: "bug",
+        title: `e2e keymap ${tag} ${RUN} ${i}`,
+        body: "keymap seed report",
+        reporter: { email: `keymap-${RUN}-${i}@example.test` },
+      },
+    });
+    expect(filed.status()).toBe(201);
+  }
 }
 
 for (const route of ["/issues", "/my-issues", "/triage"]) {
   test(`@keyboard ${route}: j/k move the row cursor, Enter opens the issue`, async ({
     page,
   }) => {
+    const extra: Record<string, unknown> = {};
+    if (route === "/my-issues") {
+      extra.assigneeType = "human";
+      extra.assigneeId = (await workspace(page)).userId;
+    }
+    if (route === "/triage") extra.state = "triage";
+    const keys = await seedIssues(page, route.slice(1), extra);
+    if (route === "/my-issues") {
+      // /my-issues lists active states only; create accepts triage/backlog
+      const { ws } = await workspace(page);
+      for (const key of keys) {
+        const moved = await page.request.patch(`${ws}/issues/${key}`, { data: { state: "todo" } });
+        expect(moved.ok(), await moved.text()).toBeTruthy();
+      }
+    }
     await page.goto(route);
-    await page.waitForSelector("[data-qc-ready]", { timeout: 15_000 });
-    const rows = await waitForRows(page, "[data-issue-row]");
+    const rows = await waitForRows(page, "[data-issue-row]:visible");
     await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
 
     await page.keyboard.press("j");
@@ -99,6 +210,7 @@ for (const route of ["/issues", "/my-issues", "/triage"]) {
     await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
 
     const key = await rows.nth(0).getAttribute("data-key");
+    expect(key).toBeTruthy();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(new RegExp(`/issues/${key}`));
   });
@@ -107,8 +219,10 @@ for (const route of ["/issues", "/my-issues", "/triage"]) {
 test("@keyboard /review: j/k move the row cursor, Enter opens the issue", async ({
   page,
 }) => {
+  await seedReview(page, "review");
   await page.goto("/review");
   const rows = await waitForRows(page, '[role="listitem"][data-index]');
+  await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
   await page.keyboard.press("j");
   await expect(rows.nth(1)).toHaveAttribute("data-cursor", "true");
   await page.keyboard.press("k");
@@ -120,12 +234,14 @@ test("@keyboard /review: j/k move the row cursor, Enter opens the issue", async 
 test("@keyboard /activity: j/k move the row cursor, Enter opens the issue", async ({
   page,
 }) => {
+  await seedIssues(page, "activity");
   await page.goto("/activity");
   const rows = await waitForRows(page, "[data-index]");
+  await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
   await page.keyboard.press("j");
-  await expect(rows.nth(1)).toHaveClass(/bg-surface-2/);
+  await expect(rows.nth(1)).toHaveAttribute("data-cursor", "true");
   await page.keyboard.press("k");
-  await expect(rows.nth(0)).toHaveClass(/bg-surface-2/);
+  await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/issues\//);
 });
@@ -133,23 +249,41 @@ test("@keyboard /activity: j/k move the row cursor, Enter opens the issue", asyn
 test("@keyboard /board: j/k move the card cursor within a column, Enter opens the issue", async ({
   page,
 }) => {
+  const keys = await seedIssues(page, "board");
   await page.goto("/board");
-  await page.waitForSelector("[data-board-card]", { timeout: 15_000 });
+  await page.waitForSelector("[data-qc-ready]", { timeout: 15_000 });
+  const backlog = page.getByRole("region", { name: /backlog column/i });
+  const cards = backlog.locator("[data-board-card]");
+  await expect(cards.first()).toBeVisible();
+  expect(await cards.count()).toBeGreaterThanOrEqual(2);
+  for (const k of keys) {
+    await expect(backlog.locator(`[data-board-card="${k}"]`)).toBeVisible();
+  }
+
   const cursor = page.locator('[data-board-card][data-cursor="true"]');
-  await page.keyboard.press("j");
   await expect(cursor).toHaveCount(1);
   const first = await cursor.getAttribute("data-board-card");
-  await page.keyboard.press("j");
-  await page.keyboard.press("k");
-  await expect(cursor).toHaveCount(1);
   expect(first).toBeTruthy();
+
+  await page.keyboard.press("j");
+  await expect(cursor).toHaveCount(1);
+  await expect(cursor).not.toHaveAttribute("data-board-card", first!);
+  const second = await cursor.getAttribute("data-board-card");
+  expect(second).toBeTruthy();
+
+  await page.keyboard.press("k");
+  await expect(cursor).toHaveAttribute("data-board-card", first!);
+
+  await page.keyboard.press("j");
+  await expect(cursor).toHaveAttribute("data-board-card", second!);
   await page.keyboard.press("Enter");
-  await expect(page).toHaveURL(/\/issues\/|peek/);
+  await expect(page).toHaveURL(new RegExp(`/issues/${second}$`));
 });
 
 test("@keyboard /notifications: j/k move the row cursor, Enter opens the issue", async ({
   page,
 }) => {
+  await seedReview(page, "notifications");
   await page.goto("/notifications");
   const rows = await waitForRows(page, "li[data-index]");
   await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
@@ -164,6 +298,7 @@ test("@keyboard /notifications: j/k move the row cursor, Enter opens the issue",
 test("@keyboard /support: j/k move the row cursor, Enter opens the issue", async ({
   page,
 }) => {
+  await seedSupport(page, "support");
   await page.goto("/support");
   const rows = await waitForRows(page, '[role="listitem"][data-index]');
   await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");

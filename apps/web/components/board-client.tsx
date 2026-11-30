@@ -31,6 +31,7 @@ import type { ListIssue } from "@/components/issue-list-client";
 import { ProjectIcon } from "@/components/project-icon";
 import { STATE_LABEL } from "@/lib/format";
 
+import { isTypingTarget } from "@/lib/typing-target";
 type BoardState = (typeof ACTIVE_STATES)[number];
 const CAP = 40; // cards rendered per column before "Show more" (keeps 1000+ issue boards fast)
 
@@ -41,9 +42,6 @@ interface DragInfo {
   reachable: ReadonlySet<BoardState>;
 }
 
-function isTypingTarget(el: EventTarget | null): boolean {
-  return el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
-}
 
 function CardFace({ issue, names }: { issue: ListIssue; names: ReturnType<typeof useNames> }) {
   const assignee = names.assignee(issue.assigneeType, issue.assigneeId);

@@ -4,16 +4,11 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { GOTO } from "@/lib/goto-map";
 
+import { isTypingTarget } from "@/lib/typing-target";
 // g-sequences: the map lives in lib/goto-map.ts, shared with the sidebar hints.
 
 const SEQUENCE_TIMEOUT_MS = 800;
 
-function isTypingTarget(el: EventTarget | null): boolean {
-  if (!(el instanceof HTMLElement)) return false;
-  return (
-    el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName)
-  );
-}
 
 export function GlobalNav() {
   const router = useRouter();

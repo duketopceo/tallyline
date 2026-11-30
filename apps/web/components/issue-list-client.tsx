@@ -18,6 +18,7 @@ import { PRIORITY_LABEL, relTime, STATE_LABEL } from "@/lib/format";
 import { apiQuery, parseFilters } from "@/lib/filters";
 import { IconPeek } from "./app/icons";
 
+import { isTypingTarget } from "@/lib/typing-target";
 const FILTER_PARAMS = ["state", "priority", "assignee", "label", "project", "cycle", "team", "source", "q"] as const;
 
 export interface ListLabel {
@@ -62,9 +63,6 @@ const STATE_ORDER: IssueState[] = ["in_progress", "in_review", "todo", "backlog"
 const PRIO_ORDER: Priority[] = ["urgent", "high", "medium", "low", "none"];
 const DENSITY: Record<string, number> = { compact: 32, default: 36, comfortable: 40 };
 
-function isTypingTarget(el: EventTarget | null): boolean {
-  return el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
-}
 
 function sortIssues(list: ListIssue[], sort: string | null): ListIssue[] {
   if (sort === "priority") return [...list].sort((a, b) => PRIO_ORDER.indexOf(a.priority) - PRIO_ORDER.indexOf(b.priority));

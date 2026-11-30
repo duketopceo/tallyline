@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Row } from "@tallyline/silver-lining/react";
 import { RelativeTime } from "@/components/primitives";
 
+import { isTypingTarget } from "@/lib/typing-target";
 export interface InboxRow {
   id: number;
   kind: "assigned" | "mention" | "review_pending" | "dispatch_failed";
@@ -24,9 +25,6 @@ const KIND_TEXT: Record<InboxRow["kind"], string> = {
   dispatch_failed: "dispatch failed on",
 };
 
-function isTypingTarget(el: EventTarget | null): boolean {
-  return el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
-}
 
 export function NotificationsClient({ rows }: { rows: InboxRow[] }) {
   const router = useRouter();
