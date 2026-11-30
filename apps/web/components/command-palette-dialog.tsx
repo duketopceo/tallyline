@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@tallyline/silver-lining/react";
 import { Command } from "cmdk";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -10,8 +11,8 @@ import type { ListIssue } from "@/components/issue-list-client";
 import { colonHint, runColonCommand } from "@/lib/colon-commands";
 import { readRecent, recordRecent } from "@/lib/recent";
 
-const ROW = "flex h-10 cursor-pointer items-center gap-3 rounded-sm px-2 text-[13px] text-ink-muted aria-selected:bg-surface-3 aria-selected:text-ink";
-const GROUP = "px-1 py-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.4px] [&_[cmdk-group-heading]]:text-ink-subtle";
+const ROW = "flex h-10 cursor-pointer items-center gap-3 rounded-sm px-2 text-body text-ink-muted aria-selected:bg-surface-3 aria-selected:text-ink";
+const GROUP = "px-1 py-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.4px] [&_[cmdk-group-heading]]:text-ink-subtle";
 
 export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace: string; initialQuery: string; onClose: () => void }) {
   const router = useRouter();
@@ -66,7 +67,7 @@ export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace:
   return (
     <div
       className="fixed inset-0 z-[80] flex items-start justify-center bg-overlay pt-[12vh] max-sm:pt-[6vh]"
-      onClick={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
+      onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}
     >
       <Command
         data-palette
@@ -93,23 +94,23 @@ export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace:
           }}
           placeholder="Search issues or run a command"
           aria-label="Search issues or run a command"
-          className="h-12 w-full border-b border-lining-faint bg-transparent px-4 text-[14px] text-ink placeholder:text-ink-subtle focus:outline-none"
+          className="h-12 w-full border-b border-lining-faint bg-transparent px-4 text-sm text-ink placeholder:text-ink-subtle"
         />
         <Command.List className="scroll-quiet max-h-[min(420px,60vh)] overflow-y-auto p-1">
           {colonMode ? (
             <div className="px-3 py-4">
-              <p className="font-mono text-[12px] text-ink-muted">{colonHint(query.slice(1))}</p>
-              <p className="mt-1 text-[11px] text-ink-subtle"><Kbd>Enter</Kbd> run · <Kbd>Esc</Kbd> close{status && <span className="ml-2 text-accent">{status}</span>}</p>
+              <p className="font-mono text-xs text-ink-muted">{colonHint(query.slice(1))}</p>
+              <p className="mt-1 text-micro text-ink-subtle"><Kbd>Enter</Kbd> run · <Kbd>Esc</Kbd> close{status && <span className="ml-2 text-accent">{status}</span>}</p>
             </div>
           ) : (
             <>
-              <Command.Empty className="px-3 py-6 text-center text-[13px] text-ink-subtle">Nothing matches. Try an issue key or a verb like “assign”.</Command.Empty>
+              <Command.Empty><EmptyState compact flavor="filtered" title="No matches" reason="Nothing matches. Try an issue key or a verb like “assign”." /></Command.Empty>
               {results.length > 0 && (
                 <Command.Group heading="Issues" className={GROUP}>
                   {results.map((issue) => (
                     <Command.Item key={issue.key} value={`${issue.key} ${issue.title}`} onSelect={() => { recordRecent(issue.key); go(`/issues/${issue.key}`); }} className={ROW}>
                       <StateGlyph state={issue.state} labelled={false} />
-                      <span className="w-[68px] shrink-0 font-mono text-[12px] text-ink-subtle">{issue.key}</span>
+                      <span className="w-[68px] shrink-0 font-mono text-xs text-ink-subtle">{issue.key}</span>
                       <span className="truncate">{issue.title}</span>
                     </Command.Item>
                   ))}
@@ -119,7 +120,7 @@ export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace:
                 <Command.Group heading="Recent" className={GROUP}>
                   {recent.map((k) => (
                     <Command.Item key={k} value={`recent ${k}`} onSelect={() => go(`/issues/${k}`)} className={ROW}>
-                      <span className="font-mono text-[12px] text-ink-subtle">{k}</span><span className="text-ink-subtle">Recently opened</span>
+                      <span className="font-mono text-xs text-ink-subtle">{k}</span><span className="text-ink-subtle">Recently opened</span>
                     </Command.Item>
                   ))}
                 </Command.Group>
@@ -137,7 +138,7 @@ export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace:
             </>
           )}
         </Command.List>
-        <div className="flex h-8 items-center justify-between border-t border-lining-faint px-3 text-[11px] text-ink-subtle">
+        <div className="flex h-8 items-center justify-between border-t border-lining-faint px-3 text-micro text-ink-subtle">
           <span>{workspace} · <Kbd>:</Kbd> command mode</span>
           <span><Kbd>↑</Kbd> <Kbd>↓</Kbd> navigate · <Kbd>Enter</Kbd> run · <Kbd>Esc</Kbd> close</span>
         </div>

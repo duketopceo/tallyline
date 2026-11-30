@@ -16,12 +16,18 @@ final class SourceLintTests: XCTestCase {
         var out: [(String, String)] = []
         for sub in subpaths {
             let dir = root.appendingPathComponent(sub)
-            guard let walker = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil) else { continue }
+            guard let walker = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil) else {
+                XCTFail("Scanned directory is missing: \(sub)")
+                continue
+            }
+            var found = 0
             for case let url as URL in walker where url.pathExtension == "swift" {
                 if let text = try? String(contentsOf: url, encoding: .utf8) {
                     out.append((url.path.replacingOccurrences(of: root.path + "/", with: ""), text))
+                    found += 1
                 }
             }
+            if found == 0 { XCTFail("Scanned directory has no Swift files: \(sub)") }
         }
         return out
     }
@@ -39,6 +45,12 @@ final class SourceLintTests: XCTestCase {
 
     private var appFiles: [(path: String, text: String)] {
         swiftFiles(under: ["Sources/tallyline_ios", "Sources/TallylineDesign", "Extensions", "AppTarget"])
+    }
+
+    func testEveryExpectedDirectoryIsScanned() {
+        for sub in ["Sources/tallyline_ios", "Sources/TallylineDesign/Kit", "Sources/TallylineDesign/Components", "Extensions"] {
+            XCTAssertFalse(swiftFiles(under: [sub]).isEmpty, "\(sub) must be part of the scanned tree")
+        }
     }
 
     func testNoCustomGlassOutsideTheShell() {
@@ -101,13 +113,7 @@ final class SourceLintTests: XCTestCase {
 
     // ── Control kit (R12, DESIGN.md Control Kit) ────────────────────────
 
-    /// System button styles are allowed only inside TallylineDesign/Kit/. Files
-    /// that predate the kit keep a ceiling on how many they may hold; U12
-    /// migrates each screen onto the kit and deletes its entry. The count can
-    /// only go down: a new use in an unlisted file, or one more in a listed
-    /// file, fails.
-    static let buttonStyleBaseline: [String: Int] = [:]
-
+    /// System button styles are allowed only inside TallylineDesign/Kit/. Zero tolerance.
     private func buttonStyleCounts(in files: [(path: String, text: String)]) -> [String: Int] {
         var counts: [String: Int] = [:]
         for file in files where !file.path.contains("TallylineDesign/Kit/") {
@@ -119,13 +125,9 @@ final class SourceLintTests: XCTestCase {
         return counts
     }
 
-    func testButtonStyleOnlyInTheKitWithinTheBaseline() {
-        let counts = buttonStyleCounts(in: appFiles)
-        let over = counts.filter { $0.value > (Self.buttonStyleBaseline[$0.key] ?? 0) }
-            .map { "\($0.key): \($0.value) uses, baseline \(Self.buttonStyleBaseline[$0.key] ?? 0). Use TLButton or a TL*ButtonStyle from TallylineDesign/Kit" }
+    func testNoSystemButtonStylesOutsideTheKit() {
+        let over = buttonStyleCounts(in: appFiles).map { "\($0.key): \($0.value) uses. Use TLButton or a TL*ButtonStyle from TallylineDesign/Kit" }
         XCTAssertEqual(over.sorted(), [])
-        let stale = Self.buttonStyleBaseline.filter { (counts[$0.key] ?? 0) < $0.value }.keys.sorted()
-        XCTAssertEqual(stale, [], "Lower these baseline entries (or delete them): the file now uses fewer system button styles")
     }
 
     func testButtonStyleRuleCatchesFixtures() {
@@ -137,7 +139,7 @@ final class SourceLintTests: XCTestCase {
         XCTAssertEqual(buttonStyleCounts(in: files), ["Sources/tallyline_ios/New.swift": 1])
     }
 
-    // ── Ratchets for the screens U11 and U12 migrate (R14, R16) ─────────
+    // ── Spacing literals and system control styles (R14, R16) ───────────
 
     /// Counts matches of `pattern` per file in code (comments stripped), skipping the kit.
     private func counts(of pattern: String, in files: [(path: String, text: String)]) -> [String: Int] {
@@ -156,23 +158,12 @@ final class SourceLintTests: XCTestCase {
         return out
     }
 
-    private func ratchetProblems(_ counts: [String: Int], baseline: [String: Int], hint: String) -> (over: [String], stale: [String]) {
-        let over = counts.filter { $0.value > (baseline[$0.key] ?? 0) }
-            .map { "\($0.key): \($0.value) found, baseline \(baseline[$0.key] ?? 0). \(hint)" }.sorted()
-        let stale = baseline.filter { (counts[$0.key] ?? 0) < $0.value }.keys.sorted()
-        return (over, stale)
-    }
-
     /// A spacing literal is `.padding(12)`, `.padding(.horizontal, 8)` or `spacing: 4`. The same
-    /// pattern tools/design-audit counts. Spacing comes from Theme.spacing*. Per-file ceilings, shrink
-    /// only: U11 and U12 delete an entry when they migrate its screen.
+    /// pattern tools/design-audit counts. Spacing comes from Theme.spacing*. Zero tolerance.
     static let spacingPattern = #"\.padding\(\s*(?:\.\w+\s*,\s*)?-?\d|\bspacing:\s*-?\d"#
-    static let spacingLiteralBaseline: [String: Int] = [:]
 
-    func testSpacingLiteralsStayWithinTheBaseline() {
-        let problems = ratchetProblems(counts(of: Self.spacingPattern, in: appFiles), baseline: Self.spacingLiteralBaseline, hint: "Use Theme.spacing*")
-        XCTAssertEqual(problems.over, [])
-        XCTAssertEqual(problems.stale, [], "Lower these baseline entries (or delete them): the file now has fewer spacing literals")
+    func testNoSpacingLiterals() {
+        XCTAssertEqual(counts(of: Self.spacingPattern, in: appFiles), [:], "Use Theme.spacing*")
     }
 
     func testSpacingRuleCatchesFixtures() {
@@ -195,14 +186,11 @@ final class SourceLintTests: XCTestCase {
     }
 
     /// System picker, toggle and menu styles (`.pickerStyle(.segmented)`) are allowed only through
-    /// the kit's styles, which are named TL*. Shrink only.
+    /// the kit's styles, which are named TL*. Zero tolerance.
     static let systemControlStylePattern = #"(?:menuStyle|pickerStyle|toggleStyle)\(\s*\."#
-    static let systemControlStyleBaseline: [String: Int] = [:]
 
-    func testSystemControlStylesStayWithinTheBaseline() {
-        let problems = ratchetProblems(counts(of: Self.systemControlStylePattern, in: appFiles), baseline: Self.systemControlStyleBaseline, hint: "Use TLPickerStyle, TLToggleStyle or TLMenu")
-        XCTAssertEqual(problems.over, [])
-        XCTAssertEqual(problems.stale, [], "Lower these baseline entries (or delete them): the file now uses fewer system control styles")
+    func testNoSystemControlStyles() {
+        XCTAssertEqual(counts(of: Self.systemControlStylePattern, in: appFiles), [:], "Use TLPickerStyle, TLToggleStyle or TLMenu")
     }
 
     func testSystemControlStyleRuleCatchesFixtures() {
@@ -246,7 +234,7 @@ final class SourceLintTests: XCTestCase {
 
     /// The Follow and Following views are built on the kit alone: no system button style, no raw `Button`
     /// (`TLButton`, `TLIconButton` and `TLRow(action:)` carry the 44 pt hit region), no spacing literal,
-    /// no `Font.custom`, no system control style. They carry no baseline entry and may not gain one.
+    /// no `Font.custom`, no system control style.
     private var followFiles: [(path: String, text: String)] {
         appFiles.filter { $0.path.contains("tallyline_ios/Follow/") || $0.path.hasSuffix("tallyline_ios/Following/FollowingView.swift") }
     }
@@ -259,12 +247,6 @@ final class SourceLintTests: XCTestCase {
         XCTAssertEqual(counts(of: Self.systemControlStylePattern, in: followFiles), [:], "Use the kit's picker, toggle and menu styles")
         XCTAssertEqual(offenders([".font(.body", ".font(.caption", ".font(.footnote", ".font(.headline", ".font(.title", ".font(.system("], allowedPathContains: [], in: followFiles), [],
                        "Follow text is .font(.tl(style))")
-    }
-
-    func testFollowFilesDoNotHideInsideTheBaselines() {
-        for path in Array(Self.buttonStyleBaseline.keys) + Array(Self.spacingLiteralBaseline.keys) + Array(Self.systemControlStyleBaseline.keys) {
-            XCTAssertFalse(path.contains("tallyline_ios/Follow"), "\(path): Follow files carry no baseline entry")
-        }
     }
 
     func testFollowRuleCatchesFixtures() {

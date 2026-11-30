@@ -1,6 +1,6 @@
 import type { FollowCore, FollowRun } from "@tallyline/types";
 import { describe, expect, it } from "vitest";
-import { followCore, followCoreEmpty, followCi, followCiPermission, followVersions, MOCK_REPO, PLAN_PATH } from "./design-fixtures";
+import { followCore, followCoreEmpty, followCi, followCiPermission, followVersions, MOCK_REPO, PLAN_PATH } from "./follow-test-fixtures";
 import {
   absTime,
   githubHref,

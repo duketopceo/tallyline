@@ -14,7 +14,7 @@ function inline(text: string, keyBase: string): ReactNode[] {
     if (idx > last) out.push(text.slice(last, idx));
     const t = m[0];
     const key = `${keyBase}-${i++}`;
-    if (t.startsWith("`")) out.push(<code key={key} className="rounded-xs bg-surface-3 px-1 py-px font-mono text-[12px] text-ink">{t.slice(1, -1)}</code>);
+    if (t.startsWith("`")) out.push(<code key={key} className="rounded-xs bg-surface-3 px-1 py-px font-mono text-xs text-ink">{t.slice(1, -1)}</code>);
     else if (t.startsWith("**")) out.push(<strong key={key} className="font-semibold text-ink">{t.slice(2, -2)}</strong>);
     else if (t.startsWith("[")) {
       const [, label, href] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t)!;
@@ -38,10 +38,10 @@ export function Markdown({ source }: { source: string }) {
       i++;
       while (i < lines.length && !lines[i]!.startsWith("```")) code.push(lines[i++]!);
       i++;
-      blocks.push(<pre key={k++} className="scroll-quiet my-2 overflow-x-auto rounded-sm border border-lining bg-surface-2 p-3 font-mono text-[12px] leading-relaxed text-ink-muted"><code>{code.join("\n")}</code></pre>);
+      blocks.push(<pre key={k++} className="scroll-quiet my-2 overflow-x-auto rounded-sm border border-lining bg-surface-2 p-3 font-mono text-xs leading-relaxed text-ink-muted"><code>{code.join("\n")}</code></pre>);
     } else if (/^#{1,3}\s/.test(line)) {
       const level = /^#+/.exec(line)![0].length;
-      blocks.push(<p key={k++} className={`mb-1 mt-3 font-semibold text-ink ${level === 1 ? "text-[15px]" : "text-[14px]"}`}>{inline(line.replace(/^#+\s/, ""), `h${k}`)}</p>);
+      blocks.push(<p key={k++} className={`mb-1 mt-3 font-semibold text-ink ${level === 1 ? "text-title" : "text-sm"}`}>{inline(line.replace(/^#+\s/, ""), `h${k}`)}</p>);
       i++;
     } else if (/^\s*([-*]|\d+\.)\s/.test(line)) {
       const ordered = /^\s*\d+\./.test(line);
@@ -61,5 +61,5 @@ export function Markdown({ source }: { source: string }) {
       blocks.push(<p key={k++} className="my-1.5">{p.flatMap((t, j) => [j ? <br key={`b${j}`} /> : null, ...inline(t, `p${k}-${j}`)])}</p>);
     }
   }
-  return <div className="max-w-[72ch] text-[14px] leading-relaxed text-ink-muted">{blocks}</div>;
+  return <div className="max-w-[72ch] text-sm leading-relaxed text-ink-muted">{blocks}</div>;
 }

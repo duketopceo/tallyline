@@ -70,7 +70,6 @@ export interface IosRow {
 export interface AuditReport {
   web: {
     pages: WebPageRow[];
-    excluded: string[];
     totals: ControlCounts &
       WebRuleCounts & {
         pages: number;
@@ -465,15 +464,10 @@ export function auditWeb(repoRoot: string): AuditReport["web"] {
     return scan;
   };
   const rows: WebPageRow[] = [];
-  const excluded: string[] = [];
   const uniqueFiles = new Set<string>();
 
   for (const pageFile of pages) {
     const appRel = posix(relative(appDir, pageFile));
-    if (appRel.startsWith("(design)/")) {
-      excluded.push(routeOf(appRel));
-      continue;
-    }
     const pageDir = dirname(pageFile);
     const reach = collectReach(pageFile, webRoot, cache);
     let controls = ZERO_CONTROLS;
@@ -531,7 +525,6 @@ export function auditWeb(repoRoot: string): AuditReport["web"] {
   }
   return {
     pages: rows,
-    excluded,
     totals: {
       ...controls,
       ...rules,
@@ -593,7 +586,7 @@ export function renderMarkdown(report: AuditReport): string {
     "",
   );
   lines.push("## Totals", "");
-  lines.push(`- Web pages audited: ${web.totals.pages} (the \`(design)\` mocks group is excluded: ${web.excluded.join(", ") || "none"}).`);
+  lines.push(`- Web pages audited: ${web.totals.pages} (every route under apps/web/app).`);
   lines.push(`- Web files reached from those pages: ${web.totals.scannedFiles}.`);
   lines.push(
     `- Raw controls in reached web files: ${rawTotal(web.totals)} (${web.totals.button} button, ${web.totals.input} input, ${web.totals.select} select, ${web.totals.textarea} textarea); ${web.totals.inlineButtonClass} raw buttons carry an inline className.`,

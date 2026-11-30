@@ -145,8 +145,8 @@ jobs:
         working-directory: tools/e2e
       - run: pnpm exec playwright install --with-deps chromium
         working-directory: tools/e2e
-      # One run: the design gate project (pnpm test:design-gate) goes first, on the freshly
-      # bootstrapped database its baseline was recorded on, then the rest of the e2e suite.
+      # One run: the design gate project (pnpm test:design-gate) goes first at zero tolerance
+      # (no baseline, no exceptions), then the rest of the e2e suite.
       - name: Design gate, then e2e
         run: pnpm test:e2e
         working-directory: tools/e2e

@@ -8,7 +8,7 @@ const W = [62, 48, 71, 40, 56, 66, 44, 58, 52, 69];
 export function HeaderSkeleton({ title }: { title: string }) {
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-lining-faint px-4">
-      <h1 className="text-[15px] font-semibold">{title}</h1>
+      <h1 className="text-title font-semibold">{title}</h1>
       <Skeleton className="h-3 w-8" />
     </header>
   );

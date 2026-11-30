@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { REDIRECT_ONLY, SCREENS } from "../e2e/lib/screens.ts";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   type AuditReport,
@@ -120,7 +121,6 @@ describe("web audit", () => {
     "apps/web/app/(app)/triage/page.tsx":
       "export default async function P() { await load(); return <button className=\"x\">t</button>; }",
     "apps/web/app/(app)/mystery/page.tsx": "export default function P() { return null; }",
-    "apps/web/app/(design)/design/mocks/page.tsx": "export default function P() { return <button>mock</button>; }",
     "apps/web/components/col.tsx": "export function Col() { return <input />; }",
   };
 
@@ -248,12 +248,10 @@ describe("web audit", () => {
     expect(isStaticSource("export function P() { useEffect(() => {}, []); return null; }")).toBe(false);
   });
 
-  it("follows local imports for controls and excludes the design mocks group", () => {
+  it("follows local imports for controls", () => {
     const web = auditWeb(fixtureRoot(files));
     expect(web.pages.find((p) => p.route === "/board")?.controls.input).toBe(1);
     expect(web.pages.find((p) => p.route === "/triage")?.controls).toMatchObject({ button: 1, inlineButtonClass: 1 });
-    expect(web.excluded).toEqual(["/design/mocks"]);
-    expect(web.pages.some((p) => p.route.startsWith("/design"))).toBe(false);
   });
 
   it("leaves unmapped routes unowned instead of guessing", () => {
@@ -332,11 +330,20 @@ describe("repository audit", () => {
     audit = readFileSync(join(repoRoot, "docs", "design", "v1", "audit.md"), "utf8");
   });
 
-  it("covers every web page outside the design mocks and gives each an owning unit", () => {
+  it("covers every web page and gives each an owning unit", () => {
     expect(report.web.pages.length).toBeGreaterThan(0);
     for (const p of report.web.pages) {
       expect(["U8", "U9", "U10"], `${p.file} has no owner: map its route in webOwner (audit.ts)`).toContain(p.owner);
     }
+  });
+
+  it("the design gate screen list covers every web route that renders with seeded data", () => {
+    // routes that need a one-time token or a pre-bootstrap instance cannot render from seed data
+    const needsExternalState = new Set(["/bootstrap", "/join/[token]", "/oauth/consent"]);
+    const gated = new Set([...SCREENS.map((s) => s.path), ...REDIRECT_ONLY.map((r) => r.path)]);
+    const toGatePath = (route: string) => route.replace("[key]", ":issue").replace("[id]", ":project");
+    const missing = report.web.pages.map((p) => p.route).filter((r) => !needsExternalState.has(r) && !gated.has(toGatePath(r)));
+    expect(missing, "add these routes to tools/e2e/lib/screens.ts").toEqual([]);
   });
 
   it("covers every iOS view and gives each file an owning unit", () => {
