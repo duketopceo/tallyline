@@ -357,14 +357,6 @@
       "count": 4,
       "tracking": "U4 migration (frontend polish plan)"
     },
-    "apps/web/components/insights-charts.tsx#kit-controls-only": {
-      "count": 1,
-      "tracking": "U8-U12 migration (design v1 plan)"
-    },
-    "apps/web/components/insights-charts.tsx": {
-      "count": 11,
-      "tracking": "U4 migration (frontend polish plan)"
-    },
     "apps/web/components/invite-form.tsx#kit-controls-only": {
       "count": 9,
       "tracking": "U8-U12 migration (design v1 plan)"

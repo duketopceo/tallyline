@@ -1,18 +1,7 @@
 "use client";
 
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { AXIS, Panel, TIP } from "./insights-charts";
+import { formatInt as int, SvgChart } from "@/components/svg-chart";
+import { Panel } from "./insights-charts";
 
 export interface UsageDay {
   day: string;
@@ -23,10 +12,10 @@ export interface UsageDay {
   storageBytes: number;
 }
 
-const MARGIN = { top: 4, right: 8, left: -18, bottom: 0 };
+const mb = (n: number) => `${n.toFixed(2)} MB`;
 
 /** "2026-10-11" -> "Oct 11" (UTC, so the label is the metered day) */
-function shortDay(day: string): string {
+export function shortDay(day: string): string {
   return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
@@ -36,45 +25,33 @@ function shortDay(day: string): string {
 
 export function UsageCharts({ daily }: { daily: UsageDay[] }) {
   const data = daily.map((d) => ({ ...d, label: shortDay(d.day), storageMb: d.storageBytes / 1_000_000 }));
+  const labels = data.map((d) => d.label);
   const runs = daily.reduce((s, d) => s + d.agentRuns, 0);
+  const noData = daily.length === 0 ? { empty: "No usage recorded yet." } : {};
   const calls = daily.reduce((s, d) => s + d.apiCalls, 0);
 
   return (
-    <div className="grid grid-cols-1 gap-px lg:grid-cols-2">
+    <div className="grid grid-cols-1 lg:grid-cols-2">
       <Panel
         title="Agent runs"
-        hint={`${runs.toLocaleString("en-US")} in ${daily.length} days`}
+        hint={`${int(runs)} in ${daily.length} days`}
         summary={`Agent runs per day, ${daily.length} days`}
         columns={[{ key: "day", label: "Day" }, { key: "runs", label: "Agent runs" }]}
         rows={data.map((d) => ({ day: d.label, runs: d.agentRuns }))}
+        {...noData}
       >
-        <ResponsiveContainer width="100%" height={176}>
-          <BarChart data={data} margin={MARGIN} accessibilityLayer>
-            <CartesianGrid stroke="var(--sl-lining-faint)" vertical={false} />
-            <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} minTickGap={16} />
-            <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
-            <Tooltip {...TIP} />
-            <Bar dataKey="agentRuns" name="agent runs" fill="var(--sl-accent)" radius={[2, 2, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        <SvgChart kind="bar" integer categories={labels} series={[{ id: "runs", label: "agent runs", tone: "accent", values: data.map((d) => d.agentRuns) }]} />
       </Panel>
 
       <Panel
         title="API calls"
-        hint={`${calls.toLocaleString("en-US")} in ${daily.length} days`}
+        hint={`${int(calls)} in ${daily.length} days`}
         summary={`API calls per day, ${daily.length} days`}
         columns={[{ key: "day", label: "Day" }, { key: "calls", label: "API calls" }]}
         rows={data.map((d) => ({ day: d.label, calls: d.apiCalls }))}
+        {...noData}
       >
-        <ResponsiveContainer width="100%" height={176}>
-          <BarChart data={data} margin={MARGIN} accessibilityLayer>
-            <CartesianGrid stroke="var(--sl-lining-faint)" vertical={false} />
-            <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} minTickGap={16} />
-            <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
-            <Tooltip {...TIP} />
-            <Bar dataKey="apiCalls" name="API calls" fill="var(--sl-ink-muted)" radius={[2, 2, 0, 0]} />
-          </BarChart>
-        </ResponsiveContainer>
+        <SvgChart kind="bar" integer categories={labels} series={[{ id: "calls", label: "API calls", tone: "ink-muted", values: data.map((d) => d.apiCalls) }]} />
       </Panel>
 
       <Panel
@@ -83,18 +60,18 @@ export function UsageCharts({ daily }: { daily: UsageDay[] }) {
         summary={`Members and agents per day, ${daily.length} days`}
         columns={[{ key: "day", label: "Day" }, { key: "members", label: "Members" }, { key: "agents", label: "Agents" }]}
         rows={data.map((d) => ({ day: d.label, members: d.seats, agents: d.agents }))}
+        {...noData}
       >
-        <ResponsiveContainer width="100%" height={176}>
-          <LineChart data={data} margin={MARGIN} accessibilityLayer>
-            <CartesianGrid stroke="var(--sl-lining-faint)" vertical={false} />
-            <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} minTickGap={16} />
-            <YAxis tick={AXIS} tickLine={false} axisLine={false} allowDecimals={false} />
-            <Tooltip {...TIP} />
-            <Legend wrapperStyle={{ fontSize: 11, fontFamily: "monospace" }} />
-            <Line type="stepAfter" dataKey="seats" name="members" stroke="var(--sl-ink-muted)" dot={false} strokeWidth={1.5} />
-            <Line type="stepAfter" dataKey="agents" name="agents" stroke="var(--sl-accent)" dot={false} strokeWidth={1.5} />
-          </LineChart>
-        </ResponsiveContainer>
+        <SvgChart
+          kind="step"
+          integer
+         
+          categories={labels}
+          series={[
+            { id: "seats", label: "members", tone: "ink-muted", values: data.map((d) => d.seats) },
+            { id: "agents", label: "agents", tone: "accent", values: data.map((d) => d.agents) },
+          ]}
+        />
       </Panel>
 
       <Panel
@@ -103,16 +80,9 @@ export function UsageCharts({ daily }: { daily: UsageDay[] }) {
         summary={`Storage used per day in MB, ${daily.length} days`}
         columns={[{ key: "day", label: "Day" }, { key: "storage", label: "Storage (MB)" }]}
         rows={data.map((d) => ({ day: d.label, storage: d.storageMb.toFixed(2) }))}
+        {...noData}
       >
-        <ResponsiveContainer width="100%" height={176}>
-          <LineChart data={data} margin={MARGIN} accessibilityLayer>
-            <CartesianGrid stroke="var(--sl-lining-faint)" vertical={false} />
-            <XAxis dataKey="label" tick={AXIS} tickLine={false} axisLine={false} minTickGap={16} />
-            <YAxis tick={AXIS} tickLine={false} axisLine={false} unit=" MB" />
-            <Tooltip {...TIP} formatter={(v) => [`${Number(v).toFixed(2)} MB`, "storage"]} />
-            <Line type="monotone" dataKey="storageMb" name="storage" stroke="var(--sl-lining-strong)" dot={false} strokeWidth={1.5} />
-          </LineChart>
-        </ResponsiveContainer>
+        <SvgChart kind="line" format={mb} categories={labels} series={[{ id: "storage", label: "storage", tone: "ink-muted", values: data.map((d) => d.storageMb) }]} />
       </Panel>
     </div>
   );
