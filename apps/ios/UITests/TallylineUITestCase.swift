@@ -22,7 +22,8 @@ class TallylineUITestCase: XCTestCase {
     /// ("app" for the shell, "kit-gallery" for the kit gallery).
     @MainActor
     func launchFixtureMode(screen: String = "app", extraArguments: [String] = []) {
-        if app.state != .notRunning { app.terminate() }
+        // launch() relaunches a running app itself; an explicit terminate() first
+        // sometimes fails on CI simulators ("Failed to terminate") and fails the test
         app.launchArguments = ["-TallylineFixtureMode", "-TallylineFixtureScreen", screen] + extraArguments
         app.launch()
     }
