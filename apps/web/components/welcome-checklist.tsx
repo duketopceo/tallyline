@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { Button, buttonClass } from "@tallyline/silver-lining/react";
 import { progress, type Step } from "@/lib/setup-checklist";
 
 const MARK: Record<Step["state"], { glyph: string; label: string; cls: string }> = {
@@ -31,48 +32,44 @@ export function WelcomeChecklist({
 
   return (
     <div className="mx-auto w-full max-w-2xl p-4">
-      <h2 className="text-[15px] font-semibold">{heading}</h2>
-      <p className="mt-1 text-[13px] text-ink-subtle">
+      <h2 className="text-title font-semibold">{heading}</h2>
+      <p className="mt-1 text-body text-ink-subtle">
         {p.allSet
           ? "Everything required is in place."
           : `${p.done} of ${p.required} required steps done. You can leave and come back; this list always shows where things stand.`}
       </p>
       {p.allSet && !dismissed && (
-        <div className="mt-3 flex items-center justify-between rounded-md border border-lining bg-surface-1 p-3 text-[13px]" role="status">
+        <div className="mt-3 flex items-center justify-between border-y border-lining-faint py-3 text-body" role="status">
           <span>You're all set. Optional steps below are up to you.</span>
-          <button
-            type="button"
+          <Button
+            size="sm"
             onClick={() => {
               window.localStorage.setItem(key, "1");
               setDismissed(true);
             }}
-            className="h-7 rounded-sm border border-lining px-3 text-[13px] font-medium"
           >
             Dismiss
-          </button>
+          </Button>
         </div>
       )}
-      <ol className="mt-4 divide-y divide-lining-faint rounded-md border border-lining bg-surface-1">
+      <ol className="mt-4 divide-y divide-lining-faint border-y border-lining-faint">
         {steps.map((s) => {
           const m = MARK[s.state];
           return (
             <li key={s.id} className="flex items-start gap-3 p-3">
-              <span aria-hidden className={`mt-0.5 w-4 shrink-0 text-center font-mono text-[13px] ${m.cls}`}>
+              <span aria-hidden className={`mt-0.5 w-4 shrink-0 text-center font-mono text-body ${m.cls}`}>
                 {m.glyph}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-medium">
+                <p className="text-body font-medium">
                   {s.title}
                   <span className="sr-only"> — {m.label}</span>
-                  {s.optional && <span className="ml-2 text-[11px] font-normal text-ink-subtle">optional</span>}
+                  {s.optional && <span className="ml-2 text-micro font-normal text-ink-subtle">optional</span>}
                 </p>
-                <p className="mt-0.5 text-[13px] text-ink-subtle">{s.detail}</p>
+                <p className="mt-0.5 text-body text-ink-subtle">{s.detail}</p>
               </div>
               {s.href && s.action && s.state !== "done" && (
-                <Link
-                  href={s.href}
-                  className="h-7 shrink-0 rounded-sm border border-lining px-3 text-[13px] font-medium leading-7 hover:bg-surface-2"
-                >
+                <Link href={s.href} className={buttonClass({ size: "sm" })}>
                   {s.action}
                 </Link>
               )}

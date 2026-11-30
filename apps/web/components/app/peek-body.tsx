@@ -2,6 +2,7 @@
 
 import type { IssueState, Priority } from "@tallyline/types";
 import Link from "next/link";
+import { Button, EmptyState, IconButton, Input, Notice } from "@tallyline/silver-lining/react";
 import { useEffect, useRef, useState } from "react";
 import { PRIORITY_LABEL, relTime, STATE_LABEL } from "@/lib/format";
 import { useMerged } from "./issue-store";
@@ -96,7 +97,7 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
   const creator = names.actor(issue.creatorType, issue.creatorId);
   const lastSession = data?.sessions[0];
 
-  const prop = "flex h-8 w-full items-center gap-2 rounded-sm px-2 text-left text-[13px] text-ink hover:bg-surface-2";
+  const propRow = "flex w-full items-center gap-2 text-left text-ink";
   return (
     <aside
       ref={ref}
@@ -128,14 +129,12 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
         className="absolute -left-1 top-0 hidden h-full w-2 cursor-col-resize hover:bg-accent/30 focus-visible:bg-accent/40 min-[1440px]:block"
       />
       <header className="flex h-12 shrink-0 items-center gap-2 border-b border-lining-faint px-4">
-        <span className="font-mono text-[12px] text-ink-muted">{issueKey}</span>
-        <Link href={`/issues/${issueKey}`} className="ml-auto text-[12px] text-accent hover:text-accent-hover">Open full <Kbd>⏎</Kbd></Link>
-        <button type="button" onClick={close} aria-label="Close peek" className="flex h-7 w-7 items-center justify-center rounded-sm text-ink-muted hover:bg-surface-2 hover:text-ink">
-          <IconX size={14} aria-hidden />
-        </button>
+        <span className="font-mono text-xs text-ink-muted">{issueKey}</span>
+        <Link href={`/issues/${issueKey}`} className="ml-auto text-xs text-accent hover:text-accent-hover">Open full <Kbd>⏎</Kbd></Link>
+        <IconButton size="sm" label="Close peek" icon={<IconX size={14} aria-hidden />} onClick={close} />
       </header>
       <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-4 py-4">
-        {error && <p role="alert" className="rounded-md border border-lining-bright bg-surface-2 p-3 text-[13px] text-urgent">Could not load {issueKey}. Check your connection, then press Space to retry.</p>}
+        {error && <Notice tone="error" title={`Could not load ${issueKey}`}>Check your connection, then press Space to retry.</Notice>}
         {loading && !error && (
           <div role="status" aria-busy="true" aria-label="Loading issue" className="space-y-3">
             <Skeleton className="h-6 w-3/4" /><Skeleton className="h-8 w-full" /><Skeleton className="h-8 w-full" /><Skeleton className="h-24 w-full" />
@@ -144,10 +143,11 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
         {data && (
           <>
             {editing ? (
-              <input
+              <Input
                 autoFocus
                 defaultValue={issue.title}
-                aria-label="Issue title"
+                label="Issue title"
+                labelHidden
                 onBlur={() => setEditing(false)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -159,55 +159,55 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
                     setEditing(false);
                   }
                 }}
-                className="w-full rounded-sm border border-control bg-surface-2 px-2 py-1 text-[17px] font-semibold"
+                className="h-auto! py-1 text-headline! font-semibold"
               />
             ) : (
-              <h2 className="text-[17px] font-semibold leading-snug">
-                <button type="button" onClick={() => setEditing(true)} title="Edit title (e)" className="w-full rounded-sm text-left hover:bg-surface-2">{issue.title}</button>
+              <h2 className="text-headline font-semibold leading-snug">
+                <Button variant="ghost" onClick={() => setEditing(true)} title="Edit title (e)" className="h-auto! min-h-8 w-full whitespace-normal! py-1"><span className="w-full text-left text-headline font-semibold leading-snug text-ink">{issue.title}</span></Button>
               </h2>
             )}
             <div className="mt-3 space-y-0.5">
-              <button type="button" className={prop} onClick={(e) => editors.pickState(e.currentTarget, [asLike])} aria-label={`State: ${STATE_LABEL[issue.state]}. Change (s)`}>
-                <StateGlyph state={issue.state} labelled={false} />{STATE_LABEL[issue.state]}<Kbd>s</Kbd>
-              </button>
-              <button type="button" className={prop} onClick={(e) => editors.pickPriority(e.currentTarget, [asLike])} aria-label={`Priority: ${PRIORITY_LABEL[issue.priority]}. Change (p)`}>
-                <PriorityGlyph priority={issue.priority} />{PRIORITY_LABEL[issue.priority]}<Kbd>p</Kbd>
-              </button>
-              <button type="button" className={prop} onClick={(e) => editors.pickAssignee(e.currentTarget, [asLike])} aria-label={`Assignee: ${assigneeName ?? "Unassigned"}. Change (a)`}>
-                <Assignee type={issue.assigneeType} name={assigneeName} size={16} />{assigneeName ?? "Unassigned"}{issue.assigneeType === "agent" && <span className="text-[12px] text-ink-subtle">agent</span>}<Kbd>a</Kbd>
-              </button>
+              <Button variant="ghost" className="w-full" onClick={(e) => editors.pickState(e.currentTarget, [asLike])} aria-label={`State: ${STATE_LABEL[issue.state]}. Change (s)`}>
+                <span className={propRow}><StateGlyph state={issue.state} labelled={false} />{STATE_LABEL[issue.state]}<Kbd>s</Kbd></span>
+              </Button>
+              <Button variant="ghost" className="w-full" onClick={(e) => editors.pickPriority(e.currentTarget, [asLike])} aria-label={`Priority: ${PRIORITY_LABEL[issue.priority]}. Change (p)`}>
+                <span className={propRow}><PriorityGlyph priority={issue.priority} />{PRIORITY_LABEL[issue.priority]}<Kbd>p</Kbd></span>
+              </Button>
+              <Button variant="ghost" className="w-full" onClick={(e) => editors.pickAssignee(e.currentTarget, [asLike])} aria-label={`Assignee: ${assigneeName ?? "Unassigned"}. Change (a)`}>
+                <span className={propRow}><Assignee type={issue.assigneeType} name={assigneeName} size={16} />{assigneeName ?? "Unassigned"}{issue.assigneeType === "agent" && <span className="text-xs text-ink-subtle">agent</span>}<Kbd>a</Kbd></span>
+              </Button>
             </div>
             {issue.labels.length > 0 && (
               <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Labels">
                 {issue.labels.map((l) => (
-                  <li key={l.id} className="flex items-center gap-1.5 rounded-full border border-lining px-2 py-0.5 text-[12px] text-ink-muted">
+                  <li key={l.id} className="flex items-center gap-1.5 rounded-full border border-lining px-2 py-0.5 text-xs text-ink-muted">
                     <span aria-hidden className="h-2 w-2 rounded-full" style={{ background: l.color }} />{l.name}
                   </li>
                 ))}
               </ul>
             )}
             {issue.creatorType === "agent" && (
-              <p className="mt-3 flex items-center gap-1.5 text-[12px] text-ink-muted">
+              <p className="mt-3 flex items-center gap-1.5 text-xs text-ink-muted">
                 <Glint size={12} label={`Filed by agent ${creator}`} />Filed by {creator} via {issue.source}
               </p>
             )}
-            {issue.description && <p className="mt-4 max-w-[72ch] whitespace-pre-wrap text-[13px] leading-relaxed text-ink-muted">{issue.description}</p>}
+            {issue.description && <p className="mt-4 max-w-[72ch] whitespace-pre-wrap text-body leading-relaxed text-ink-muted">{issue.description}</p>}
             {lastSession && (
-              <section className="mt-5 rounded-md border border-lining bg-surface-2 p-3" aria-label="Latest agent session">
-                <div className="flex items-center gap-2 text-[12px] text-ink-muted">
+              <section className="mt-5 border-t border-lining-faint pt-3" aria-label="Latest agent session">
+                <div className="flex items-center gap-2 text-xs text-ink-muted">
                   <Glint size={12} label="" /><span className="font-medium text-ink">{lastSession.agentName}</span><SessionBadge status={lastSession.status} />
                   <span className="ml-auto text-ink-subtle" title={new Date(lastSession.createdAt).toLocaleString()}>{relTime(lastSession.createdAt)} ago</span>
                 </div>
-                {lastSession.events.at(-1) && <p className="mt-1.5 truncate font-mono text-[12px] text-ink-muted">{lastSession.events.at(-1)!.message}</p>}
+                {lastSession.events.at(-1) && <p className="mt-1.5 truncate font-mono text-xs text-ink-muted">{lastSession.events.at(-1)!.message}</p>}
               </section>
             )}
             {data.comments.length > 0 && (
               <section className="mt-5" aria-label="Recent comments">
-                <h3 className="text-[11px] font-medium uppercase tracking-[0.4px] text-ink-subtle">Recent comments</h3>
-                <ul className="mt-2 space-y-2">
+                <h3 className="text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">Recent comments</h3>
+                <ul className="mt-2 divide-y divide-lining-faint">
                   {data.comments.slice(-3).map((c) => (
-                    <li key={c.id} className="rounded-sm border border-lining-faint p-2 text-[13px] text-ink-muted">
-                      <span className="flex items-center gap-1.5 text-[12px] text-ink-subtle">
+                    <li key={c.id} className="py-2 text-body text-ink-muted">
+                      <span className="flex items-center gap-1.5 text-xs text-ink-subtle">
                         {c.actorType === "agent" && <Glint size={12} label="" />}{names.actor(c.actorType, c.actorId)} · {relTime(c.createdAt)}
                       </span>
                       <span className="mt-0.5 line-clamp-3 block whitespace-pre-wrap">{c.body}</span>
@@ -215,6 +215,11 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
                   ))}
                 </ul>
               </section>
+            )}
+            {!issue.description && !lastSession && data.comments.length === 0 && (
+              <div className="mt-4 border-t border-lining-faint">
+                <EmptyState compact title="Nothing else yet" reason="No description, comments or agent activity on this issue yet." />
+              </div>
             )}
           </>
         )}

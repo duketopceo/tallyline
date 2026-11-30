@@ -175,15 +175,22 @@ function readTag(src: string, start: number): string {
 
 const TAG_NAMES = ["button", "input", "select", "textarea"] as const;
 
-/** Counts raw HTML form controls in JSX. Strings and comments never count. */
+/**
+ * Counts raw HTML form controls in JSX. Strings and comments never count. A tag that carries
+ * `data-sl-control` is a kit control, and a hidden input is not a control: the same two
+ * exemptions the kit-controls-only lint rule makes, so the audit and the gate agree.
+ */
 export function countRawControls(src: string): ControlCounts {
   const { noComments, code } = maskSource(src, "ts");
   const counts: ControlCounts = { button: 0, input: 0, select: 0, textarea: 0, inlineButtonClass: 0 };
   for (const tag of TAG_NAMES) {
     const re = new RegExp(`<${tag}(?=[\\s/>])`, "g");
     for (const m of code.matchAll(re)) {
+      const attrs = readTag(noComments, m.index);
+      if (/\bdata-sl-control\b/.test(attrs)) continue;
+      if (tag === "input" && /\btype\s*=\s*["']hidden["']/.test(attrs)) continue;
       counts[tag]++;
-      if (tag === "button" && /\bclassName\s*=/.test(readTag(noComments, m.index))) {
+      if (tag === "button" && /\bclassName\s*=/.test(attrs)) {
         counts.inlineButtonClass++;
       }
     }

@@ -207,16 +207,18 @@ export function ActivityFeed({
           <li key={evt.id}>
             <div
               data-index={i}
+              data-cursor={i === cursor}
+              tabIndex={-1}
               onClick={() => {
                 if (evt.issueKey) router.push(`/issues/${evt.issueKey}`);
               }}
               onMouseEnter={() => setCursor(i)}
-              className={`flex h-9 w-full items-center gap-3 border-b border-lining-faint px-4 text-left text-[13px] ${
+              className={`flex h-9 w-full items-center gap-3 border-b border-lining-faint px-4 text-left text-body ${
                 evt.issueKey ? "cursor-pointer" : ""
               } ${i === cursor ? "bg-surface-2" : "hover:bg-surface-1"}`}
             >
               <span
-                className="w-8 shrink-0 font-mono text-[11px] text-ink-tertiary"
+                className="w-8 shrink-0 font-mono text-micro tabular-nums text-ink-tertiary"
                 // locale/timezone of the tooltip legitimately differ server vs browser
                 suppressHydrationWarning
                 title={new Date(evt.createdAt).toLocaleString()}
@@ -252,7 +254,7 @@ export function ActivityFeed({
           </li>
         ))}
       </ul>
-      <footer className="flex h-8 shrink-0 items-center gap-4 border-t border-lining-faint px-4 font-mono text-[11px] text-ink-tertiary">
+      <footer className="flex h-8 shrink-0 items-center gap-4 border-t border-lining-faint px-4 font-mono text-micro text-ink-tertiary">
         <span className="flex items-center gap-1.5">
           <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
           {meta.label}

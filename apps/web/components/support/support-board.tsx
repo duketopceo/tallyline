@@ -3,11 +3,13 @@
 import type { IssueState } from "@tallyline/types";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Button, Checkbox, EmptyState, Input, Select, Skeleton, Textarea } from "@tallyline/silver-lining/react";
 import { StateGlyph } from "@/components/app/ui";
 import { useMeta } from "@/components/app/providers";
 import { useToast } from "@/components/app/toast";
 import { relTime } from "@/lib/format";
+import { isTypingTarget } from "@/lib/typing-target";
 import {
   isSupportKind,
   KIND_FILTERS,
@@ -53,6 +55,7 @@ interface ThreadComment {
 
 const THREAD_GET_TIMEOUT_MS = 15_000;
 
+
 export function SupportBoard({
   items,
   truncated,
@@ -71,6 +74,8 @@ export function SupportBoard({
   const activeKind = isSupportKind(kind) && kind !== "unknown" ? kind : null;
 
   const [selected, setSelected] = useState<string | null>(items[0]?.key ?? null);
+  const [cursor, setCursor] = useState(0);
+  const listRef = useRef<HTMLDivElement>(null);
   const [comments, setComments] = useState<ThreadComment[] | null>(null);
   const [threadError, setThreadError] = useState(false);
   const [draft, setDraft] = useState("");
@@ -133,6 +138,39 @@ export function SupportBoard({
       ac.abort();
     };
   }, [threadKey]);
+
+  const cursorIndex = Math.min(cursor, Math.max(items.length - 1, 0));
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      if (items.length === 0) return;
+      if (e.key === "j" || e.key === "ArrowDown") {
+        e.preventDefault();
+        setCursor(Math.min(cursorIndex + 1, items.length - 1));
+      } else if (e.key === "k" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setCursor(Math.max(cursorIndex - 1, 0));
+      } else if (
+        e.key === "Enter" &&
+        !(e.target instanceof HTMLElement && ["A", "BUTTON"].includes(e.target.tagName))
+      ) {
+        const row = items[cursorIndex];
+        if (!row) return;
+        e.preventDefault();
+        router.push(`/issues/${row.key}`);
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [cursorIndex, items, router]);
+
+  useEffect(() => {
+    listRef.current
+      ?.querySelector(`[data-index="${cursorIndex}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [cursorIndex]);
 
   const sendReply = useCallback(async () => {
     if (!item || sending) return;
@@ -204,39 +242,32 @@ export function SupportBoard({
         className="flex min-h-0 w-full flex-col border-b border-lining-faint lg:w-[46%] lg:border-b-0 lg:border-r"
       >
         <div className="flex flex-wrap items-center gap-1.5 border-b border-lining-faint px-4 py-2">
-          <button
-            type="button"
+          <Button
+            size="sm"
+            variant={activeKind === null ? "secondary" : "ghost"}
             onClick={() => setFilter({ kind: null })}
             aria-pressed={activeKind === null}
-            className={`h-7 rounded-sm border px-2 text-xs ${
-              activeKind === null
-                ? "border-lining-strong bg-surface-2 text-ink"
-                : "border-transparent text-ink-subtle hover:bg-surface-2 hover:text-ink"
-            }`}
           >
             All kinds
-          </button>
+          </Button>
           {KIND_FILTERS.map((k) => (
-            <button
+            <Button
               key={k}
-              type="button"
+              size="sm"
+              variant={activeKind === k ? "secondary" : "ghost"}
               onClick={() => setFilter({ kind: k })}
               aria-pressed={activeKind === k}
-              className={`h-7 rounded-sm border px-2 text-xs ${
-                activeKind === k
-                  ? "border-lining-strong bg-surface-2 text-ink"
-                  : "border-transparent text-ink-subtle hover:bg-surface-2 hover:text-ink"
-              }`}
             >
               <span className={kindTone(k)}>{KIND_LABEL[k]}</span>
-            </button>
+            </Button>
           ))}
-          <label className="ml-auto flex items-center gap-1.5 text-xs text-ink-subtle">
-            <span className="sr-only">Filter by project</span>
-            <select
+          <div className="ml-auto">
+            <Select
+              size="sm"
+              label="Filter by project"
+              labelHidden
               value={project ?? ""}
               onChange={(e) => setFilter({ project: e.target.value || null })}
-              className="h-7 rounded-sm border border-control bg-surface-1 px-1.5 text-xs text-ink"
             >
               <option value="">All projects</option>
               {meta.projects.map((p) => (
@@ -244,8 +275,8 @@ export function SupportBoard({
                   {p.name}
                 </option>
               ))}
-            </select>
-          </label>
+            </Select>
+          </div>
         </div>
 
         {truncated && (
@@ -256,28 +287,44 @@ export function SupportBoard({
         )}
 
         {items.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center px-8 py-12 text-center">
-            <p className="text-sm font-medium text-ink">No reports match</p>
-            <p className="mt-1 max-w-sm text-body text-ink-subtle">
-              {activeKind || project
+          <EmptyState
+            flavor={activeKind || project ? "filtered" : "first-run"}
+            title="No reports match"
+            reason={
+              activeKind || project
                 ? "Widen a filter to see more reports."
-                : "Reports filed through an intake key land here."}
-            </p>
-          </div>
+                : "Reports filed through an intake key land here."
+            }
+          />
         ) : (
-          <div role="list" aria-label="Reports" className="min-h-0 flex-1 overflow-y-auto scroll-quiet">
-            {items.map((row) => {
+          <div ref={listRef} role="list" aria-label="Reports" className="min-h-0 flex-1 overflow-y-auto scroll-quiet">
+            {items.map((row, idx) => {
               const current = row.key === selected;
+              const atCursor = idx === cursorIndex;
               return (
-                <div role="listitem" key={row.key}>
+                <div
+                  role="listitem"
+                  key={row.key}
+                  data-index={idx}
+                  data-cursor={atCursor}
+                  onMouseMove={() => {
+                    if (!atCursor) setCursor(idx);
+                  }}
+                >
                   <button
                     type="button"
-                    onClick={() => setSelected(row.key)}
+                    data-sl-control="row-button"
+                    onClick={() => {
+                      setSelected(row.key);
+                      setCursor(idx);
+                    }}
                     aria-current={current ? "true" : undefined}
-                    className={`flex w-full items-start gap-3 border-b border-lining-faint border-l-2 px-4 py-2.5 text-left ${
+                    className={`flex w-full items-start gap-3 border-b border-lining-faint border-l-2 px-4 py-2.5 text-left transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none ${
                       current
                         ? "border-l-accent bg-surface-2"
-                        : "border-l-transparent hover:bg-surface-2"
+                        : atCursor
+                          ? "border-l-transparent bg-surface-1"
+                          : "border-l-transparent hover:bg-surface-2"
                     }`}
                   >
                     <span className="mt-0.5">
@@ -369,22 +416,26 @@ export function SupportBoard({
                 </span>
               </div>
               <div className="mt-2 flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
+                <Button
+                  size="sm"
                   onClick={() => void mintLink()}
-                  disabled={minting}
-                  className="h-7 rounded-sm border border-control px-2 text-xs text-ink-muted hover:bg-surface-2 hover:text-ink disabled:opacity-60"
+                  loading={minting}
+                  loadingLabel="Minting link…"
                 >
-                  {minting ? "Minting link…" : "Copy reporter link"}
-                </button>
+                  Copy reporter link
+                </Button>
                 {reporterLink && (
-                  <input
-                    readOnly
-                    value={reporterLink}
-                    aria-label="Reporter follow-up link"
-                    onFocus={(e) => e.currentTarget.select()}
-                    className="h-7 min-w-0 flex-1 rounded-sm border border-control bg-surface-2 px-2 font-mono text-micro text-ink-muted"
-                  />
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      size="sm"
+                      readOnly
+                      label="Reporter follow-up link"
+                      labelHidden
+                      value={reporterLink}
+                      onFocus={(e) => e.currentTarget.select()}
+                      className="font-mono text-micro"
+                    />
+                  </div>
                 )}
               </div>
               <p className="mt-1 text-micro text-ink-tertiary">
@@ -399,7 +450,11 @@ export function SupportBoard({
                   The thread did not load. The report is unchanged.
                 </p>
               ) : comments === null ? (
-                <p className="text-body text-ink-subtle">Loading the thread…</p>
+                <div role="status" aria-busy="true" aria-label="Loading the thread" className="space-y-2">
+                  <Skeleton width="60%" />
+                  <Skeleton width="85%" />
+                  <Skeleton width="40%" />
+                </div>
               ) : comments.length === 0 ? (
                 <p className="text-body text-ink-subtle">
                   Nothing here yet. A public reply is what the reporter sees.
@@ -407,7 +462,7 @@ export function SupportBoard({
               ) : (
                 <ul className="space-y-3">
                   {comments.map((c) => (
-                    <li key={c.id} className="rounded-sm border border-lining-faint bg-surface-1 p-3">
+                    <li key={c.id} className="border-b border-lining-faint py-3">
                       <div className="flex items-center gap-2 text-micro text-ink-subtle">
                         <span className="font-medium text-ink-muted">{c.actorType}</span>
                         <span
@@ -435,41 +490,41 @@ export function SupportBoard({
               }}
               className="border-t border-lining-faint px-4 py-3"
             >
-              <label htmlFor="support-reply" className="text-xs text-ink-subtle">
-                Reply to {reporterLabel(item.reporter)}
-              </label>
-              <textarea
+              <Textarea
                 id="support-reply"
+                label={`Reply to ${reporterLabel(item.reporter)}`}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 rows={3}
                 maxLength={50_000}
                 placeholder="Tell them what happens next."
-                className="mt-1 w-full rounded-sm border border-control bg-surface-1 px-2 py-1.5 text-body text-ink outline-none focus:border-lining-strong"
               />
               <div className="mt-1.5 flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-1.5 text-xs text-ink-muted">
-                  <input
-                    type="checkbox"
-                    checked={isPublic}
-                    onChange={(e) => setIsPublic(e.target.checked)}
-                    className="accent-accent"
-                  />
-                  Public reply — visible through{" "}
-                  {item.reporter?.email
-                    ? item.reporter.email
-                    : "the reporter's link"}
-                </label>
+                <Checkbox
+                  checked={isPublic}
+                  onChange={(e) => setIsPublic(e.target.checked)}
+                  label={
+                    <span className="text-xs text-ink-muted">
+                      Public reply — visible through{" "}
+                      {item.reporter?.email
+                        ? item.reporter.email
+                        : "the reporter's link"}
+                    </span>
+                  }
+                />
                 <span className="text-micro text-ink-tertiary">
                   Unchecked replies stay internal.
                 </span>
-                <button
+                <Button
                   type="submit"
-                  disabled={sending || draft.trim().length === 0}
-                  className="ml-auto h-8 rounded-sm bg-accent px-3 text-body font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60"
+                  variant="primary"
+                  className="ml-auto"
+                  disabled={draft.trim().length === 0}
+                  loading={sending}
+                  loadingLabel="Sending…"
                 >
-                  {sending ? "Sending…" : isPublic ? "Send public reply" : "Save internal note"}
-                </button>
+                  {isPublic ? "Send public reply" : "Save internal note"}
+                </Button>
               </div>
             </form>
           </>

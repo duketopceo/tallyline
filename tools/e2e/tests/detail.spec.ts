@@ -113,8 +113,11 @@ test("relations: link a blocker from the detail page, see Blocked on the list, t
   await expect(section.getByText("Blocked by", { exact: true })).toBeVisible();
 
   await page.goto(`/issues?q=${encodeURIComponent(`e2e held ${RUN}`)}`);
+  await page.waitForSelector("[data-qc-ready]", { timeout: 20_000 });
+  // React keeps the streamed copy of the list in a hidden div for a moment after
+  // hydration; count only what the user can see.
   const row = page.locator("[data-issue-row]", { hasText: `e2e held ${RUN}` });
-  await expect(row.getByText("Blocked", { exact: true })).toBeVisible();
+  await expect(row.getByText("Blocked", { exact: true }).locator("visible=true")).toHaveCount(1);
 
   await page.goto(`/issues/${held}`);
   await page.waitForSelector("[data-qc-ready]", { timeout: 20_000 });

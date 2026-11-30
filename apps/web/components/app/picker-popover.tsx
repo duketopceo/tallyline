@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Input } from "@tallyline/silver-lining/react";
 import type { PickerOption, PickerRequest } from "./picker";
 
 export function PickerPopover({ req, close }: { req: PickerRequest; close: () => void }) {
@@ -58,7 +59,7 @@ export function PickerPopover({ req, close }: { req: PickerRequest; close: () =>
       role="dialog"
       aria-label={req.title}
       style={{ top: pos?.top ?? -999, left: pos?.left ?? -999 }}
-      className="fixed z-[70] w-[248px] overflow-hidden rounded-md border border-lining-strong bg-surface-3"
+      className="fixed z-[70] w-[248px] overflow-hidden rounded-md border border-lining-strong bg-surface-2 shadow-overlay"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -76,36 +77,40 @@ export function PickerPopover({ req, close }: { req: PickerRequest; close: () =>
         }
       }}
     >
-      <input
+      <div className="border-b border-lining-faint p-1">
+      <Input
         autoFocus
+        label={`${req.title}, filter`}
+        labelHidden
+        size="sm"
         value={q}
         onChange={(e) => {
           setQ(e.target.value);
           setActive(0);
         }}
-        aria-label={`${req.title}, filter`}
         aria-controls={listId}
         aria-activedescendant={shown[activeIdx] ? `${listId}-${shown[activeIdx]!.id}` : undefined}
         placeholder={req.title}
-        className="h-9 w-full border-b border-lining bg-transparent px-3 text-[13px] text-ink placeholder:text-ink-subtle focus:outline-none"
       />
+      </div>
       <ul id={listId} role="listbox" aria-label={req.title} aria-multiselectable={req.multi} className="max-h-[320px] overflow-y-auto p-1">
-        {shown.length === 0 && <li className="px-2 py-3 text-center text-[12px] text-ink-subtle">No matches</li>}
+        {shown.length === 0 && <li className="px-2 py-3 text-center text-xs text-ink-subtle">No matches</li>}
         {shown.map((o, i) => (
           <li
             key={o.id}
             id={`${listId}-${o.id}`}
             role="option"
+            tabIndex={-1}
             aria-selected={checked.has(o.id)}
             aria-disabled={o.disabled || undefined}
             onMouseMove={() => setActive(i)}
             onClick={() => choose(o)}
-            className={`flex h-8 cursor-pointer items-center gap-2 rounded-xs px-2 text-[13px] ${i === activeIdx ? "bg-surface-4 text-ink" : "text-ink-muted"} ${o.disabled ? "cursor-not-allowed opacity-50" : ""}`}
+            className={`flex h-8 cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent items-center gap-2 rounded-xs px-2 text-body ${i === activeIdx ? "bg-surface-3 text-ink" : "text-ink-muted"} ${o.disabled ? "cursor-not-allowed opacity-50" : ""}`}
           >
             {o.icon}
             <span className="truncate">{o.label}</span>
             {checked.has(o.id) && <span aria-hidden className="ml-auto text-accent">✓</span>}
-            {o.hint && !checked.has(o.id) && <kbd className="ml-auto font-mono text-[11px] text-ink-subtle">{o.hint}</kbd>}
+            {o.hint && !checked.has(o.id) && <kbd className="ml-auto font-mono text-micro text-ink-subtle">{o.hint}</kbd>}
           </li>
         ))}
       </ul>

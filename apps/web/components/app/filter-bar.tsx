@@ -1,6 +1,7 @@
 "use client";
 
 import { ISSUE_STATES, PRIORITIES } from "@tallyline/types";
+import { Button, Input } from "@tallyline/silver-lining/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { activeFilterCount, filtersFromObject, filtersToObject, filtersToQuery, parseFilters, type Filters } from "@/lib/filters";
@@ -173,46 +174,46 @@ export function FilterBar({ title, count, hint, dims, display: showDisplay = tru
   return (
     <div className="border-b border-lining-faint">
       <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
-        <h1 className="text-[15px] font-semibold">{matchingView ? matchingView.name : title}</h1>
-        <span className="text-[12px] tabular-nums text-ink-subtle">{count}{hint ? ` ${hint}` : ""}</span>
+        <h1 className="text-title font-semibold">{matchingView ? matchingView.name : title}</h1>
+        <span className="text-xs tabular-nums text-ink-subtle">{count}{hint ? ` ${hint}` : ""}</span>
         <div className="ml-auto flex items-center gap-1.5">
-          <label className="relative">
-            <span className="sr-only">Search issues</span>
-            <input
-              ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" type="search"
+          <div className="relative w-36 focus-within:w-52 max-sm:w-28">
+            <Input
+              ref={searchRef} label="Search issues" labelHidden value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" type="search"
               onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); searchRef.current?.blur(); } }}
-              className="h-8 w-36 rounded-sm border border-control bg-transparent px-2 text-[13px] text-ink placeholder:text-ink-subtle focus:w-52 max-sm:w-28"
             />
             <span className="pointer-events-none absolute right-2 top-1.5 max-sm:hidden"><Kbd>/</Kbd></span>
-          </label>
-          <button ref={filterBtn} type="button" onClick={(e) => addFilter(e.currentTarget)} className="h-8 rounded-sm border border-control px-2.5 text-[13px] text-ink-muted hover:bg-surface-2 hover:text-ink">Filter <Kbd>f</Kbd></button>
-          {showDisplay && <button ref={displayBtn} type="button" onClick={(e) => display(e.currentTarget)} className="h-8 rounded-sm border border-control px-2.5 text-[13px] text-ink-muted hover:bg-surface-2 hover:text-ink">Display</button>}
+          </div>
+          <Button ref={filterBtn} onClick={(e) => addFilter(e.currentTarget)} kbd="f">Filter</Button>
+          {showDisplay && <Button ref={displayBtn} onClick={(e) => display(e.currentTarget)}>Display</Button>}
         </div>
       </div>
       {(pills.length > 0 || dirty) && (
         <div className="flex flex-wrap items-center gap-1.5 px-4 pb-2" aria-label="Active filters" role="group">
           {pills.map((p) => (
-            <span key={p.dim} className="inline-flex h-7 items-center overflow-hidden rounded-full border border-lining-strong text-[12px] text-ink-muted">
-              <button type="button" onClick={(e) => openValues(e.currentTarget, p.dim)} className="h-full max-w-[16rem] truncate pl-2.5 pr-1.5 hover:bg-surface-2" aria-label={`${p.label}: ${p.text}. Edit filter`}>
-                <span className="text-ink-subtle">{p.label}</span> {p.text}
-              </button>
-              <button type="button" onClick={() => go({ [p.dim]: Array.isArray(filters[p.dim]) ? [] : null } as Partial<Filters>)} aria-label={`Remove ${p.label} filter`} className="flex h-full w-6 items-center justify-center hover:bg-surface-2">
+            <span key={p.dim} className="inline-flex h-7 items-center rounded-sm border border-lining-strong text-xs text-ink-muted">
+              <Button size="sm" variant="ghost" onClick={(e) => openValues(e.currentTarget, p.dim)} className="max-w-[16rem] text-xs" aria-label={`${p.label}: ${p.text}. Edit filter`}>
+                <span className="truncate"><span className="text-ink-subtle">{p.label}</span> {p.text}</span>
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => go({ [p.dim]: Array.isArray(filters[p.dim]) ? [] : null } as Partial<Filters>)} aria-label={`Remove ${p.label} filter`}>
                 <IconX size={10} aria-hidden />
-              </button>
+              </Button>
             </span>
           ))}
           {saving ? (
             <form onSubmit={(e) => { e.preventDefault(); const v = new FormData(e.currentTarget).get("name"); if (typeof v === "string" && v.trim()) void saveView(v.trim()); }} className="flex items-center gap-1">
-              <input name="name" autoFocus aria-label="View name" placeholder="View name" maxLength={120} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setSaving(false); } }} className="h-7 w-40 rounded-sm border border-control bg-transparent px-2 text-[13px]" />
-              <button type="submit" className="h-7 rounded-sm bg-accent px-2.5 text-[12px] font-medium text-on-accent hover:bg-accent-hover">Save view</button>
+              <div className="w-40">
+                <Input name="name" autoFocus label="View name" labelHidden size="sm" placeholder="View name" maxLength={120} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setSaving(false); } }} />
+              </div>
+              <Button type="submit" size="sm" variant="primary">Save view</Button>
             </form>
           ) : matchingView ? (
-            <button type="button" onClick={() => void deleteView()} className="h-7 rounded-sm px-2 text-[12px] text-ink-subtle hover:bg-surface-2 hover:text-ink">Delete view</button>
+            <Button size="sm" variant="ghost" onClick={() => void deleteView()}>Delete view</Button>
           ) : (
-            <button type="button" onClick={() => setSaving(true)} className="h-7 rounded-sm px-2 text-[12px] text-accent hover:bg-surface-2">Save as view</button>
+            <Button size="sm" variant="ghost" onClick={() => setSaving(true)}>Save as view</Button>
           )}
           {activeFilterCount(filters) > 0 && (
-            <button type="button" onClick={() => go({ state: [], priority: [], assignee: null, label: null, project: null, cycle: null, team: null, source: null, q: null })} className="h-7 rounded-sm px-2 text-[12px] text-ink-subtle hover:bg-surface-2 hover:text-ink">Clear all</button>
+            <Button size="sm" variant="ghost" onClick={() => go({ state: [], priority: [], assignee: null, label: null, project: null, cycle: null, team: null, source: null, q: null })}>Clear all</Button>
           )}
         </div>
       )}

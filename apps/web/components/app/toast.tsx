@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@tallyline/silver-lining/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 // Undo instead of confirm (Silver Lining section 7): a success toast carries
@@ -112,36 +113,23 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.error ? "alert" : "status"}
             data-toast
-            className={`toast-in pointer-events-auto flex min-h-9 max-w-[min(32rem,100%)] items-center gap-3 rounded-md border bg-surface-3 px-3 py-1.5 text-[13px] text-ink ${t.error ? "border-urgent" : "border-lining-strong"}`}
+            className={`toast-in pointer-events-auto flex min-h-9 max-w-[min(32rem,100%)] items-center gap-3 rounded-md border bg-surface-2 px-3 py-1.5 text-body text-ink ${t.error ? "border-urgent" : "border-lining-strong"}`}
           >
             <span className={t.error ? "text-urgent" : ""}>{t.message}</span>
             {t.undo && (
-              <button
-                type="button"
-                onClick={() => runUndo(t)}
-                className="h-6 shrink-0 rounded-xs px-1.5 text-[12px] font-medium text-accent hover:bg-surface-4"
-              >
-                Undo <kbd className="font-mono text-[11px] text-ink-subtle">⌘Z</kbd>
-              </button>
+              <Button size="sm" variant="secondary" onClick={() => runUndo(t)} kbd="⌘Z">
+                Undo
+              </Button>
             )}
             {t.actions?.map((a) => (
-              <button
-                key={a.label}
-                type="button"
-                onClick={() => { dismiss(t.id); void a.run(); }}
-                className="h-6 shrink-0 rounded-xs px-1.5 text-xs font-medium text-accent hover:bg-surface-4"
-              >
+              <Button key={a.label} size="sm" variant="secondary" onClick={() => { dismiss(t.id); void a.run(); }}>
                 {a.label}
-              </button>
+              </Button>
             ))}
             {t.error && !t.actions && (
-              <button
-                type="button"
-                onClick={() => dismiss(t.id)}
-                className="h-6 shrink-0 rounded-xs px-1.5 text-[12px] text-ink-muted hover:bg-surface-4"
-              >
+              <Button size="sm" variant="ghost" onClick={() => dismiss(t.id)}>
                 Dismiss
-              </button>
+              </Button>
             )}
           </div>
         ))}

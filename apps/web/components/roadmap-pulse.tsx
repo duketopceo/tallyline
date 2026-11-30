@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Kbd } from "@/components/app/ui";
+import { Button } from "@tallyline/silver-lining/react";
 import {
   applyLiveEvent,
   isShipEvent,
@@ -222,18 +223,18 @@ export function ProgressRing({
       <span
         key={today}
         data-testid="done-chip"
-        className={`chip-pop inline-flex items-center gap-1 rounded-sm bg-healthy-soft px-1.5 font-mono tabular-nums text-healthy ${lg ? "h-6 text-[14px]" : "h-5 text-[11px]"}`}
+        className={`chip-pop inline-flex items-center gap-1 rounded-sm bg-healthy-soft px-1.5 font-mono tabular-nums text-healthy ${lg ? "h-6 text-sm" : "h-5 text-micro"}`}
       >
         <span aria-hidden>▲</span>+{today} <span className="text-ink-subtle">{windowLabel}</span>
       </span>
     ) : (
-      <span className={`font-mono text-ink-tertiary ${lg ? "text-[14px]" : "text-[11px]"}`}>0 {windowLabel}</span>
+      <span className={`font-mono text-ink-tertiary ${lg ? "text-sm" : "text-micro"}`}>0 {windowLabel}</span>
     );
   const body = lg ? (
     <div className="flex flex-col items-center gap-2 text-center">
       {ring}
-      <p className="max-w-full truncate text-[17px] font-semibold">{name}</p>
-      <p className="font-mono text-[15px] tabular-nums text-ink-muted">
+      <p className="max-w-full truncate text-headline font-semibold">{name}</p>
+      <p className="font-mono text-title tabular-nums text-ink-muted">
         {closed}/{total} <span className="text-ink-subtle">· {active} active</span>
       </p>
       {chip}
@@ -242,8 +243,8 @@ export function ProgressRing({
     <div className="flex items-center gap-3">
       {ring}
       <div className="min-w-0">
-        <p className="truncate text-[13px] font-medium text-ink">{name}</p>
-        <p className="font-mono text-[11px] tabular-nums text-ink-subtle">
+        <p className="truncate text-body font-medium text-ink">{name}</p>
+        <p className="font-mono text-micro tabular-nums text-ink-subtle">
           {closed}/{total} · {active} active
         </p>
         <div className="mt-1">{chip}</div>
@@ -281,7 +282,7 @@ export function MergeTicker({
   const lg = size === "lg";
   if (merges.length === 0) {
     return (
-      <p className={`px-1 py-3 text-ink-subtle ${lg ? "text-[15px]" : "text-[12px]"}`}>
+      <p className={`px-1 py-3 text-ink-subtle ${lg ? "text-title" : "text-xs"}`}>
         Nothing shipped in this window yet. Merges and done moves land here as they happen.
       </p>
     );
@@ -298,15 +299,15 @@ export function MergeTicker({
             data-issue={m.issueKey}
             className={`grid grid-cols-[2.25rem_1fr] gap-2 px-1 ${lg ? "py-3" : "py-1.5"} ${fresh.has(m.issueKey) ? "ship-in" : ""}`}
           >
-            <span className={`pt-0.5 font-mono tabular-nums text-ink-tertiary ${lg ? "text-[13px]" : "text-[11px]"}`}>{relAgo(m.at, now)}</span>
+            <span className={`pt-0.5 font-mono tabular-nums text-ink-tertiary ${lg ? "text-body" : "text-micro"}`}>{relAgo(m.at, now)}</span>
             <div className="min-w-0">
-              <p className={`flex items-baseline gap-2 ${lg ? "text-[15px]" : "text-[13px]"}`}>
-                <Link href={`/issues/${m.issueKey}`} className="shrink-0 font-mono text-[12px] text-accent hover:underline">
+              <p className={`flex items-baseline gap-2 ${lg ? "text-title" : "text-body"}`}>
+                <Link href={`/issues/${m.issueKey}`} className="shrink-0 font-mono text-xs text-accent hover:underline">
                   {m.issueKey}
                 </Link>
                 <span className="truncate text-ink">{m.issueTitle}</span>
               </p>
-              <p className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-ink-subtle ${lg ? "text-[13px]" : "text-[12px]"}`}>
+              <p className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-ink-subtle ${lg ? "text-body" : "text-xs"}`}>
                 <span className="text-healthy" aria-hidden>✓</span>
                 <span>{m.actorName ?? (m.pr ? "GitHub" : "system")}</span>
                 {proj && <span className="font-mono text-ink-tertiary">· {proj}</span>}
@@ -378,7 +379,7 @@ export function MilestoneStrip({
         <span className="absolute inset-x-0 top-1/2 border-t border-lining" />
         <span className="absolute left-1/2 top-0 h-4 w-px bg-accent" />
       </div>
-      <p className="mt-1 -translate-x-1 text-[11px] font-medium text-accent">today</p>
+      <p className="mt-1 -translate-x-1 text-micro font-medium text-accent">today</p>
     </li>
   );
   const nodes = items.map((m) => {
@@ -391,11 +392,11 @@ export function MilestoneStrip({
           <span className="absolute inset-x-0 top-1/2 border-t border-lining" />
           <span aria-hidden className={`absolute left-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45 border ${tone.diamond}`} />
         </div>
-        <p className={`mt-1 truncate text-ink-muted ${lg ? "text-[14px]" : "text-[12px]"}`} title={m.title}>{m.title}</p>
-        <p className={`truncate font-mono text-ink-tertiary ${lg ? "text-[12px]" : "text-[11px]"}`}>
+        <p className={`mt-1 truncate text-ink-muted ${lg ? "text-sm" : "text-xs"}`} title={m.title}>{m.title}</p>
+        <p className={`truncate font-mono text-ink-tertiary ${lg ? "text-xs" : "text-micro"}`}>
           {projectName(m.projectId) ?? "—"} · {fmtDay(new Date(m.targetDate).getTime())}
         </p>
-        <p className={`font-medium ${tone.text} ${lg ? "text-[13px]" : "text-[11px]"}`}>
+        <p className={`font-medium ${tone.text} ${lg ? "text-body" : "text-micro"}`}>
           <span aria-hidden>{st.glyph}</span> {st.label}
           {pr && pr.total > 0 && <span className="ml-2 font-mono font-normal text-ink-subtle">{pr.done}/{pr.total}</span>}
         </p>
@@ -421,7 +422,7 @@ const LIVE_META: Record<LiveState, { glyph: string; text: string; tone: string }
 export function LiveBadge({ live, lg }: { live: LiveState; lg?: boolean }) {
   const m = LIVE_META[live];
   return (
-    <span data-testid="live-badge" data-live={live} className={`inline-flex items-center gap-1 font-medium ${m.tone} ${lg ? "text-[13px]" : "text-[11px]"}`}>
+    <span data-testid="live-badge" data-live={live} className={`inline-flex items-center gap-1 font-medium ${m.tone} ${lg ? "text-body" : "text-micro"}`}>
       <span aria-hidden className={live === "live" ? "motion-safe:animate-pulse" : ""}>{m.glyph}</span>
       {m.text}
     </span>
@@ -432,17 +433,16 @@ export function WindowToggle({ win, onChange, lg }: { win: WindowKey; onChange: 
   return (
     <div role="group" aria-label="Time window" className="inline-flex overflow-hidden rounded-sm border border-control">
       {WINDOWS.map((w, i) => (
-        <button
+        <Button
           key={w.key}
-          type="button"
+          size={lg ? "md" : "sm"}
+          variant="ghost"
           aria-pressed={win === w.key}
           onClick={() => onChange(w.key)}
-          className={`font-mono ${lg ? "h-8 px-3 text-[13px]" : "h-6 px-2 text-[11px]"} ${
-            win === w.key ? "bg-accent-soft text-ink" : "text-ink-subtle hover:bg-surface-2 hover:text-ink"
-          } ${i > 0 ? "border-l border-control" : ""}`}
+          className={`rounded-none font-mono tabular-nums ${win === w.key ? "bg-accent-soft text-ink" : ""} ${i > 0 ? "border-l border-control" : ""}`}
         >
           {w.label}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -486,9 +486,9 @@ export function PulseBand({
   return (
     <section aria-label="Progress at a glance" data-testid="pulse-band" className="shrink-0 border-b border-lining-faint">
       <div className="flex min-h-8 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1">
-        <h2 className="text-[11px] font-medium uppercase tracking-[0.4px] text-ink-subtle">Pulse</h2>
+        <h2 className="text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">Pulse</h2>
         <LiveBadge live={live} />
-        <span className="font-mono text-[11px] tabular-nums text-ink-subtle max-sm:hidden" data-testid="shipped-total">
+        <span className="font-mono text-micro tabular-nums text-ink-subtle max-sm:hidden" data-testid="shipped-total">
           {summary.totals.doneSince} shipped · {summary.totals.closed}/{summary.totals.issues} closed
         </span>
         <div className="ml-auto flex items-center gap-2">
@@ -496,7 +496,7 @@ export function PulseBand({
           <Link
             href="/roadmap?push=1"
             data-testid="push-link"
-            className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-sm border border-control px-2 text-[11px] text-ink-muted hover:bg-surface-2 hover:text-ink"
+            className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-sm border border-control px-2 text-micro text-ink-muted hover:bg-surface-2 hover:text-ink"
           >
             Push view <span className="max-sm:hidden"><Kbd>P</Kbd></span>
           </Link>
@@ -505,7 +505,7 @@ export function PulseBand({
       <div className="grid gap-x-6 gap-y-3 px-4 pb-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0">
           {rings.length === 0 ? (
-            <p className="py-3 text-[12px] text-ink-subtle">Rings appear once issues are attached to a project.</p>
+            <p className="py-3 text-xs text-ink-subtle">Rings appear once issues are attached to a project.</p>
           ) : (
             <div className="flex gap-3 overflow-x-auto pb-1 scroll-quiet">
               {rings.map(({ project, summary: ps }) => (
@@ -518,7 +518,7 @@ export function PulseBand({
           </div>
         </div>
         <div className="min-w-0 lg:border-l lg:border-lining-faint lg:pl-4">
-          <p className="mb-1 text-[11px] font-medium uppercase tracking-[0.4px] text-ink-subtle">Shipped</p>
+          <p className="mb-1 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">Shipped</p>
           <div className="max-h-32 overflow-y-auto scroll-quiet sm:max-h-44">
             <MergeTicker merges={summary.merges} projectName={projectName} now={now} fresh={fresh} size="sm" max={12} />
           </div>
@@ -538,7 +538,7 @@ function BigNumber({ value, label, tone }: { value: string; label: string; tone:
       <svg viewBox="0 0 220 64" role="img" aria-label={`${label}: ${value}`} className="h-16 w-auto max-w-full">
         <text x="0" y="52" className={`font-mono ${tone}`} fontSize={60} fontWeight={600}>{value}</text>
       </svg>
-      <p className="text-[13px] uppercase tracking-[0.4px] text-ink-subtle">{label}</p>
+      <p className="text-body uppercase tracking-[0.4px] text-ink-subtle">{label}</p>
     </div>
   );
 }
@@ -591,19 +591,18 @@ export function PushView({
   return (
     <div data-testid="push-view" className="fixed inset-0 z-50 flex flex-col bg-canvas text-ink">
       <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-lining-faint px-4 py-2 sm:px-6">
-        <h1 className="text-[17px] font-semibold">Push</h1>
+        <h1 className="text-headline font-semibold">Push</h1>
         <LiveBadge live={live} lg />
-        <span data-testid="push-clock" className="whitespace-nowrap font-mono text-[24px] tabular-nums text-ink-muted">{clock(now)}</span>
+        <span data-testid="push-clock" className="whitespace-nowrap font-mono text-2xl tabular-nums text-ink-muted">{clock(now)}</span>
         <div className="ml-auto flex items-center gap-3">
           <WindowToggle win={win} onChange={setWin} lg />
-          <button
-            type="button"
+          <Button
             onClick={() => (full ? void document.exitFullscreen() : void document.documentElement.requestFullscreen?.().catch(() => undefined))}
-            className="h-8 rounded-sm border border-control px-3 text-[13px] text-ink-muted hover:bg-surface-2 hover:text-ink max-sm:hidden"
+            className="max-sm:hidden"
           >
             {full ? "Exit full screen" : "Full screen"} <Kbd>f</Kbd>
-          </button>
-          <Link href="/roadmap" data-testid="push-exit" className="inline-flex h-8 items-center gap-2 rounded-sm border border-control px-3 text-[13px] text-ink-muted hover:bg-surface-2 hover:text-ink">
+          </Button>
+          <Link href="/roadmap" data-testid="push-exit" className="inline-flex h-8 items-center gap-2 rounded-sm border border-control px-3 text-body text-ink-muted hover:bg-surface-2 hover:text-ink">
             Roadmap <Kbd>Esc</Kbd>
           </Link>
         </div>
@@ -616,7 +615,7 @@ export function PushView({
             <BigNumber value={String(open)} label="still open" tone="fill-accent" />
           </div>
           {rings.length === 0 ? (
-            <p className="text-[15px] text-ink-subtle">Rings appear once issues are attached to a project.</p>
+            <p className="text-title text-ink-subtle">Rings appear once issues are attached to a project.</p>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-6" data-testid="push-rings">
               {rings.map(({ project, summary: ps }) => (
@@ -625,12 +624,12 @@ export function PushView({
             </div>
           )}
           <div>
-            <p className="mb-2 text-[13px] font-medium uppercase tracking-[0.4px] text-ink-subtle">Milestones</p>
+            <p className="mb-2 text-body font-medium uppercase tracking-[0.4px] text-ink-subtle">Milestones</p>
             <MilestoneStrip milestones={milestones} progress={summary.milestones} projectName={projectName} now={now} size="lg" />
           </div>
         </div>
         <aside aria-label="Shipped" className="flex flex-col lg:min-h-0 border-t border-lining-faint lg:border-l lg:border-t-0">
-          <p className="shrink-0 border-b border-lining-faint px-5 py-3 text-[13px] font-medium uppercase tracking-[0.4px] text-ink-subtle">Shipped</p>
+          <p className="shrink-0 border-b border-lining-faint px-5 py-3 text-body font-medium uppercase tracking-[0.4px] text-ink-subtle">Shipped</p>
           <div className="px-4 scroll-quiet lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
             <MergeTicker merges={summary.merges} projectName={projectName} now={now} fresh={fresh} size="lg" max={30} />
           </div>

@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { usePicker } from "@/components/app/picker";
 import { useToast } from "@/components/app/toast";
 import { Kbd } from "@/components/app/ui";
+import { Button, Checkbox, Input } from "@tallyline/silver-lining/react";
 
 export interface CycleOption {
   id: string;
@@ -122,19 +123,18 @@ export function CycleBar({
     });
   };
 
-  const btn = "h-8 rounded-sm border border-control px-2.5 text-[13px] text-ink-muted hover:bg-surface-2 hover:text-ink";
   return (
     <div className="border-b border-lining-faint">
       <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
-        <h1 className="text-[15px] font-semibold">Cycles</h1>
+        <h1 className="text-title font-semibold">Cycles</h1>
         {selected && (
           <>
-            <button type="button" onClick={(e) => switcher(e.currentTarget)} aria-label={`Cycle: ${label(selected)}. Switch cycle`} className="flex h-8 items-center gap-1.5 rounded-sm px-2 text-[13px] text-ink hover:bg-surface-2">
+            <Button variant="ghost" onClick={(e) => switcher(e.currentTarget)} aria-label={`Cycle: ${label(selected)}. Switch cycle`}>
               {label(selected)}<span aria-hidden className="text-ink-subtle">▾</span>
-            </button>
-            <span className="text-[12px] tabular-nums text-ink-subtle" suppressHydrationWarning>{fmt(selected.startsAt)} to {fmt(selected.endsAt)}</span>
+            </Button>
+            <span className="font-mono text-xs tabular-nums text-ink-subtle" suppressHydrationWarning>{fmt(selected.startsAt)} to {fmt(selected.endsAt)}</span>
             {status && (
-              <span className={`inline-flex items-center gap-1 text-[12px] font-medium ${status === "active" ? "text-healthy" : "text-ink-muted"}`}>
+              <span className={`inline-flex items-center gap-1 text-xs font-medium tabular-nums ${status === "active" ? "text-healthy" : "text-ink-muted"}`}>
                 <span aria-hidden>{status === "active" ? "●" : status === "upcoming" ? "○" : "✓"}</span>
                 {status === "active" ? "Active" : status === "upcoming" ? "Upcoming" : "Ended"} · {daysLabel}
               </span>
@@ -142,23 +142,23 @@ export function CycleBar({
           </>
         )}
         <div className="ml-auto flex items-center gap-1.5">
-          {selected && <button type="button" onClick={complete} className={btn}>Complete cycle</button>}
-          {selected && <button type="button" aria-label="More cycle actions" onClick={(e) => menu(e.currentTarget)} className={btn}>More</button>}
-          <button type="button" onClick={() => setCreating((c) => !c)} aria-expanded={creating} className="h-8 rounded-sm bg-accent px-2.5 text-[13px] font-medium text-on-accent hover:bg-accent-hover">New cycle</button>
+          {selected && <Button onClick={complete}>Complete cycle</Button>}
+          {selected && <Button aria-label="More cycle actions" onClick={(e) => menu(e.currentTarget)}>More</Button>}
+          <Button variant="primary" onClick={() => setCreating((c) => !c)} aria-expanded={creating}>New cycle</Button>
         </div>
       </div>
       {creating && (
         <form onSubmit={create} className="flex flex-wrap items-end gap-3 border-t border-lining-faint px-4 py-3">
-          <div>
-            <span className="block text-[12px] text-ink-subtle">Team</span>
-            <button type="button" aria-label={`Team: ${teamKey}. Change`} onClick={(e) => picker.open({ anchor: e.currentTarget, title: "Team", options: teams.map((t) => ({ id: t.key, label: t.key, checked: t.key === teamKey })), onSelect: setTeamKey })} className={`${btn} mt-1`}>{teamKey || "Choose"}</button>
+          <div className="flex flex-col gap-1">
+            <span className="block text-xs text-ink-subtle">Team</span>
+            <Button aria-label={`Team: ${teamKey}. Change`} onClick={(e) => picker.open({ anchor: e.currentTarget, title: "Team", options: teams.map((t) => ({ id: t.key, label: t.key, checked: t.key === teamKey })), onSelect: setTeamKey })}>{teamKey || "Choose"}</Button>
           </div>
-          <label className="block text-[12px] text-ink-subtle">Name (optional)<input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 block h-8 w-44 rounded-sm border border-control bg-transparent px-2 text-[13px] text-ink" /></label>
-          <label className="block text-[12px] text-ink-subtle">Starts<input type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className="mt-1 block h-8 rounded-sm border border-control bg-transparent px-2 text-[13px] text-ink" /></label>
-          <label className="block text-[12px] text-ink-subtle">Ends<input type="date" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className="mt-1 block h-8 rounded-sm border border-control bg-transparent px-2 text-[13px] text-ink" /></label>
-          <label className="flex h-8 items-center gap-2 text-[13px] text-ink-muted"><input type="checkbox" checked={activate} onChange={(e) => setActivate(e.target.checked)} />Make active</label>
-          <button type="submit" disabled={busy || !teamKey} className="h-8 rounded-sm bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50">Create cycle</button>
-          <button type="button" onClick={() => setCreating(false)} className="h-8 rounded-sm px-2 text-[13px] text-ink-subtle hover:bg-surface-2">Cancel <Kbd>Esc</Kbd></button>
+          <Input label="Name (optional)" value={name} onChange={(e) => setName(e.target.value)} className="w-44" />
+          <Input label="Starts" type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className="tabular-nums" />
+          <Input label="Ends" type="date" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className="tabular-nums" />
+          <Checkbox label="Make active" checked={activate} onChange={(e) => setActivate(e.target.checked)} />
+          <Button type="submit" variant="primary" disabled={busy || !teamKey}>Create cycle</Button>
+          <Button variant="ghost" onClick={() => setCreating(false)}>Cancel <Kbd>Esc</Kbd></Button>
         </form>
       )}
     </div>

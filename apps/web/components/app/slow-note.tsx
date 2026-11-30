@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Button } from "@tallyline/silver-lining/react";
 
 export function SlowNote({ className = "" }: { className?: string }) {
   const [slow, setSlow] = useState(false);
@@ -16,16 +17,12 @@ export function SlowNote({ className = "" }: { className?: string }) {
       role="status"
       aria-live="polite"
       aria-busy="false"
-      className={`flex items-center gap-2 px-4 pb-3 text-2xs text-ink-3 ${className}`}
+      className={`flex items-center gap-2 px-4 pb-3 text-micro text-ink-subtle ${className}`}
     >
       Still loading — the API is slow to answer.
-      <button
-        type="button"
-        onClick={() => window.location.reload()}
-        className="rounded-xs border border-lining-faint px-1.5 py-0.5 text-ink-2 hover:bg-surface-3"
-      >
+      <Button size="sm" onClick={() => window.location.reload()}>
         Retry
-      </button>
+      </Button>
     </p>
   );
 }

@@ -81,15 +81,15 @@ export default async function CyclePage({ searchParams }: { searchParams: Promis
         <>
           <section aria-label="Cycle summary" className="grid shrink-0 grid-cols-2 gap-x-6 gap-y-3 border-b border-lining-faint px-4 py-3 md:grid-cols-4">
             <div className="col-span-2 md:col-span-1">
-              <p className="text-[12px] text-ink-subtle">Progress</p>
-              <p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">{done} of {scope.length} done · {pct}%</p>
+              <p className="text-xs text-ink-subtle">Progress</p>
+              <p className="mt-1 text-title font-semibold tabular-nums text-ink">{done} of {scope.length} done · {pct}%</p>
               <div role="progressbar" aria-label="Cycle progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} className="mt-2 h-1 w-full overflow-hidden rounded-full bg-surface-3"><div className="h-full rounded-full bg-healthy" style={{ width: `${pct}%` }} /></div>
             </div>
-            <div><p className="text-[12px] text-ink-subtle">Points</p><p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">{pts(rows.filter((i) => i.state === "done"))} of {pts(scope)}</p></div>
-            <div><p className="text-[12px] text-ink-subtle">Scope added after start</p><p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">{addedAfterStart}</p></div>
-            <div><p className="text-[12px] text-ink-subtle">Rolls over on completion</p><p className="mt-1 text-[15px] font-semibold tabular-nums text-ink">{open.length}<span className="ml-1 text-[12px] font-normal text-ink-subtle">to {rolloverTo}</span></p></div>
+            <div><p className="text-xs text-ink-subtle">Points</p><p className="mt-1 text-title font-semibold tabular-nums text-ink">{pts(rows.filter((i) => i.state === "done"))} of {pts(scope)}</p></div>
+            <div><p className="text-xs text-ink-subtle">Scope added after start</p><p className="mt-1 text-title font-semibold tabular-nums text-ink">{addedAfterStart}</p></div>
+            <div><p className="text-xs text-ink-subtle">Rolls over on completion</p><p className="mt-1 text-title font-semibold tabular-nums text-ink">{open.length}<span className="ml-1 text-xs font-normal text-ink-subtle">to {rolloverTo}</span></p></div>
           </section>
-          {active.length > 1 && !cycleParam && <p className="shrink-0 border-b border-lining-faint px-4 py-1.5 text-[12px] text-ink-subtle">Also active: {active.slice(1).map((c) => `${teamKey.get(c.teamId)} Cycle ${c.number}`).join(", ")}. Use the switcher to view them.</p>}
+          {active.length > 1 && !cycleParam && <p className="shrink-0 border-b border-lining-faint px-4 py-1.5 text-xs text-ink-subtle">Also active: {active.slice(1).map((c) => `${teamKey.get(c.teamId)} Cycle ${c.number}`).join(", ")}. Use the switcher to view them.</p>}
           {rows.length === 0 ? (
             <EmptyState title="No issues in this cycle" detail="Assign issues from a list or an issue's properties panel (cycle)." />
           ) : (

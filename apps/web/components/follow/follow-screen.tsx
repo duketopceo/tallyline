@@ -36,6 +36,7 @@ import { UnitDetail } from "./unit-detail";
 import { usePanelData } from "./use-panel";
 import { VersionsPanel } from "./versions-panel";
 
+import { isTypingTarget } from "@/lib/typing-target";
 // The Follow screen (DESIGN.md, The Follow Screen; KTD17): one master-detail layout. The master
 // column holds the panels, each loaded from its own BFF route; the detail pane shows the selection,
 // which lives in the URL as ?sel= so every row is a link.
@@ -48,9 +49,6 @@ const isVersions = (x: unknown): x is FollowVersions => isObject(x) && typeof x.
 const NARROW = "(max-width: 1023px)";
 const rowSelector = (key: string) => `[data-follow-row="${key.replace(/["\\]/g, "\\$&")}"]`;
 
-function isTyping(t: EventTarget | null): boolean {
-  return t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName));
-}
 
 function DetailSkeleton() {
   return (
@@ -262,7 +260,7 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
         clearSelection();
         return;
       }
-      if (isTyping(e.target) || inDetail || document.querySelector("[role=dialog]")) return;
+      if (isTypingTarget(e.target) || inDetail || document.querySelector("[role=dialog]")) return;
       const arrows = e.key === "ArrowDown" || e.key === "ArrowUp";
       if (arrows && !inMaster) return;
       if (e.key === "j" || e.key === "ArrowDown") {

@@ -3,52 +3,30 @@
     "activity": {
       "clipping": 1
     },
-    "board": {
-      "clipping": 1,
-      "kit-controls": 4
-    },
-    "cycle": {
-      "kit-controls": 1
-    },
-    "issue": {
-      "clipping": 1,
-      "kit-controls": 12
-    },
-    "issues": {
-      "clipping": 1,
-      "kit-controls": 5
-    },
-    "landing": {
-      "clipping": 1
-    },
     "login": {
       "kit-controls": 3
     },
     "mock:follow-ci-permission": {
-      "clipping": 3,
+      "clipping": 2,
       "axe": 1
     },
     "mock:follow-detail": {
-      "clipping": 2
+      "clipping": 1
     },
     "mock:follow-error": {
-      "clipping": 3,
+      "clipping": 2,
       "axe": 1
     },
     "mock:follow-loading": {
       "axe": 1
     },
     "mock:follow-no-repo": {
-      "clipping": 3,
+      "clipping": 2,
       "axe": 1
     },
     "mock:follow": {
-      "clipping": 3,
+      "clipping": 2,
       "axe": 1
-    },
-    "roadmap": {
-      "clipping": 1,
-      "kit-controls": 8
     },
     "settings-members": {
       "kit-controls": 2

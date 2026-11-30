@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useToast } from "@/components/app/toast";
 import type { ListIssue } from "@/components/issue-list-client";
+import { Button, Checkbox, EmptyState } from "@tallyline/silver-lining/react";
 import { PRIORITY_LABEL, STATE_LABEL } from "@/lib/format";
 
 export function PlanNextCycle({
@@ -58,35 +59,41 @@ export function PlanNextCycle({
   return (
     <section aria-label="Plan next cycle" className="shrink-0 border-t border-lining-faint">
       <div className="flex items-center gap-3 px-4 py-2">
-        <h2 className="text-[13px] font-semibold text-ink">Plan next cycle</h2>
-        <span className="text-[12px] text-ink-subtle">{cycleLabel}</span>
-        <button
-          type="button"
+        <h2 className="text-body font-semibold text-ink">Plan next cycle</h2>
+        <span className="text-xs text-ink-subtle">{cycleLabel}</span>
+        <Button
+          size="sm"
+          variant="primary"
+          className="ml-auto"
           onClick={() => void assign()}
-          disabled={busy || picked.size === 0}
-          className="ml-auto rounded-sm bg-accent px-3 py-1 text-[12px] font-medium text-on-accent disabled:opacity-50"
+          disabled={picked.size === 0}
+          loading={busy}
+          loadingLabel="Assigning"
         >
-          {busy ? "Assigning" : picked.size > 0 ? `Add ${picked.size} to ${cycleLabel}` : `Add to ${cycleLabel}`}
-        </button>
+          {picked.size > 0 ? `Add ${picked.size} to ${cycleLabel}` : `Add to ${cycleLabel}`}
+        </Button>
       </div>
       {candidates.length === 0 ? (
-        <p className="px-4 pb-3 text-[12px] text-ink-subtle">Nothing in todo or backlog is waiting for a cycle.</p>
+        <EmptyState compact title="Nothing to plan" reason="Nothing in todo or backlog is waiting for a cycle." />
       ) : (
         <ul className="max-h-64 divide-y divide-lining-faint overflow-y-auto border-t border-lining-faint">
           {candidates.map((i) => (
             <li key={i.key}>
-              <label className="flex cursor-pointer items-center gap-3 px-4 py-1.5 hover:bg-surface-2">
-                <input
-                  type="checkbox"
+              <div className="flex items-center gap-3 px-4 py-0.5 hover:bg-surface-2">
+                <Checkbox
+                  className="min-w-0 flex-1 items-center"
                   checked={picked.has(i.key)}
                   onChange={() => toggle(i.key)}
-                  className="accent-accent"
+                  label={
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span className="font-mono text-micro text-ink-tertiary">{i.key}</span>
+                      <span className="min-w-0 flex-1 truncate text-body text-ink">{i.title}</span>
+                    </span>
+                  }
                 />
-                <span className="font-mono text-[11px] text-ink-tertiary">{i.key}</span>
-                <span className="min-w-0 flex-1 truncate text-[13px] text-ink">{i.title}</span>
-                <span className="font-mono text-[11px] text-ink-subtle">{STATE_LABEL[i.state] ?? i.state}</span>
-                <span className="w-16 text-right font-mono text-[11px] text-ink-subtle">{PRIORITY_LABEL[i.priority] ?? i.priority}</span>
-              </label>
+                <span className="font-mono text-micro tabular-nums text-ink-subtle">{STATE_LABEL[i.state] ?? i.state}</span>
+                <span className="w-16 text-right font-mono text-micro text-ink-subtle">{PRIORITY_LABEL[i.priority] ?? i.priority}</span>
+              </div>
             </li>
           ))}
         </ul>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { Button, Input, Select, Textarea } from "@tallyline/silver-lining/react";
 import {
   type FormEvent,
   useCallback,
@@ -100,14 +101,18 @@ export function QuickCreateDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/80 pt-[15vh]"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Quick create issue"
       onClick={(e) => {
         if (e.target === e.currentTarget) setOpen(false);
       }}
     >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Quick create issue"
+        className="w-full max-w-lg rounded-md border border-lining-strong bg-surface-2 shadow-overlay"
+      >
       <form
         onSubmit={submit}
         onKeyDown={(e) => {
@@ -116,68 +121,74 @@ export function QuickCreateDialog({ onClose }: { onClose: () => void }) {
             void submit(e);
           }
         }}
-        className="w-full max-w-lg rounded-md border border-lining-bright bg-surface-1 shadow-lg"
       >
         <div className="flex items-center justify-between border-b border-lining-faint px-4 py-2">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+          <span className="font-mono text-micro uppercase tracking-wider text-ink-tertiary">
             New issue → triage
           </span>
           {restored && (
-            <span className="font-mono text-[11px] text-attention">
+            <span className="font-mono text-micro text-attention">
               draft restored
             </span>
           )}
         </div>
         <div className="space-y-3 px-4 py-4">
-          <input
+          <Input
             ref={titleRef}
+            label="Issue title"
+            labelHidden
             value={draft.title}
             onChange={(e) => update({ title: e.target.value })}
             placeholder="Issue title"
             required
-            className="w-full rounded-sm border border-control bg-surface-2 px-3 py-2 text-sm text-ink placeholder:text-ink-tertiary focus:border-accent focus:outline-none"
           />
-          <textarea
+          <Textarea
+            label="Description (optional)"
+            labelHidden
             value={draft.description}
             onChange={(e) => update({ description: e.target.value })}
             placeholder="Description (optional)"
             rows={3}
-            className="w-full resize-none rounded-sm border border-control bg-surface-2 px-3 py-2 text-sm text-ink placeholder:text-ink-tertiary focus:border-accent focus:outline-none"
+            className="resize-none"
           />
-          <select
+          <Select
+            label="Priority"
+            labelHidden
             value={draft.priority}
             onChange={(e) => update({ priority: e.target.value })}
-            className="rounded-sm border border-control bg-surface-2 px-2 py-1.5 text-[13px] text-ink-muted focus:border-accent focus:outline-none"
-            aria-label="Priority"
           >
             <option value="none">No priority</option>
             <option value="urgent">Urgent</option>
             <option value="high">High</option>
             <option value="medium">Medium</option>
             <option value="low">Low</option>
-          </select>
+          </Select>
         </div>
         {error && (
           <p
-            className="border-t border-l-2 border-lining-faint border-l-urgent px-4 py-2 text-[13px] text-urgent"
+            className="border-t border-l-2 border-lining-faint border-l-urgent px-4 py-2 text-body text-urgent"
             role="alert"
           >
             {error} — check your connection and retry.
           </p>
         )}
         <div className="flex items-center justify-between border-t border-lining-faint px-4 py-2">
-          <span className="font-mono text-[11px] text-ink-tertiary">
+          <span className="font-mono text-micro text-ink-tertiary">
             <kbd>⌘⏎</kbd> create · <kbd>esc</kbd> close · draft auto-saves
           </span>
-          <button
+          <Button
             type="submit"
-            disabled={submitting || !draft.title.trim()}
-            className="h-7 rounded-sm bg-accent px-3 text-[13px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
+            variant="primary"
+            size="sm"
+            disabled={!draft.title.trim()}
+            loading={submitting}
+            loadingLabel="Creating…"
           >
-            {submitting ? "Creating…" : "Create issue"}
-          </button>
+            Create issue
+          </Button>
         </div>
       </form>
+      </div>
     </div>
   );
 }
