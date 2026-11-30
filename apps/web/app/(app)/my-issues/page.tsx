@@ -40,7 +40,7 @@ export default async function MyIssuesPage() {
     <main className="flex min-h-0 flex-1 flex-col">
       <PageHeader title="My issues" count={total} hint="active" />
       {total === 0 ? (
-        <EmptyState title="Nothing assigned to you" detail={<>Active issues assigned to you, and work you handed to agents, appear here. Press <kbd className="rounded-xs border border-lining px-1 font-mono text-[11px]">c</kbd> to create one, or pull from the backlog.</>} />
+        <EmptyState title="Nothing assigned to you" detail={<>Active issues assigned to you, and work you handed to agents, appear here. Press <kbd className="rounded-xs border border-lining px-1 font-mono text-micro">c</kbd> to create one, or pull from the backlog.</>} />
       ) : (
         <IssueListClient issues={groups.flatMap((g) => g.issues)} groups={groups} />
       )}

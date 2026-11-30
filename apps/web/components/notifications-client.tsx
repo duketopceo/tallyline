@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button, Row } from "@tallyline/silver-lining/react";
 import { RelativeTime } from "@/components/primitives";
 
 export interface InboxRow {
@@ -23,14 +24,15 @@ const KIND_TEXT: Record<InboxRow["kind"], string> = {
   dispatch_failed: "dispatch failed on",
 };
 
+function isTypingTarget(el: EventTarget | null): boolean {
+  return el instanceof HTMLElement && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
+}
+
 export function NotificationsClient({ rows }: { rows: InboxRow[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-
-  async function markRead(id: number) {
-    await fetch(`/api/notifications/${id}`, { method: "POST" });
-    router.refresh();
-  }
+  const [cursor, setCursor] = useState(0);
+  const listRef = useRef<HTMLUListElement>(null);
 
   async function markAll() {
     if (busy) return;
@@ -42,32 +44,64 @@ export function NotificationsClient({ rows }: { rows: InboxRow[] }) {
 
   const unread = rows.filter((r) => !r.readAt);
 
+  const openRow = useCallback(
+    (n: InboxRow) => {
+      if (!n.readAt) {
+        void fetch(`/api/notifications/${n.id}`, { method: "POST" }).then(() => router.refresh());
+      }
+      if (n.issueKey) router.push(`/issues/${n.issueKey}`);
+    },
+    [router],
+  );
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (isTypingTarget(e.target) || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const row = rows[cursor];
+      if (e.key === "j" || e.key === "ArrowDown") {
+        e.preventDefault();
+        setCursor((c) => Math.min(c + 1, rows.length - 1));
+      } else if (e.key === "k" || e.key === "ArrowUp") {
+        e.preventDefault();
+        setCursor((c) => Math.max(c - 1, 0));
+      } else if (e.key === "Enter" && row && !(e.target instanceof HTMLElement && ["A", "BUTTON"].includes(e.target.tagName))) {
+        e.preventDefault();
+        openRow(row);
+      }
+    }
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [rows, cursor, openRow]);
+
+  useEffect(() => {
+    listRef.current?.querySelector(`[data-index="${cursor}"]`)?.scrollIntoView({ block: "nearest" });
+  }, [cursor]);
+
   return (
     <>
       {unread.length > 0 && (
         <div className="flex justify-end border-b border-lining-faint px-4 py-1.5">
-          <button
-            type="button"
-            onClick={() => void markAll()}
-            disabled={busy}
-            className="font-mono text-[11px] text-ink-subtle hover:text-ink focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
-          >
+          <Button size="sm" variant="ghost" onClick={() => void markAll()} loading={busy} loadingLabel="Marking…">
             mark all read
-          </button>
+          </Button>
         </div>
       )}
-      <ul className="flex-1 overflow-y-auto">
-        {rows.map((n) => (
-          <li key={n.id}>
+      <ul ref={listRef} className="flex-1 overflow-y-auto">
+        {rows.map((n, i) => (
+          <Row
+            as="li"
+            key={n.id}
+            data-index={i}
+            data-cursor={i === cursor}
+            onMouseMove={() => setCursor(i)}
+            className={`${n.readAt ? "opacity-60" : ""} ${i === cursor ? "bg-surface-2" : ""}`}
+          >
             <button
               type="button"
-              onClick={() => {
-                if (!n.readAt) void markRead(n.id);
-                if (n.issueKey) router.push(`/issues/${n.issueKey}`);
-              }}
-              className={`flex w-full items-center gap-3 border-b border-lining-faint px-4 py-2.5 text-left hover:bg-surface-1 focus-visible:outline-2 focus-visible:outline-accent ${
-                n.readAt ? "opacity-60" : ""
-              }`}
+              data-sl-control="row-button"
+              onClick={() => openRow(n)}
+              className="flex h-full min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
             >
               <span
                 aria-hidden
@@ -76,17 +110,17 @@ export function NotificationsClient({ rows }: { rows: InboxRow[] }) {
                 }`}
               />
               {n.issueKey && (
-                <span className="font-mono text-[11px] text-ink-tertiary">
+                <span className="font-mono text-micro text-ink-tertiary">
                   {n.issueKey}
                 </span>
               )}
-              <span className="min-w-0 flex-1 truncate text-[13px] text-ink-muted">
+              <span className="min-w-0 flex-1 truncate text-body text-ink-muted">
                 {n.issueTitle ?? ""}
                 <span className="text-ink-subtle"> — {KIND_TEXT[n.kind]}</span>
               </span>
               <RelativeTime iso={n.createdAt} />
             </button>
-          </li>
+          </Row>
         ))}
       </ul>
     </>

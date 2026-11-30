@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, EmptyState, Input, Row, Section, Select, SkeletonRegion, SkeletonRows } from "@tallyline/silver-lining/react";
 import type { IssueState } from "@tallyline/types";
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -100,63 +101,62 @@ export function RelationsSection({ issueKey }: { issueKey: string }) {
   );
 
   return (
-    <section aria-label="Relations" className="mt-8">
-      <div className="flex items-center gap-2">
-        <h2 className="text-[13px] font-semibold">
-          Relations {rows && rows.length > 0 && <span className="font-normal tabular-nums text-ink-subtle">{rows.length}</span>}
-        </h2>
-        {blockedBy.length > 0 && <BlockedBadge title={`Blocked by ${blockedBy.map((r) => r.other!.key).join(", ")}`} />}
-        {!adding && (
-          <button type="button" onClick={() => setAdding(true)} className="ml-auto h-7 rounded-sm px-2 text-[12px] text-ink-subtle hover:bg-surface-2 hover:text-ink">
-            Add link
-          </button>
-        )}
-      </div>
+    <Section
+      title="Relations"
+      {...(rows && rows.length > 0 ? { count: rows.length } : {})}
+      className="mt-8"
+      action={
+        <>
+          {blockedBy.length > 0 && <BlockedBadge title={`Blocked by ${blockedBy.map((r) => r.other!.key).join(", ")}`} />}
+          {!adding && <Button size="sm" variant="ghost" onClick={() => setAdding(true)}>Add link</Button>}
+        </>
+      }
+    >
+      {rows === null && (
+        <SkeletonRegion label="Loading relations" onRetry={() => void load()}>
+          <SkeletonRows rows={2} columns={["92px", "fill"]} />
+        </SkeletonRegion>
+      )}
+      {rows && rows.length === 0 && !adding && (
+        <EmptyState compact title="No links" reason="No linked issues yet. Use Add link for blockers, duplicates or related work." />
+      )}
       {rows && rows.length > 0 && (
-        <ul className="mt-2 divide-y divide-lining-faint rounded-md border border-lining bg-surface-1">
+        <ul className="mt-2">
           {rows.map((r) => (
-            <li key={r.id} className="flex h-9 items-center gap-3 px-3 text-[13px]">
-              <span className="w-[92px] shrink-0 text-[12px] text-ink-subtle">{LABEL[r.relationType][r.direction === "outgoing" ? 0 : 1]}</span>
+            <Row as="li" key={r.id}>
+              <span className="w-[92px] shrink-0 text-xs text-ink-subtle">{LABEL[r.relationType][r.direction === "outgoing" ? 0 : 1]}</span>
               {r.other ? (
-                <Link href={`/issues/${r.other.key}`} className="flex min-w-0 flex-1 items-center gap-2 text-ink-muted hover:text-ink">
+                <Link href={`/issues/${r.other.key}`} className="flex min-w-0 flex-1 items-center gap-2 rounded-xs text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   <StateGlyph state={r.other.state} size={12} />
-                  <span className="font-mono text-[12px] text-ink-subtle">{r.other.key}</span>
+                  <span className="font-mono text-xs text-ink-subtle">{r.other.key}</span>
                   <span className="truncate">{r.other.title}</span>
                 </Link>
               ) : (
                 <span className="flex-1 text-ink-subtle">Issue no longer available</span>
               )}
-              <button type="button" onClick={() => void remove(r)} aria-label={`Remove link to ${r.other?.key ?? "issue"}`} className="h-6 shrink-0 rounded-xs px-1.5 text-[12px] text-ink-subtle hover:bg-surface-2 hover:text-ink">
-                Remove
-              </button>
-            </li>
+              <Button size="sm" variant="ghost" onClick={() => void remove(r)} aria-label={`Remove link to ${r.other?.key ?? "issue"}`}>Remove</Button>
+            </Row>
           ))}
         </ul>
       )}
       {adding && (
-        <form onSubmit={(e) => void add(e)} className="mt-2 flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="relation-kind">Link type</label>
-          <select id="relation-kind" value={kind} onChange={(e) => setKind(e.currentTarget.value as AddKind)} className="h-8 rounded-sm border border-control bg-transparent px-2 text-[13px]">
+        <form onSubmit={(e) => void add(e)} className="mt-2 flex flex-wrap items-end gap-2">
+          <Select id="relation-kind" label="Link type" labelHidden size="sm" value={kind} onChange={(e) => setKind(e.currentTarget.value as AddKind)}>
             {ADD_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-          </select>
-          <label className="sr-only" htmlFor="relation-target">Issue key</label>
-          <input id="relation-target" value={target} onChange={(e) => setTarget(e.currentTarget.value)} placeholder="Issue key, like ENG-12" autoFocus className="h-8 w-[180px] rounded-sm border border-control bg-transparent px-2 font-mono text-[13px]" />
-          <button type="submit" disabled={busy || !target.trim()} className="h-8 rounded-sm bg-accent px-3 text-[12px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50">
-            {busy ? "Linking" : "Link"}
-          </button>
-          <button type="button" onClick={() => { setAdding(false); setTarget(""); }} className="h-8 rounded-sm px-2 text-[12px] text-ink-subtle hover:bg-surface-2">
-            Cancel
-          </button>
+          </Select>
+          <Input id="relation-target" label="Issue key" labelHidden size="sm" value={target} onChange={(e) => setTarget(e.currentTarget.value)} placeholder="Issue key, like ENG-12" autoFocus className="w-[180px]! font-mono" />
+          <Button type="submit" size="sm" variant="primary" disabled={busy || !target.trim()}>{busy ? "Linking" : "Link"}</Button>
+          <Button size="sm" variant="ghost" onClick={() => { setAdding(false); setTarget(""); }}>Cancel</Button>
         </form>
       )}
-    </section>
+    </Section>
   );
 }
 
 // shared with the board and list rows: an unfinished issue blocks this one
 export function BlockedBadge({ title }: { title?: string }) {
   return (
-    <span title={title ?? "Blocked by an unfinished issue"} className="inline-flex h-5 shrink-0 items-center rounded-full border border-lining-bright px-1.5 text-[11px] font-medium text-urgent">
+    <span title={title ?? "Blocked by an unfinished issue"} className="inline-flex h-5 shrink-0 items-center rounded-full border border-lining-bright px-1.5 text-micro font-medium text-urgent">
       Blocked
     </span>
   );
@@ -231,20 +231,18 @@ export function SuggestionChips({ issueKey, onApplied }: { issueKey: string; onA
   return (
     <div role="group" aria-label="Suggestions" className="mt-3 flex flex-wrap items-center gap-2">
       {pending.map((s) => (
-        <span key={s.id} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-lining bg-surface-1 pl-2.5 pr-1 text-[12px] text-ink-muted">
+        <span key={s.id} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-lining bg-surface-1 pl-2.5 pr-1 text-xs text-ink-muted">
           <span className="text-ink-subtle">{KIND_LABEL[s.kind]}</span>
           <span className="max-w-[36ch] truncate">{describe(s)}</span>
-          <button type="button" onClick={() => void decide(s, "accepted")} aria-label={`Accept ${KIND_LABEL[s.kind].toLowerCase()} suggestion`} className="h-5 rounded-full px-1.5 text-accent hover:bg-surface-2">
-            Accept
-          </button>
-          <button type="button" onClick={() => void decide(s, "dismissed")} aria-label={`Dismiss ${KIND_LABEL[s.kind].toLowerCase()} suggestion`} className="h-5 rounded-full px-1.5 text-ink-subtle hover:bg-surface-2 hover:text-ink">
-            Dismiss
-          </button>
+          <Button size="sm" variant="ghost" onClick={() => void decide(s, "accepted")} aria-label={`Accept ${KIND_LABEL[s.kind].toLowerCase()} suggestion`} className="h-5 px-1.5 text-accent">Accept</Button>
+          <Button size="sm" variant="ghost" onClick={() => void decide(s, "dismissed")} aria-label={`Dismiss ${KIND_LABEL[s.kind].toLowerCase()} suggestion`} className="h-5 px-1.5">Dismiss</Button>
         </span>
       ))}
-      <button type="button" disabled={busy} onClick={() => void suggest()} className="h-7 rounded-sm border border-control px-2.5 text-[12px] text-ink-muted hover:bg-surface-2 hover:text-ink disabled:opacity-50">
-        {busy ? "Suggesting" : "Suggest"}
-      </button>
+      {pending.length === 0 ? (
+        <EmptyState compact title="No suggestions" reason="No pending suggestions." action={<Button size="sm" disabled={busy} onClick={() => void suggest()}>{busy ? "Suggesting" : "Suggest"}</Button>} />
+      ) : (
+        <Button size="sm" disabled={busy} onClick={() => void suggest()}>{busy ? "Suggesting" : "Suggest"}</Button>
+      )}
     </div>
   );
 }

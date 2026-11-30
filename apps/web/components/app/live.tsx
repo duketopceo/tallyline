@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@tallyline/silver-lining/react";
 import { useMeta } from "./providers";
 
 // Live data never moves rows under the cursor (Silver Lining section 9):
@@ -71,7 +72,7 @@ export function NewPill({ count, down, onShow }: { count: number; down?: boolean
     if (!down) return null;
     return (
       <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center">
-        <span className="h-7 rounded-full border border-lining bg-surface-3 px-3 text-[12px] font-medium leading-7 text-ink-subtle">
+        <span className="h-7 rounded-pill border border-lining bg-surface-2 px-3 text-xs font-medium leading-7 text-ink-subtle">
           Reconnecting to updates…
         </span>
       </div>
@@ -79,14 +80,9 @@ export function NewPill({ count, down, onShow }: { count: number; down?: boolean
   }
   return (
     <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center">
-      <button
-        type="button"
-        onClick={onShow}
-        data-new-pill
-        className="pointer-events-auto h-7 rounded-full border border-accent bg-surface-3 px-3 text-[12px] font-medium text-accent hover:bg-surface-4"
-      >
+      <Button size="sm" variant="primary" onClick={onShow} data-new-pill className="pointer-events-auto tabular-nums">
         {count} new {count === 1 ? "update" : "updates"}: show
-      </button>
+      </Button>
     </div>
   );
 }

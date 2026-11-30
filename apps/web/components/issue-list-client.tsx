@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, Checkbox, EmptyState, Input } from "@tallyline/silver-lining/react";
 import { BlockedBadge } from "@/components/issue-relations";
 import type { IssueState, Priority } from "@tallyline/types";
 import Link from "next/link";
@@ -15,7 +16,7 @@ import { Assignee, Glint, Kbd, PriorityGlyph, StateGlyph } from "./app/ui";
 import { PRIORITY_LABEL, relTime, STATE_LABEL } from "@/lib/format";
 
 import { apiQuery, parseFilters } from "@/lib/filters";
-import { IconCheck, IconPeek } from "./app/icons";
+import { IconPeek } from "./app/icons";
 
 const FILTER_PARAMS = ["state", "priority", "assignee", "label", "project", "cycle", "team", "source", "q"] as const;
 
@@ -330,28 +331,26 @@ export function IssueListClient({
     // workspace gets the first-run hint instead.
     const filtered = FILTER_PARAMS.some((k) => search.get(k) !== null);
     return (
-      <div className="flex flex-1 flex-col items-center justify-center px-8 py-12 text-center">
+      <div className="flex flex-1 flex-col items-center justify-center">
         {filtered ? (
-          <>
-            <p className="text-[14px] font-medium text-ink">No issues match these filters</p>
-            <p className="mt-1 max-w-sm text-[13px] text-ink-subtle">Widen or clear a filter to see more.</p>
-            <button
-              type="button"
-              className="mt-3 h-7 rounded-sm border border-lining px-3 text-[13px] font-medium text-ink hover:bg-overlay"
-              onClick={() => {
-                const q = new URLSearchParams(search.toString());
-                for (const k of FILTER_PARAMS) q.delete(k);
-                router.replace(q.size ? `${pathname}?${q}` : pathname);
-              }}
-            >
-              Clear filters
-            </button>
-          </>
+          <EmptyState
+            flavor="filtered"
+            title="No issues match these filters"
+            reason="Widen or clear a filter to see more."
+            action={
+              <Button
+                onClick={() => {
+                  const q = new URLSearchParams(search.toString());
+                  for (const k of FILTER_PARAMS) q.delete(k);
+                  router.replace(q.size ? `${pathname}?${q}` : pathname);
+                }}
+              >
+                Clear filters
+              </Button>
+            }
+          />
         ) : (
-          <>
-            <p className="text-[14px] font-medium text-ink">No issues yet</p>
-            <p className="mt-1 max-w-sm text-[13px] text-ink-subtle">Press <Kbd>c</Kbd> to create the first one.</p>
-          </>
+          <EmptyState title="No issues yet" reason={<>Press <Kbd>c</Kbd> to create the first one.</>} />
         )}
         {emptyAction}
       </div>
@@ -365,7 +364,7 @@ export function IssueListClient({
         {groups
           ? groups.map((g) => (
               <section key={g.key} aria-label={g.label}>
-                <div className="sticky top-0 z-[1] flex h-7 items-center gap-2 border-b border-lining-faint bg-surface-1 px-4 text-[12px] font-medium text-ink-muted">
+                <div className="sticky top-0 z-[1] flex h-7 items-center gap-2 border-b border-lining-faint bg-surface-1 px-4 text-xs font-medium text-ink-muted">
                   {g.label}<span className="tabular-nums text-ink-subtle">{g.issues.length}</span>
                 </div>
                 <div role="list" aria-label={g.label}>{g.issues.map(renderRow)}</div>
@@ -374,22 +373,22 @@ export function IssueListClient({
           : <div role="list" aria-label="Issues">{flat.map(renderRow)}</div>}
         {more && (
           <div className="flex justify-center p-3">
-            <button type="button" onClick={() => void loadMore()} className="h-8 rounded-sm border border-control px-3 text-[13px] text-ink-muted hover:bg-surface-2">Load more issues</button>
+            <Button onClick={() => void loadMore()}>Load more issues</Button>
           </div>
         )}
       </div>
       {selected.size > 0 && (
         <div role="toolbar" aria-label="Bulk actions" className="absolute inset-x-0 bottom-10 z-10 flex justify-center px-2">
-          <div className="flex items-center gap-1 rounded-md border border-lining-strong bg-surface-3 p-1 max-sm:flex-wrap">
-            <span className="px-2 text-[13px] font-medium tabular-nums text-ink">{selected.size} selected</span>
+          <div className="flex items-center gap-1 rounded-md border border-lining-strong bg-surface-2 p-1 max-sm:flex-wrap">
+            <span className="px-2 text-body font-medium tabular-nums text-ink">{selected.size} selected</span>
             {[["State", "state"], ["Priority", "priority"], ["Assignee", "assignee"], ["Labels", "labels"], ["Project", "project"]].map(([l, id]) => (
-              <button key={id} type="button" onClick={(e) => { const t = flat.filter((x) => selected.has(x.key)).map(like); const a = e.currentTarget; if (id === "state") editors.pickState(a, t); else if (id === "priority") editors.pickPriority(a, t); else if (id === "assignee") editors.pickAssignee(a, t); else if (id === "labels") editors.pickLabels(a, t); else editors.pickProject(a, t); }} className="h-7 rounded-sm px-2 text-[13px] text-ink-muted hover:bg-surface-4 hover:text-ink">{l}</button>
+              <Button key={id} size="sm" variant="ghost" onClick={(e) => { const t = flat.filter((x) => selected.has(x.key)).map(like); const a = e.currentTarget; if (id === "state") editors.pickState(a, t); else if (id === "priority") editors.pickPriority(a, t); else if (id === "assignee") editors.pickAssignee(a, t); else if (id === "labels") editors.pickLabels(a, t); else editors.pickProject(a, t); }}>{l}</Button>
             ))}
-            <button type="button" onClick={() => setSelected(new Set())} className="h-7 rounded-sm px-2 text-[13px] text-ink-subtle hover:bg-surface-4">Clear <Kbd>Esc</Kbd></button>
+            <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())} kbd="Esc">Clear</Button>
           </div>
         </div>
       )}
-      <footer className="flex h-8 shrink-0 items-center gap-4 overflow-hidden border-t border-lining-faint px-4 text-[11px] text-ink-subtle max-sm:hidden">
+      <footer className="flex h-8 shrink-0 items-center gap-4 overflow-hidden border-t border-lining-faint px-4 text-micro text-ink-subtle max-sm:hidden">
         <span><Kbd>j</Kbd> <Kbd>k</Kbd> move</span>
         <span><Kbd>x</Kbd> select</span>
         <span><Kbd>Space</Kbd> peek</span>
@@ -417,7 +416,7 @@ function Row({
   const assignee = names.assignee(m.assigneeType, m.assigneeId);
   const agentFiled = m.creatorType === "agent";
   const tab = isCursor ? 0 : -1;
-  const ctl = "flex h-6 w-6 shrink-0 items-center justify-center rounded-xs hover:bg-surface-3 max-sm:h-8 max-sm:w-8";
+  const ctl = "flex h-6 w-6 shrink-0 items-center justify-center rounded-xs outline-none hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent max-sm:h-8 max-sm:w-8";
   return (
     <div
       role="listitem"
@@ -427,61 +426,60 @@ function Row({
       data-key={issue.key}
       onMouseMove={onCursor}
       style={{ height: "var(--row-h)", contentVisibility: "auto", containIntrinsicSize: "auto 36px" }}
-      className={`group flex items-center max-sm:!h-auto max-sm:min-h-[52px] max-sm:py-1 gap-1.5 border-b border-lining-faint border-l-2 pl-2 pr-3 text-[13px] ${isSelected ? "border-l-accent bg-surface-2" : "border-l-transparent"} ${isCursor && !isSelected ? "bg-surface-2" : ""} ${peekOpen ? "bg-surface-3" : ""}`}
+      className={`group flex items-center max-sm:!h-auto max-sm:min-h-[52px] max-sm:py-1 gap-1.5 border-b border-lining-faint border-l-2 pl-2 pr-3 text-body ${isSelected ? "border-l-accent bg-surface-2" : "border-l-transparent"} ${isCursor && !isSelected ? "bg-surface-2" : ""} ${peekOpen ? "bg-surface-3" : ""}`}
     >
-      <button
-        type="button" role="checkbox" aria-checked={isSelected} aria-label={`Select ${issue.key}`} tabIndex={tab}
-        onClick={(e) => onToggle(e.shiftKey)}
-        className={`${ctl} ${!(isSelected || anySelected) ? "max-sm:hidden" : ""} ${isSelected || anySelected || isCursor ? "opacity-100" : "opacity-0 focus-visible:opacity-100 group-hover:opacity-100"}`}
-      >
-        <span className={`flex h-3.5 w-3.5 items-center justify-center rounded-xs border ${isSelected ? "border-accent bg-accent text-on-accent" : "border-control"}`}>
-          {isSelected && <IconCheck size={10} weight="bold" aria-hidden />}
-        </span>
-      </button>
-      <button type="button" tabIndex={tab} className={ctl} onClick={(e) => editors.pickPriority(e.currentTarget, [like])} aria-label={`Priority ${PRIORITY_LABEL[m.priority]}, change`}>
+      <Checkbox
+        label={<span className="sr-only">Select {issue.key}</span>}
+        checked={isSelected}
+        tabIndex={tab}
+        onChange={(e) => onToggle(Boolean((e.nativeEvent as MouseEvent).shiftKey))}
+        className={`shrink-0 ${!(isSelected || anySelected) ? "max-sm:hidden" : ""} ${isSelected || anySelected || isCursor ? "opacity-100" : "opacity-0 focus-within:opacity-100 group-hover:opacity-100"}`}
+      />
+      <button type="button" data-sl-control="row-glyph" tabIndex={tab} className={ctl} onClick={(e) => editors.pickPriority(e.currentTarget, [like])} aria-label={`Priority ${PRIORITY_LABEL[m.priority]}, change`}>
         <PriorityGlyph priority={m.priority} />
       </button>
-      <span className="hidden w-[68px] shrink-0 font-mono text-[12px] text-ink-subtle sm:inline">{issue.key}</span>
-      <button type="button" tabIndex={tab} className={ctl} onClick={(e) => editors.pickState(e.currentTarget, [like])} aria-label={`State ${STATE_LABEL[m.state]}, change`}>
+      <span className="hidden w-[68px] shrink-0 font-mono text-xs text-ink-subtle sm:inline">{issue.key}</span>
+      <button type="button" data-sl-control="row-glyph" tabIndex={tab} className={ctl} onClick={(e) => editors.pickState(e.currentTarget, [like])} aria-label={`State ${STATE_LABEL[m.state]}, change`}>
         <StateGlyph state={m.state} labelled={false} />
       </button>
       {project && <span title={`Project: ${project.name}`} className="flex shrink-0 items-center"><ProjectIcon name={project.name} iconUrl={project.iconUrl} /></span>}
       {editing ? (
-        <input
-          autoFocus defaultValue={m.title} aria-label={`Title of ${issue.key}`}
-          onBlur={onEditDone}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") { const v = e.currentTarget.value.trim(); if (v && v !== m.title) editors.setTitle(like, v); onEditDone(); }
-            else if (e.key === "Escape") { e.stopPropagation(); onEditDone(); }
-          }}
-          className="h-7 min-w-0 flex-1 rounded-xs border border-control bg-surface-1 px-1.5 text-[13px] text-ink"
-        />
+        <div className="min-w-0 flex-1">
+          <Input
+            autoFocus defaultValue={m.title} label={`Title of ${issue.key}`} labelHidden size="sm"
+            onBlur={onEditDone}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") { const v = e.currentTarget.value.trim(); if (v && v !== m.title) editors.setTitle(like, v); onEditDone(); }
+              else if (e.key === "Escape") { e.stopPropagation(); onEditDone(); }
+            }}
+          />
+        </div>
       ) : (
         <Link href={`/issues/${issue.key}`} data-title-link tabIndex={tab} title={m.title} className="min-w-0 flex-1 truncate text-ink max-sm:whitespace-normal max-sm:[display:-webkit-box] max-sm:[-webkit-box-orient:vertical] max-sm:[-webkit-line-clamp:2]">
-          <span className="font-mono text-[12px] text-ink-subtle sm:hidden">{issue.key} </span>{m.title}
+          <span className="font-mono text-xs text-ink-subtle sm:hidden">{issue.key} </span>{m.title}
         </Link>
       )}
       {issue.blocked && <BlockedBadge />}
-      {mode === "triage" && issue.source && <span className="hidden shrink-0 rounded-full border border-lining px-2 text-[11px] text-ink-muted sm:inline">{issue.source}</span>}
+      {mode === "triage" && issue.source && <span className="hidden shrink-0 rounded-full border border-lining px-2 text-micro text-ink-muted sm:inline">{issue.source}</span>}
       {mode === "triage" && (issue.occurrenceCount ?? 1) > 1 && (
-        <span title={`${issue.occurrenceCount} occurrences grouped by fingerprint`} className="hidden shrink-0 font-mono text-[11px] text-ink-subtle sm:inline">×{issue.occurrenceCount}</span>
+        <span title={`${issue.occurrenceCount} occurrences grouped by fingerprint`} className="hidden shrink-0 font-mono text-micro text-ink-subtle sm:inline">×{issue.occurrenceCount}</span>
       )}
       {mode === "triage" && issue.triageSuggestion && (
         <span
           title={`Model triage suggests ${issue.triageSuggestion.action} — ${issue.triageSuggestion.reason}`}
-          className={`hidden shrink-0 rounded-full border border-lining px-1.5 text-[11px] sm:inline ${issue.triageSuggestion.action === "accept" ? "text-accent" : "text-ink-subtle"}`}
+          className={`hidden shrink-0 rounded-full border border-lining px-1.5 text-micro sm:inline ${issue.triageSuggestion.action === "accept" ? "text-accent" : "text-ink-subtle"}`}
         >
           {issue.triageSuggestion.action}
         </span>
       )}
       {agentFiled && <span title={`Filed by ${names.actor("agent", issue.creatorId)}`}><Glint size={12} label={`Filed by agent ${names.actor("agent", issue.creatorId)}`} /></span>}
-      <button type="button" tabIndex={tab} onClick={onPeek} aria-label={`Peek ${issue.key}`} aria-pressed={peekOpen} className={`${ctl} text-ink-subtle opacity-0 focus-visible:opacity-100 group-hover:opacity-100 max-sm:hidden`}>
+      <button type="button" data-sl-control="row-glyph" tabIndex={tab} onClick={onPeek} aria-label={`Peek ${issue.key}`} aria-pressed={peekOpen} className={`${ctl} text-ink-subtle opacity-0 focus-visible:opacity-100 group-hover:opacity-100 max-sm:hidden`}>
         <IconPeek size={14} aria-hidden />
       </button>
-      <button type="button" tabIndex={tab} className={ctl} onClick={(e) => editors.pickAssignee(e.currentTarget, [like])} aria-label={`Assignee ${assignee ?? "none"}, change`}>
+      <button type="button" data-sl-control="row-glyph" tabIndex={tab} className={ctl} onClick={(e) => editors.pickAssignee(e.currentTarget, [like])} aria-label={`Assignee ${assignee ?? "none"}, change`}>
         <Assignee type={m.assigneeType} name={assignee} />
       </button>
-      <time className="hidden w-9 shrink-0 text-right text-[12px] tabular-nums text-ink-subtle md:inline" dateTime={issue.updatedAt} title={issue.updatedAt ? new Date(issue.updatedAt).toLocaleString() : undefined} suppressHydrationWarning>
+      <time className="hidden w-9 shrink-0 text-right text-xs tabular-nums text-ink-subtle md:inline" dateTime={issue.updatedAt} title={issue.updatedAt ? new Date(issue.updatedAt).toLocaleString() : undefined} suppressHydrationWarning>
         {issue.updatedAt ? relTime(issue.updatedAt) : ""}
       </time>
     </div>

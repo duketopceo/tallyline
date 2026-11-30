@@ -12,7 +12,7 @@ export default async function InsightsPage() {
   return (
     <main className="flex min-h-0 flex-1 flex-col">
       <PageHeader title="Insights">
-        <span className="text-[12px] text-ink-subtle">Events and cycle snapshots, rolling 26 weeks</span>
+        <span className="text-xs text-ink-subtle">Events and cycle snapshots, rolling 26 weeks</span>
       </PageHeader>
       {!ins ? (
         <div className="p-4"><ErrorState title="Insights did not load" detail="The API did not answer. Nothing was changed." actionLabel="Retry" actionHref="/insights" /></div>

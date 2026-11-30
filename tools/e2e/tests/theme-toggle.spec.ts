@@ -23,6 +23,9 @@ const cookie = async (ctx: BrowserContext) =>
 async function ready(page: Page, path = "/my-issues") {
   await page.goto(path);
   await page.waitForSelector("[data-qc-ready]", { timeout: 20_000 });
+  // React keeps the streamed, not yet hydrated copy of a page in a hidden div
+  // for a moment after hydration; act only once it is gone.
+  await page.waitForFunction(() => !document.querySelector("body > div[hidden][id^='S:']"));
 }
 const toggle = (page: Page) => page.locator('[data-testid="theme-toggle"]:visible');
 const choose = async (page: Page, name: "System" | "Light" | "Dark") => {
@@ -139,7 +142,7 @@ test.describe("toggle", () => {
   });
 
   test("Settings > Appearance and the toggle stay in sync on the same page", async ({ page }) => {
-    await page.goto("/settings/appearance");
+    await ready(page, "/settings/appearance");
     await expect(toggle(page)).toBeVisible();
     await choose(page, "Light");
     await expect(page.getByRole("radio", { name: /^Light/ })).toBeChecked();
@@ -177,7 +180,7 @@ test.describe("toggle", () => {
     expect(
       await page.evaluate(() => [...document.documentElement.style].filter((p) => p.startsWith("--sl-"))),
     ).toEqual([]);
-    await page.goto("/settings/appearance");
+    await ready(page, "/settings/appearance");
     await page.getByRole("radio", { name: /Custom/ }).check();
     const row = page.locator("label", { hasText: "Base lightness" });
     await expect(row.locator("output")).toHaveText("0.3");

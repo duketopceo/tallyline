@@ -67,6 +67,12 @@ describe("Textarea and Select", () => {
     expect(el.getAttribute("data-sl-control")).toBe("textarea");
   });
 
+  it("Textarea forwards ref to the textarea element", () => {
+    const ref = { current: null as HTMLTextAreaElement | null };
+    render(<Textarea label="Comment" ref={ref} />);
+    expect(ref.current).toBe(screen.getByLabelText("Comment"));
+  });
+
   it("Select is a native select with input chrome and a chevron", () => {
     const { container } = render(
       <Select label="Priority" defaultValue="med">

@@ -59,6 +59,18 @@ describe("raw control counting", () => {
     expect(countRawControls("<p>see http://x.test <button>Go</button></p>").button).toBe(1);
   });
 
+  it("skips a kit-marked control and a hidden input, as the kit-controls-only rule does", () => {
+    const src = [
+      '<button data-sl-control="row" className="x" onClick={() => go()}>Row</button>',
+      '<input type="hidden" name="id" value="1" />',
+      "<button className=\"y\">Raw</button>",
+    ].join("\n");
+    const c = countRawControls(src);
+    expect(c.button).toBe(1);
+    expect(c.inlineButtonClass).toBe(1);
+    expect(c.input).toBe(0);
+  });
+
   it("counts select and textarea and ignores look-alike tags", () => {
     const src = "<><select /><textarea /><Button /><buttonGroup /><inputs /></>";
     const c = countRawControls(src);

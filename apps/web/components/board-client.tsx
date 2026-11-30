@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@tallyline/silver-lining/react";
 import { BlockedBadge } from "@/components/issue-relations";
 import {
   type Announcements,
@@ -52,13 +53,13 @@ function CardFace({ issue, names }: { issue: ListIssue; names: ReturnType<typeof
     <>
       <span className="flex items-center gap-2">
         <PriorityGlyph priority={issue.priority} />
-        <span className="font-mono text-[12px] text-ink-subtle">{issue.key}</span>
+        <span className="font-mono text-xs text-ink-subtle">{issue.key}</span>
         {project && <span title={`Project: ${project.name}`} className="flex"><ProjectIcon name={project.name} iconUrl={project.iconUrl} /></span>}
         {filedBy && <span title={`Filed by ${filedBy}`}><Glint size={12} label={`Filed by agent ${filedBy}`} /></span>}
         {issue.blocked && <BlockedBadge />}
         <span className="ml-auto"><Assignee type={issue.assigneeType} name={assignee} /></span>
       </span>
-      <span className="mt-1.5 line-clamp-2 text-left text-[13px] leading-snug text-ink">{issue.title}</span>
+      <span className="mt-1.5 line-clamp-2 text-left text-body leading-snug text-ink">{issue.title}</span>
     </>
   );
 }
@@ -78,6 +79,7 @@ function BoardCard({
     <button
       ref={setNodeRef}
       type="button"
+      data-sl-control="board-card"
       {...attributes}
       {...listeners}
       data-board-card={issue.key}
@@ -110,28 +112,28 @@ function BoardColumn({
       id={`col-${state}`}
       aria-label={`${STATE_LABEL[state]} column`}
       data-collapsed={collapsed}
-      className={`flex shrink-0 flex-col rounded-lg border ${collapsed ? "w-11" : "w-[272px]"} ${isOver ? "border-lining-bright bg-surface-1" : blocked ? "border-transparent opacity-40" : "border-lining-faint"}`}
+      className={`flex shrink-0 flex-col border-t ${collapsed ? "w-11" : "w-[272px]"} ${isOver ? "border-lining-bright bg-surface-1" : blocked ? "border-transparent opacity-40" : "border-lining-faint"}`}
     >
       {collapsed ? (
         <div className="flex h-full flex-col items-center gap-2 py-3 text-ink-subtle">
           <StateGlyph state={state} labelled={false} />
-          <span className="text-[12px] [writing-mode:vertical-rl]">{STATE_LABEL[state]} · 0</span>
+          <span className="text-xs [writing-mode:vertical-rl]">{STATE_LABEL[state]} · 0</span>
         </div>
       ) : (
         <>
           <header className="flex h-9 shrink-0 items-center gap-2 border-b border-lining-faint px-3">
             <StateGlyph state={state} labelled={false} />
-            <h2 className="text-[13px] font-medium text-ink">{STATE_LABEL[state]}</h2>
-            <span className="ml-auto text-[12px] tabular-nums text-ink-subtle">{cards.length}</span>
+            <h2 className="text-body font-medium text-ink">{STATE_LABEL[state]}</h2>
+            <span className="ml-auto text-xs tabular-nums text-ink-subtle">{cards.length}</span>
           </header>
           <div role="group" aria-label={`${STATE_LABEL[state]} cards`} tabIndex={0} className="scroll-quiet flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto p-2">
             {cards.slice(0, shown).map((issue) => (
               <BoardCard key={issue.key} issue={issue} isCursor={cursor === issue.key} names={names} onOpen={onOpen} onHover={onHover} onFocusCard={onFocusCard} />
             ))}
             {cards.length > shown && (
-              <button type="button" onClick={() => setShown((n) => n + CAP)} className="h-8 shrink-0 rounded-sm text-[12px] text-ink-muted hover:bg-surface-2">Show {Math.min(CAP, cards.length - shown)} more</button>
+              <Button size="sm" variant="ghost" onClick={() => setShown((n) => n + CAP)}>Show {Math.min(CAP, cards.length - shown)} more</Button>
             )}
-            {cards.length === 0 && <p className="px-2 py-4 text-center text-[12px] text-ink-subtle">Drop an issue here</p>}
+            {cards.length === 0 && <p className="px-2 py-4 text-center text-xs text-ink-subtle">Drop an issue here</p>}
           </div>
         </>
       )}
@@ -371,11 +373,11 @@ export function BoardClient({ issues }: { issues: ListIssue[] }) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <NewPill count={live.count} down={live.down} onShow={() => { live.reset(); router.refresh(); }} />
-      <nav aria-label="Columns" className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto border-b border-lining-faint px-4 text-[12px]">
+      <nav aria-label="Columns" className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto border-b border-lining-faint px-4 text-xs">
         {ACTIVE_STATES.map((s) => (
-          <button key={s} type="button" onClick={() => document.getElementById(`col-${s}`)?.scrollIntoView({ behavior: "auto", inline: "start", block: "nearest" })} className="flex h-7 shrink-0 items-center gap-1.5 rounded-sm px-2 text-ink-muted hover:bg-surface-2 hover:text-ink">
+          <Button key={s} size="sm" variant="ghost" onClick={() => document.getElementById(`col-${s}`)?.scrollIntoView({ behavior: "auto", inline: "start", block: "nearest" })}>
             <StateGlyph state={s} labelled={false} size={12} />{STATE_LABEL[s]}<span className="tabular-nums text-ink-subtle">{columns[s].length}</span>
-          </button>
+          </Button>
         ))}
       </nav>
       <DndContext id="board-dnd" sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} accessibility={{ announcements }}>
@@ -396,8 +398,8 @@ export function BoardClient({ issues }: { issues: ListIssue[] }) {
               />
             ))}
           </div>
-          {edges.left && <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-8 bg-gradient-to-r from-canvas to-transparent" />}
-          {edges.right && <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-canvas to-transparent" />}
+          {edges.left && <div aria-hidden className="pointer-events-none absolute inset-y-0 left-0 w-px bg-lining-strong" />}
+          {edges.right && <div aria-hidden className="pointer-events-none absolute inset-y-0 right-0 w-px bg-lining-strong" />}
         </div>
         <DragOverlay>
           {dragIssue ? (
@@ -405,7 +407,7 @@ export function BoardClient({ issues }: { issues: ListIssue[] }) {
           ) : null}
         </DragOverlay>
       </DndContext>
-      <footer className="flex h-8 shrink-0 items-center gap-4 overflow-hidden border-t border-lining-faint px-4 text-[11px] text-ink-subtle max-sm:hidden">
+      <footer className="flex h-8 shrink-0 items-center gap-4 overflow-hidden border-t border-lining-faint px-4 text-micro text-ink-subtle max-sm:hidden">
         <span><Kbd>h</Kbd> <Kbd>j</Kbd> <Kbd>k</Kbd> <Kbd>l</Kbd> cursor</span>
         <span><Kbd>⇧←</Kbd> <Kbd>⇧→</Kbd> move card</span>
         <span><Kbd>m</Kbd> grab</span>

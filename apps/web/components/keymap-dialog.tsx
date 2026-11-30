@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Input } from "@tallyline/silver-lining/react";
 import { useActions } from "@/components/app/actions";
 
 interface Binding {
@@ -65,9 +66,7 @@ export function KeymapDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Keyboard shortcuts"
+      tabIndex={-1}
       className="fixed inset-0 z-50 flex items-start justify-center bg-overlay pt-[12vh]"
       onClick={(e) => {
         if (e.target === e.currentTarget) setOpen(false);
@@ -76,28 +75,31 @@ export function KeymapDialog({ onClose }: { onClose: () => void }) {
         if (e.key === "Escape") setOpen(false);
       }}
     >
-      <div className="w-full max-w-md overflow-hidden rounded-md border border-lining-bright bg-surface-1 max-sm:mx-2">
-        <input
+      <div role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" className="w-full max-w-md overflow-hidden rounded-md border border-lining-strong bg-surface-2 shadow-overlay max-sm:mx-2">
+        <div className="border-b border-lining-faint p-3">
+        <Input
           ref={inputRef}
+          label="Filter keyboard shortcuts"
+          labelHidden
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="filter bindings…"
-          aria-label="Filter keyboard shortcuts"
-          className="w-full border-b border-lining-faint bg-transparent px-4 py-3 font-mono text-sm text-ink placeholder:text-ink-tertiary focus:outline-none"
+          className="font-mono"
         />
+        </div>
         <div className="max-h-[55vh] overflow-y-auto p-3">
           {groups.map((g) => (
             <div key={g.name} className="mb-3 last:mb-0">
-              <p className="px-2 pb-1 font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
+              <p className="px-2 pb-1 font-mono text-micro uppercase tracking-wider text-ink-tertiary">
                 {g.name}
               </p>
               <ul>
                 {g.bindings.map((b, i) => (
                   <li
                     key={i}
-                    className="flex items-center justify-between rounded-sm px-2 py-1 text-[12px] text-ink-muted"
+                    className="flex items-center justify-between rounded-sm px-2 py-1 text-xs text-ink-muted"
                   >
-                    <kbd className="font-mono text-[11px] text-ink">{b.keys}</kbd>
+                    <kbd className="font-mono text-micro text-ink">{b.keys}</kbd>
                     <span className="text-ink-subtle">{b.action}</span>
                   </li>
                 ))}
@@ -105,12 +107,12 @@ export function KeymapDialog({ onClose }: { onClose: () => void }) {
             </div>
           ))}
           {groups.length === 0 && (
-            <p className="px-2 py-6 text-center text-[12px] text-ink-tertiary">
+            <p className="px-2 py-6 text-center text-xs text-ink-tertiary">
               no bindings match
             </p>
           )}
         </div>
-        <div className="border-t border-lining-faint px-3 py-1.5 font-mono text-[11px] text-ink-tertiary">
+        <div className="border-t border-lining-faint px-3 py-1.5 font-mono text-micro text-ink-tertiary">
           <kbd>esc</kbd> close
         </div>
       </div>

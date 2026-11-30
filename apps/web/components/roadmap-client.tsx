@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { usePicker } from "@/components/app/picker";
+import { Button, buttonClass, Input } from "@tallyline/silver-lining/react";
 import { Kbd } from "@/components/app/ui";
 import { StateDot } from "@/components/primitives";
 import { EmptyState } from "@/components/empty-state";
@@ -286,10 +287,11 @@ export function RoadmapClient({
         case "Enter":
           if (!row) break;
           // focused controls (row button, milestone toggles, links) activate
-          // natively — only act when the cursor is unfocused
+          // natively — only act when the cursor is unfocused. Kit buttons stay
+          // focusable while aria-disabled, so an inert one must not swallow Enter.
           if (
             e.target instanceof HTMLElement &&
-            e.target.closest("button, a")
+            e.target.closest('button:not([aria-disabled="true"]), a')
           ) {
             break;
           }
@@ -374,29 +376,30 @@ export function RoadmapClient({
       <li key={p.id}>
         <button
           type="button"
+          data-sl-control="row-button"
           data-index={i}
           aria-expanded={open}
           onClick={() => toggleRow({ kind: "project", project: p })}
           onMouseEnter={() => setCursor(i)}
-          className={`grid w-full grid-cols-[8.5rem_1fr] sm:grid-cols-[16rem_1fr] items-center border-b border-lining-faint text-left focus-visible:outline-none ${
+          className={`grid w-full grid-cols-[8.5rem_1fr] sm:grid-cols-[16rem_1fr] items-center border-b border-lining-faint text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
             isCursor ? "bg-surface-2" : "hover:bg-surface-1"
           }`}
         >
           <span className="flex h-10 items-center gap-2 truncate px-4">
-            <span className="truncate text-[13px] text-ink-muted">
+            <span className="truncate text-body text-ink-muted" title={p.name}>
               {p.name}
             </span>
-            <span className="shrink-0 font-mono text-[11px] text-ink-tertiary max-sm:hidden">
+            <span className="shrink-0 font-mono text-micro text-ink-tertiary max-sm:hidden">
               {p.teamId ? (teamById.get(p.teamId) ?? "?") : "ws"}
             </span>
             {total > 0 && (
-              <span className="shrink-0 font-mono text-[11px] text-ink-tertiary max-sm:hidden">
+              <span className="shrink-0 font-mono text-micro text-ink-tertiary max-sm:hidden">
                 {done}/{total}
               </span>
             )}
             {(() => {
               const h = projectHealth(p, done, total, now);
-              return h ? <span className={`shrink-0 text-[11px] font-medium ${h.tone}`} title={h.label}><span aria-hidden>{h.glyph}</span><span className="max-sm:sr-only"> {h.label}</span></span> : null;
+              return h ? <span className={`shrink-0 text-micro font-medium ${h.tone}`} title={h.label}><span aria-hidden>{h.glyph}</span><span className="max-sm:sr-only"> {h.label}</span></span> : null;
             })()}
           </span>
           <span className="relative h-10 flex-1">
@@ -470,10 +473,11 @@ export function RoadmapClient({
       <li key={c.id}>
         <button
           type="button"
+          data-sl-control="row-button"
           data-index={i}
           onClick={() => toggleRow({ kind: "cycle", cycle: c })}
           onMouseEnter={() => setCursor(i)}
-          className={`grid w-full grid-cols-[8.5rem_1fr] sm:grid-cols-[16rem_1fr] items-center border-b border-lining-faint text-left focus-visible:outline-none ${
+          className={`grid w-full grid-cols-[8.5rem_1fr] sm:grid-cols-[16rem_1fr] items-center border-b border-lining-faint text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
             isCursor ? "bg-surface-2" : "hover:bg-surface-1"
           }`}
         >
@@ -481,11 +485,11 @@ export function RoadmapClient({
             <span className="shrink-0 font-mono text-xs text-ink-tertiary">
               {teamById.get(c.teamId) ?? "?"} · C{c.number}
             </span>
-            <span className="truncate text-[12px] text-ink-subtle max-sm:hidden">
+            <span className="truncate text-xs text-ink-subtle max-sm:hidden">
               {c.name ?? ""}
             </span>
             {c.isActive && (
-              <span className="shrink-0 text-[11px] font-medium text-healthy"><span aria-hidden>●</span><span className="max-sm:sr-only"> Active</span></span>
+              <span className="shrink-0 text-micro font-medium text-healthy"><span aria-hidden>●</span><span className="max-sm:sr-only"> Active</span></span>
             )}
           </span>
           <span className="relative h-8 flex-1">
@@ -517,21 +521,21 @@ export function RoadmapClient({
       />
       {/* axis header — shares the same grid so ticks align with rows */}
       <div className="grid h-7 shrink-0 grid-cols-[8.5rem_1fr] sm:grid-cols-[16rem_1fr] items-end border-b border-lining-faint">
-        <span className="px-4 text-[11px] font-medium uppercase tracking-[0.4px] text-ink-subtle">
+        <span className="px-4 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">
           roadmap
         </span>
         <div className="relative h-full">
           {ticks.filter(({ t }) => Math.abs(pct(t) - pct(now)) > 12).map(({ t, label }) => (
             <span
               key={t}
-              className="absolute bottom-0.5 -translate-x-1/2 text-[11px] whitespace-nowrap tabular-nums text-ink-subtle"
+              className="absolute bottom-0.5 -translate-x-1/2 text-micro whitespace-nowrap tabular-nums text-ink-subtle"
               style={{ left: `${pct(t)}%` }}
             >
               {label}
             </span>
           ))}
           <span
-            className="absolute bottom-0.5 -translate-x-1/2 text-[11px] font-medium text-accent"
+            className="absolute bottom-0.5 -translate-x-1/2 text-micro font-medium text-accent"
             style={{ left: `${pct(now)}%` }}
           >
             today
@@ -550,7 +554,7 @@ export function RoadmapClient({
         )}
         {projectCount > 0 && (
           <li>
-            <div className="flex h-7 items-center gap-2 border-b border-lining-faint bg-surface-1 px-4 text-[11px] font-medium uppercase tracking-[0.4px] text-ink-subtle">
+            <div className="flex h-7 items-center gap-2 border-b border-lining-faint bg-surface-1 px-4 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">
               Projects
               <span>{projectCount}</span>
             </div>
@@ -563,7 +567,7 @@ export function RoadmapClient({
         )}
         {cycleCount > 0 && (
           <li>
-            <div className="flex h-7 items-center gap-2 border-b border-lining-faint bg-surface-1 px-4 text-[11px] font-medium uppercase tracking-[0.4px] text-ink-subtle">
+            <div className="flex h-7 items-center gap-2 border-b border-lining-faint bg-surface-1 px-4 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">
               Cycles
               <span>{cycleCount}</span>
             </div>
@@ -581,12 +585,12 @@ export function RoadmapClient({
       {error && (
         <p
           role="alert"
-          className="shrink-0 border-t border-l-2 border-lining-faint border-l-urgent px-4 py-1.5 text-[12px] text-urgent"
+          className="shrink-0 border-t border-l-2 border-lining-faint border-l-urgent px-4 py-1.5 text-xs text-urgent"
         >
           {error}
         </p>
       )}
-      <footer className="flex h-8 shrink-0 items-center gap-4 overflow-hidden border-t border-lining-faint px-4 text-[11px] text-ink-subtle max-sm:hidden">
+      <footer className="flex h-8 shrink-0 items-center gap-4 overflow-hidden border-t border-lining-faint px-4 text-micro text-ink-subtle max-sm:hidden">
         <span><Kbd>j</Kbd> <Kbd>k</Kbd> move</span>
         <span><Kbd>Enter</Kbd> expand a project</span>
         <span><Kbd>Esc</Kbd> collapse</span>
@@ -647,8 +651,8 @@ function ProjectDetail({
     <div className="grid grid-cols-1 border-b border-lining-faint bg-surface-1 sm:grid-cols-[16rem_1fr]">
       <div className="px-4 py-3">
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <Button
+            size="sm"
             disabled={busy !== null}
             aria-label={`Project status: ${project.status}. Change`}
             onClick={(e) =>
@@ -659,15 +663,14 @@ function ProjectDetail({
                 onSelect: (st) => void onCall(`/api/projects/${project.id}`, { method: "PATCH", body: JSON.stringify({ status: st }) }, project.id),
               })
             }
-            className="h-7 rounded-sm border border-control px-2 text-[12px] text-ink-muted hover:bg-surface-2 hover:text-ink disabled:opacity-50"
           >
             {STATUS_LABEL[project.status] ?? project.status}
-          </button>
-          <span className="font-mono text-[11px] text-ink-tertiary">
+          </Button>
+          <span className="font-mono text-micro text-ink-tertiary">
             {project.teamId ? (teamById.get(project.teamId) ?? "?") : "workspace"}
           </span>
         </div>
-        <p className="mt-2 font-mono text-[11px] text-ink-tertiary">
+        <p className="mt-2 font-mono text-micro text-ink-tertiary">
           {fmtDay(
             new Date(project.startDate ?? project.createdAt).getTime(),
           )}{" "}
@@ -677,24 +680,25 @@ function ProjectDetail({
             : "open"}
         </p>
         {project.description && (
-          <p className="mt-2 line-clamp-4 text-[12px] leading-snug text-ink-subtle">
+          <p className="mt-2 line-clamp-4 text-xs leading-snug text-ink-subtle">
             {project.description}
           </p>
         )}
-        <Link href={`/board?project=${project.id}`} className="mt-3 inline-flex h-7 items-center rounded-sm border border-control px-2.5 text-[12px] text-ink-muted hover:bg-surface-2 hover:text-ink">Open on board</Link>
-        <Link href={`/issues?project=${project.id}`} className="ml-2 mt-3 inline-flex h-7 items-center rounded-sm px-2 text-[12px] text-accent hover:bg-surface-2">All issues</Link>
+        <Link href={`/board?project=${project.id}`} className={`mt-3 ${buttonClass({ size: "sm" })}`}>Open on board</Link>
+        <Link href={`/issues?project=${project.id}`} className={`ml-2 mt-3 ${buttonClass({ size: "sm", variant: "ghost" })}`}>All issues</Link>
       </div>
       <div className="border-l border-lining-faint px-4 py-3">
         <div className="flex flex-wrap gap-x-6 gap-y-3">
           <div className="min-w-56">
-            <p className="text-[11px] font-medium uppercase tracking-[0.4px] text-ink-subtle">
+            <p className="text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">
               Milestones
             </p>
             <ul className="mt-1.5 space-y-1">
               {milestones.map((m) => (
-                <li key={m.id} className="flex items-center gap-2 text-[12px]">
+                <li key={m.id} className="flex items-center gap-2 text-xs">
                   <button
                     type="button"
+                    data-sl-control="milestone-toggle"
                     disabled={busy !== null}
                     onClick={() =>
                       void onCall(
@@ -707,7 +711,7 @@ function ProjectDetail({
                       )
                     }
                     aria-label={`toggle milestone ${m.title}`}
-                    className={`h-3 w-3 shrink-0 rotate-45 border ${
+                    className={`h-3 w-3 shrink-0 rotate-45 border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 ${
                       m.done
                         ? "border-healthy bg-healthy"
                         : "border-accent bg-canvas"
@@ -722,13 +726,14 @@ function ProjectDetail({
                   >
                     {m.title}
                   </span>
-                  <span className="font-mono text-[11px] text-ink-tertiary">
+                  <span className="font-mono text-micro text-ink-tertiary">
                     {m.targetDate
                       ? fmtDay(new Date(m.targetDate).getTime())
                       : "undated"}
                   </span>
-                  <button
-                    type="button"
+                  <Button
+                    size="sm"
+                    variant="ghost"
                     disabled={busy !== null}
                     onClick={() =>
                       void onCall(
@@ -737,44 +742,45 @@ function ProjectDetail({
                         m.id,
                       )
                     }
-                    className="font-mono text-[11px] text-ink-tertiary hover:text-urgent"
+                    className="font-mono text-micro hover:text-urgent"
                     aria-label={`delete milestone ${m.title}`}
                   >
                     ×
-                  </button>
+                  </Button>
                 </li>
               ))}
               {milestones.length === 0 && (
-                <li className="text-[12px] text-ink-tertiary">
+                <li className="text-xs text-ink-tertiary">
                   no milestones yet
                 </li>
               )}
             </ul>
             <form onSubmit={addMilestone} className="mt-2 flex items-center gap-1.5">
-              <input
+              <Input
+                size="sm"
+                label="milestone title"
+                labelHidden
                 value={msTitle}
                 onChange={(e) => setMsTitle(e.target.value)}
                 placeholder="milestone title"
-                className="h-6 w-36 rounded-sm border border-control bg-surface-2 px-1.5 text-[11px] text-ink placeholder:text-ink-tertiary focus:border-accent focus:outline-none"
+                className="w-36"
               />
-              <input
+              <Input
+                size="sm"
                 type="date"
+                label="milestone target date"
+                labelHidden
                 value={msDate}
                 onChange={(e) => setMsDate(e.target.value)}
-                className="h-6 rounded-sm border border-control bg-surface-2 px-1 font-mono text-[11px] text-ink-muted"
-                aria-label="milestone target date"
+                className="font-mono tabular-nums"
               />
-              <button
-                type="submit"
-                disabled={busy !== null || !msTitle.trim()}
-                className="h-6 rounded-sm border border-control px-2 font-mono text-[11px] text-ink-subtle hover:border-accent hover:text-accent disabled:opacity-50"
-              >
+              <Button type="submit" size="sm" disabled={busy !== null || !msTitle.trim()}>
                 add
-              </button>
+              </Button>
             </form>
           </div>
           <div className="min-w-56 flex-1">
-            <p className="text-[11px] font-medium uppercase tracking-[0.4px] text-ink-subtle">
+            <p className="text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">
               Issues ({issueTotal})
             </p>
             <ul className="mt-1.5 max-h-40 space-y-1 overflow-y-auto">
@@ -782,10 +788,10 @@ function ProjectDetail({
                 <li key={i.key}>
                   <Link
                     href={`/issues/${i.key}`}
-                    className="flex items-center gap-2 text-[12px] text-ink-muted hover:text-ink"
+                    className="flex items-center gap-2 text-xs text-ink-muted hover:text-ink"
                   >
                     <StateDot state={i.state} />
-                    <span className="font-mono text-[11px] text-ink-tertiary">
+                    <span className="font-mono text-micro text-ink-tertiary">
                       {i.key}
                     </span>
                     <span className="truncate">{i.title}</span>
@@ -793,12 +799,12 @@ function ProjectDetail({
                 </li>
               ))}
               {issues.length === 0 && (
-                <li className="text-[12px] text-ink-tertiary">
+                <li className="text-xs text-ink-tertiary">
                   no issues linked — set a project on an issue to attach it
                 </li>
               )}
               {issueTotal > issues.length && (
-                <li className="text-[11px] text-ink-tertiary">
+                <li className="text-micro text-ink-tertiary">
                   open work first · {issueTotal - issues.length} more in{" "}
                   <Link href={`/issues?project=${project.id}`} className="text-accent hover:underline">all issues</Link>
                 </li>
@@ -857,14 +863,16 @@ function NewProjectForm({
       onSubmit={submit}
       className="flex shrink-0 flex-wrap items-center gap-2 border-t border-lining-faint px-4 py-2.5"
     >
-      <input
+      <Input
+        size="sm"
+        label="project name"
+        labelHidden
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="project name"
-        className="h-7 w-44 rounded-sm border border-control bg-surface-2 px-2 text-[12px] text-ink placeholder:text-ink-tertiary focus:border-accent focus:outline-none"
+        className="w-44"
       />
-      <button
-        type="button"
+      <Button
         aria-label={`Team: ${teamKey || "workspace"}. Change`}
         onClick={(e) =>
           picker.open({
@@ -874,32 +882,31 @@ function NewProjectForm({
             onSelect: (id) => setTeamKey(id),
           })
         }
-        className="h-8 rounded-sm border border-control px-2.5 text-[12px] text-ink-muted hover:bg-surface-2"
       >
         {teamKey || "Workspace"}
-      </button>
-      <input
+      </Button>
+      <Input
+        size="sm"
         type="date"
+        label="start date"
+        labelHidden
         value={startDate}
         onChange={(e) => setStartDate(e.target.value)}
-        className="h-7 rounded-sm border border-control bg-surface-2 px-1.5 font-mono text-[11px] text-ink-muted"
-        aria-label="start date"
+        className="font-mono tabular-nums"
       />
-      <span className="font-mono text-[11px] text-ink-tertiary">→</span>
-      <input
+      <span className="font-mono text-micro text-ink-tertiary">→</span>
+      <Input
+        size="sm"
         type="date"
+        label="target date (optional)"
+        labelHidden
         value={targetDate}
         onChange={(e) => setTargetDate(e.target.value)}
-        className="h-7 rounded-sm border border-control bg-surface-2 px-1.5 font-mono text-[11px] text-ink-muted"
-        aria-label="target date (optional)"
+        className="font-mono tabular-nums"
       />
-      <button
-        type="submit"
-        disabled={busy !== null || !name.trim()}
-        className="h-7 rounded-sm bg-accent px-3 text-[12px] font-medium text-on-accent hover:bg-accent-hover disabled:opacity-50"
-      >
+      <Button type="submit" size="sm" variant="primary" disabled={busy !== null || !name.trim()}>
         {busy === "create" ? "…" : "New project"}
-      </button>
+      </Button>
     </form>
   );
 }

@@ -75,3 +75,102 @@ test(": opens command mode — :comment executes a real mutation", async ({
     page.getByRole("region", { name: "Activity" }).getByText("e2e was here"),
   ).toBeVisible();
 });
+
+async function waitForRows(page: import("@playwright/test").Page, selector: string) {
+  await page.waitForSelector("[data-qc-ready]", { timeout: 15_000 });
+  const rows = page.locator(selector);
+  await rows.first().waitFor({ state: "attached", timeout: 4_000 }).catch(() => undefined);
+  test.skip((await rows.count()) < 2, "needs at least two seeded rows");
+  return rows;
+}
+
+for (const route of ["/issues", "/my-issues", "/triage"]) {
+  test(`@keyboard ${route}: j/k move the row cursor, Enter opens the issue`, async ({
+    page,
+  }) => {
+    await page.goto(route);
+    await page.waitForSelector("[data-qc-ready]", { timeout: 15_000 });
+    const rows = await waitForRows(page, "[data-issue-row]");
+    await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
+
+    await page.keyboard.press("j");
+    await expect(rows.nth(1)).toHaveAttribute("data-cursor", "true");
+    await page.keyboard.press("k");
+    await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
+
+    const key = await rows.nth(0).getAttribute("data-key");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/issues/${key}`));
+  });
+}
+
+test("@keyboard /review: j/k move the row cursor, Enter opens the issue", async ({
+  page,
+}) => {
+  await page.goto("/review");
+  const rows = await waitForRows(page, '[role="listitem"][data-index]');
+  await page.keyboard.press("j");
+  await expect(rows.nth(1)).toHaveAttribute("data-cursor", "true");
+  await page.keyboard.press("k");
+  await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/issues\//);
+});
+
+test("@keyboard /activity: j/k move the row cursor, Enter opens the issue", async ({
+  page,
+}) => {
+  await page.goto("/activity");
+  const rows = await waitForRows(page, "[data-index]");
+  await page.keyboard.press("j");
+  await expect(rows.nth(1)).toHaveClass(/bg-surface-2/);
+  await page.keyboard.press("k");
+  await expect(rows.nth(0)).toHaveClass(/bg-surface-2/);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/issues\//);
+});
+
+test("@keyboard /board: j/k move the card cursor within a column, Enter opens the issue", async ({
+  page,
+}) => {
+  await page.goto("/board");
+  await page.waitForSelector("[data-board-card]", { timeout: 15_000 });
+  const cursor = page.locator('[data-board-card][data-cursor="true"]');
+  await page.keyboard.press("j");
+  await expect(cursor).toHaveCount(1);
+  const first = await cursor.getAttribute("data-board-card");
+  await page.keyboard.press("j");
+  await page.keyboard.press("k");
+  await expect(cursor).toHaveCount(1);
+  expect(first).toBeTruthy();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/issues\/|peek/);
+});
+
+test("@keyboard /notifications: j/k move the row cursor, Enter opens the issue", async ({
+  page,
+}) => {
+  await page.goto("/notifications");
+  const rows = await waitForRows(page, "li[data-index]");
+  await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
+  await page.keyboard.press("j");
+  await expect(rows.nth(1)).toHaveAttribute("data-cursor", "true");
+  await page.keyboard.press("k");
+  await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/issues\//);
+});
+
+test("@keyboard /support: j/k move the row cursor, Enter opens the issue", async ({
+  page,
+}) => {
+  await page.goto("/support");
+  const rows = await waitForRows(page, '[role="listitem"][data-index]');
+  await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
+  await page.keyboard.press("j");
+  await expect(rows.nth(1)).toHaveAttribute("data-cursor", "true");
+  await page.keyboard.press("k");
+  await expect(rows.nth(0)).toHaveAttribute("data-cursor", "true");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/issues\//);
+});

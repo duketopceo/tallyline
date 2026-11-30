@@ -56,6 +56,8 @@ export async function probeClipping(page: Page): Promise<string[]> {
       if (el.closest("nextjs-portal, svg, [data-scroll-x]") || !hasOwnText(el)) continue;
       const s = getComputedStyle(el);
       if (s.display === "none" || s.visibility === "hidden") continue;
+      // visually hidden text (sr-only) is clipped to 1px on purpose
+      if (el.clientWidth <= 1 && el.clientHeight <= 1) continue;
       const clippedX = el.scrollWidth > el.clientWidth + 1 && el.clientWidth > 0 && (s.overflowX === "hidden" || s.overflowX === "clip" || s.textOverflow === "ellipsis");
       const clamp = s.getPropertyValue("-webkit-line-clamp");
       const clippedY = clamp && clamp !== "none" && el.scrollHeight > el.clientHeight + 1;
