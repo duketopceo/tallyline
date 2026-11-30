@@ -67,6 +67,7 @@ Set these in `.env` next to the compose file (it reads `.env` automatically):
 | `POSTGRES_USER` / `POSTGRES_DB` | no | `postgres` / `tallyline` | Credentials/db name |
 | `JWT_SECRET` | **yes** | — | Signs short-lived access JWTs — `openssl rand -hex 32`. With `NODE_ENV=production` the API **refuses to start** if it is unset, empty, under 32 chars, or a known dev default |
 | `API_BASE_URL` | no | `http://localhost:4000` | Public API origin — used in the GitHub App manifest + Slack/CLI callbacks. Set to your real hostname when fronting with a tunnel |
+| `MCP_PUBLIC_ORIGINS` | no | — | Comma-separated `https` origins that may also serve `/mcp` and OAuth (metadata follows the request `Host` when it matches). **Hosted prod:** set `MCP_PUBLIC_ORIGINS=https://tallyline-mcp.pacehq-apps.com` on the API container so Cursor and similar server-side MCP clients can use that hostname while REST stays on `API_BASE_URL` |
 | `API_PORT` | no | `4000` | Port the API binds *inside* its container — only change together with the compose `environment`/`API_INTERNAL_URL` |
 | `NEXT_PUBLIC_API_URL` | no | `http://localhost:4000` | Fallback API origin baked into the web build; server-side bridges prefer `API_INTERNAL_URL` |
 | `API_INTERNAL_URL` | no | `http://api:4000` (in compose) | Where the web service's bridge routes reach the API — service-name URL inside the compose network; set it in `.env` only for exotic topologies |
