@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeFailures, PROBE_NAMES, type ProbeResult } from "../../../tools/e2e/lib/describe-failures.ts";
+import { describeFailures, PROBE_NAMES, type ProbeResult } from "../e2e/lib/describe-failures.ts";
 
 const clean = (): ProbeResult => Object.fromEntries(PROBE_NAMES.map((p) => [p, [] as string[]])) as ProbeResult;
 
