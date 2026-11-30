@@ -48,11 +48,27 @@ test("insights: stat tiles, readable durations, table fallback", async ({ page }
   await expect(page.getByText("Median cycle time")).toBeVisible();
   await expect(page.getByText("Finished by agents")).toBeVisible();
   expect(await page.locator("main:visible").first().innerText()).not.toMatch(/\de-\d/);
-  const panel = page.getByRole("region", { name: "Cycle time" });
+  const panel = page.getByRole("region", { name: "Cycle time", exact: true });
   await panel.getByRole("button", { name: "Show table" }).click();
   await expect(panel.getByRole("table", { name: "Cycle time" })).toBeVisible();
   await panel.getByRole("button", { name: "Show chart" }).click();
-  await expect(panel.getByRole("img")).toBeVisible();
+  await expect(panel.getByRole("figure")).toBeVisible();
+  await expect(panel.locator("svg")).toBeVisible();
+});
+
+test("@keyboard insights: chart points are reachable with arrow keys and show a tooltip", async ({ page }) => {
+  const w = await ws(page);
+  const r = await page.request.post("/api/issues", { headers: SAME_ORIGIN, data: { title: `e2e insight kbd ${RUN}`, state: "backlog" } });
+  const key = ((await r.json()) as { key: string }).key;
+  for (const s of ["todo", "in_progress", "in_review", "done"]) await page.request.patch(`${w}/issues/${key}`, { data: { state: s } });
+  await page.goto("/insights");
+  const chart = page.getByRole("region", { name: "Burnup", exact: true }).getByRole("group", { name: /Arrow keys/ });
+  await chart.focus();
+  await expect(chart).toBeFocused();
+  await chart.press("Home");
+  await expect(chart.locator("p").first()).toBeVisible();
+  await chart.press("Escape");
+  await expect(chart.locator("p")).toHaveCount(0);
 });
 
 test("roadmap: project health text and links to the board", async ({ page }) => {
