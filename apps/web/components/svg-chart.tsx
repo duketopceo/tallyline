@@ -68,7 +68,12 @@ const CHAR_PX = 7.2;
 const MAX_BAR_PX = 48;
 const LABEL_GAP = 12;
 const BOTTOM = 22;
-const MIN_LABEL_STEP = 26;
+const MAX_LABEL_CHARS = 14;
+
+/** Axis labels longer than the cap are cut with an ellipsis; the tooltip and table keep the full text. */
+function shortLabel(c: string): string {
+  return c.length > MAX_LABEL_CHARS ? `${c.slice(0, MAX_LABEL_CHARS - 1)}…` : c;
+}
 
 const ChartLabelContext = createContext("Chart");
 export const ChartLabelProvider = ChartLabelContext.Provider;
@@ -98,6 +103,7 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
   const [frameRef, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState(-1);
   const n = categories.length;
+  const cursor = active < n ? active : -1;
   const isBar = kind === "bar" || kind === "grouped" || kind === "stacked";
   const multi = series.length > 1;
   const fmtAxis = axisFormat ?? format;
@@ -114,7 +120,8 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
   const y = linearScale([0, max], [top + plotH, top]);
 
   const bands = bandLayout(n, plotW, left, 0.3, MAX_BAR_PX);
-  const labelPx = Math.max(0, ...categories.map((c) => c.length)) * CHAR_PX + 12;
+  const axisLabels = categories.map(shortLabel);
+  const labelPx = Math.max(0, ...axisLabels.map((c) => c.length)) * CHAR_PX + 12;
   const edge = Math.min(labelPx / 2, plotW / 4);
   const lineX = pointPositions(n, Math.max(0, plotW - 2 * edge), left + edge);
   const centers = isBar ? categories.map((_, i) => bands.center(i)) : lineX;
@@ -123,7 +130,8 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
   const groupW = kind === "grouped" ? Math.max(1, (bands.bandwidth - 2 * (series.length - 1)) / series.length) : bands.bandwidth;
   const barX = (si: number, i: number) => (kind === "grouped" ? bands.left(i) + si * (groupW + 2) : bands.left(i));
 
-  const showAllValues = !multi && isBar && bands.step >= MIN_LABEL_STEP;
+  const valueLabelPx = Math.max(0, ...series.flatMap((s) => s.values.map((v) => format(v).length))) * CHAR_PX + 4;
+  const showAllValues = !multi && isBar && bands.step >= valueLabelPx;
   const peak = series[0] ? series[0].values.indexOf(Math.max(...series[0].values)) : -1;
 
   // end-of-series labels: the legend, drawn where the series ends
@@ -140,7 +148,7 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
       setActive(-1);
       return;
     }
-    const next = stepIndex(e.key, active, n);
+    const next = stepIndex(e.key, cursor, n);
     if (next === null) return;
     e.preventDefault();
     setActive(next);
@@ -152,10 +160,10 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
   };
 
   const activeText =
-    active >= 0 && categories[active] !== undefined
-      ? `${categories[active]}: ${series.map((s) => `${s.label} ${format(s.values[active] ?? 0)}`).join(", ")}`
+    cursor >= 0 && categories[cursor] !== undefined
+      ? `${categories[cursor]}: ${series.map((s) => `${s.label} ${format(s.values[cursor] ?? 0)}`).join(", ")}`
       : "";
-  const tipX = active >= 0 ? Math.min(Math.max(centers[active] ?? 0, 72), Math.max(72, width - 72)) : 0;
+  const tipX = cursor >= 0 ? Math.min(Math.max(centers[cursor] ?? 0, 72), Math.max(72, width - 72)) : 0;
 
   return (
     <div
@@ -175,8 +183,8 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
     >
       {width > 0 && (
         <svg width={width} height={height} aria-hidden focusable="false" className="absolute left-0 top-0 font-mono text-micro tabular-nums">
-          {active >= 0 && isBar && <rect x={bands.center(active) - bands.step / 2} y={top} width={bands.step} height={plotH} className="fill-surface-2" />}
-          {active >= 0 && !isBar && <line x1={centers[active]} x2={centers[active]} y1={top} y2={top + plotH} className="stroke-lining-strong" strokeWidth={1} />}
+          {cursor >= 0 && isBar && <rect x={bands.center(cursor) - bands.step / 2} y={top} width={bands.step} height={plotH} className="fill-surface-2" />}
+          {cursor >= 0 && !isBar && <line x1={centers[cursor]} x2={centers[cursor]} y1={top} y2={top + plotH} className="stroke-lining-strong" strokeWidth={1} />}
 
           {ticks.map((t) => (
             <text key={t} x={left - 6} y={y(t)} dy="0.32em" textAnchor="end" className="fill-ink-subtle">
@@ -187,7 +195,7 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
 
           {tickIdx.map((i) => (
             <text key={i} x={centers[i]} y={height - 6} textAnchor="middle" className="fill-ink-subtle">
-              {categories[i]}
+              {axisLabels[i]}
             </text>
           ))}
 
@@ -213,7 +221,7 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
                 <g key={s.id}>
                   <path d={linePath(pts, kind === "step")} fill="none" className={STROKE[s.tone]} strokeWidth={1.5} strokeLinejoin="round" />
                   {n <= 30 && pts.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={2} className={FILL[s.tone]} />)}
-                  {active >= 0 && pts[active] && <circle cx={pts[active].x} cy={pts[active].y} r={4} fill="none" className={STROKE[s.tone]} strokeWidth={1.5} />}
+                  {cursor >= 0 && pts[cursor] && <circle cx={pts[cursor].x} cy={pts[cursor].y} r={4} fill="none" className={STROKE[s.tone]} strokeWidth={1.5} />}
                 </g>
               );
             })}
@@ -222,7 +230,7 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
             series[0] &&
             isBar &&
             series[0].values.map((v, i) =>
-              v > 0 && (showAllValues || i === peak || i === last) ? (
+              v > 0 && (showAllValues || i === peak || (i === last && Math.abs(last - peak) * bands.step >= valueLabelPx)) ? (
                 <text key={i} x={bands.center(i)} y={y(v) - 5} textAnchor="middle" className="fill-ink-muted">
                   {format(v)}
                 </text>
@@ -246,18 +254,18 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
         </svg>
       )}
 
-      {active >= 0 && categories[active] !== undefined && (
+      {cursor >= 0 && categories[cursor] !== undefined && (
         <div
           aria-hidden
           style={{ left: tipX, top: 0 }}
           className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-sm border border-lining-strong bg-surface-3 px-2 py-1 text-xs text-ink"
         >
-          <p className="whitespace-nowrap text-ink-subtle">{categories[active]}</p>
+          <p className="whitespace-nowrap text-ink-subtle">{categories[cursor]}</p>
           {series.map((s) => (
             <p key={s.id} className="flex items-center gap-1.5 whitespace-nowrap">
               <span className={`size-2 shrink-0 rounded-xs ${BG[s.tone]}`} />
               <span className="text-ink-muted">{s.label}</span>
-              <span className="ml-auto pl-3 font-mono tabular-nums">{format(s.values[active] ?? 0)}</span>
+              <span className="ml-auto pl-3 font-mono tabular-nums">{format(s.values[cursor] ?? 0)}</span>
             </p>
           ))}
         </div>

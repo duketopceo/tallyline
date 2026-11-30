@@ -12,7 +12,7 @@ export interface UsageDay {
   storageBytes: number;
 }
 
-const mb = (n: number) => `${n.toFixed(n >= 10 ? 0 : 2)} MB`;
+const mb = (n: number) => `${n.toFixed(2)} MB`;
 
 /** "2026-10-11" -> "Oct 11" (UTC, so the label is the metered day) */
 export function shortDay(day: string): string {
