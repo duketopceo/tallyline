@@ -1,6 +1,8 @@
 import { api, type Me } from "@/lib/api";
 import { formatBytes } from "@/lib/format-bytes";
 import { SettingsHeader } from "@/components/settings/settings-header";
+import { EmptyState } from "@tallyline/silver-lining/react";
+import { ErrorState } from "@/components/error-state";
 import { UsageLoader } from "@/components/usage-loader";
 import type { UsageDay } from "@/components/usage-charts";
 
@@ -129,11 +131,13 @@ export default async function UsagePage() {
       />
 
       {!u ? (
-        <p className="p-4 text-sm text-ink-subtle">
-          {res.status === 403
-            ? "Usage is visible to workspace owners and admins. Ask one of them for the numbers."
-            : "Usage could not be loaded. Refresh the page to try again."}
-        </p>
+        res.status === 403 ? (
+          <EmptyState compact flavor="permission" title="Usage is restricted" reason="Usage is visible to workspace owners and admins. Ask one of them for the numbers." />
+        ) : (
+          <div className="p-4">
+            <ErrorState title="Usage did not load" detail="The API did not answer. Nothing was changed." actionLabel="Retry" actionHref="/settings/usage" />
+          </div>
+        )
       ) : (
         <>
           <section aria-labelledby="plan-heading" className="border-b border-lining-faint px-4 py-3">
