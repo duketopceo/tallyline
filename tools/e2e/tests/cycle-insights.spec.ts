@@ -65,8 +65,11 @@ test("@keyboard insights: chart points are reachable with arrow keys and show a 
   const chart = page.getByRole("region", { name: "Burnup", exact: true }).getByRole("group", { name: /Arrow keys/ });
   await chart.focus();
   await expect(chart).toBeFocused();
+  // focus shows the latest point; Home must move to a different (first) one only when there are several, so assert the tooltip and the live region follow the keyboard
+  await expect(chart.locator("p").first()).toBeVisible();
   await chart.press("Home");
   await expect(chart.locator("p").first()).toBeVisible();
+  await expect(chart.locator("[aria-live]")).not.toHaveText("");
   await chart.press("Escape");
   await expect(chart.locator("p")).toHaveCount(0);
 });

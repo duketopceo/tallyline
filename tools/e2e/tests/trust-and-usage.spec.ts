@@ -127,8 +127,11 @@ test.describe("Settings > Usage", () => {
     const plot = page.getByRole("region", { name: "Agent runs", exact: true }).getByRole("group", { name: /Arrow keys/ });
     await expect(plot.locator("svg")).toBeVisible();
     await plot.focus();
+    const lastDay = await plot.locator("p").first().innerText();
     await plot.press("ArrowLeft");
-    await expect(plot.locator("p").first()).toBeVisible();
+    await expect(plot.locator("p").first()).not.toHaveText(lastDay);
+    await plot.press("Escape");
+    await expect(plot.locator("p")).toHaveCount(0);
   });
 
   test("@keyboard the Usage tab is reachable and marked current", async ({ page }) => {
@@ -150,12 +153,6 @@ test.describe("Settings > Usage", () => {
         await page.goto("/settings/usage");
         await page.waitForLoadState("networkidle");
         await expect(page.getByRole("heading", { name: "Agent runs", exact: true })).toBeVisible({ timeout: 15_000 });
-    // hand-built SVG charts: one labelled, keyboard-focusable plot per panel
-    const plot = page.getByRole("region", { name: "Agent runs", exact: true }).getByRole("group", { name: /Arrow keys/ });
-    await expect(plot.locator("svg")).toBeVisible();
-    await plot.focus();
-    await plot.press("ArrowLeft");
-    await expect(plot.locator("p").first()).toBeVisible();
         await forceTheme(page, theme);
         const v = await violations(page);
         expect(v, v.join("\n")).toHaveLength(0);

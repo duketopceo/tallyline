@@ -1,5 +1,10 @@
 // Pure geometry and scale helpers for the SVG charts. No DOM, no React.
 
+/** Finite and above zero, else 0: the one rule for what counts toward an axis or a stack. */
+export function positive(v: number): number {
+  return Number.isFinite(v) && v > 0 ? v : 0;
+}
+
 export interface Point {
   x: number;
   y: number;
@@ -27,7 +32,7 @@ export interface Ticks {
  * yields a 0..1 axis so a chart of zeros still draws a baseline.
  */
 export function niceTicks(dataMax: number, count = 3, integer = false): Ticks {
-  const safe = Number.isFinite(dataMax) && dataMax > 0 ? dataMax : 0;
+  const safe = positive(dataMax);
   if (safe === 0) {
     return { max: 1, ticks: [0, 1] };
   }
@@ -114,7 +119,7 @@ export function stackSegments(values: readonly number[]): Segment[] {
   let acc = 0;
   return values.map((v) => {
     const y0 = acc;
-    acc += Number.isFinite(v) && v > 0 ? v : 0;
+    acc += positive(v);
     return { y0, y1: acc };
   });
 }
@@ -177,10 +182,8 @@ export function stepIndex(key: string, current: number, count: number): number |
   const last = count - 1;
   switch (key) {
     case "ArrowRight":
-    case "ArrowDown":
       return Math.min(last, current < 0 ? 0 : current + 1);
     case "ArrowLeft":
-    case "ArrowUp":
       return Math.max(0, current < 0 ? last : current - 1);
     case "Home":
       return 0;

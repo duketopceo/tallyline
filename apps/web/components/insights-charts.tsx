@@ -55,7 +55,7 @@ export function Panel({
   const [table, setTable] = useState(false);
   const widths = columns.map((_, i) => (i === 0 ? "34%" : `${Math.floor(66 / Math.max(1, columns.length - 1))}%`));
   return (
-    <section aria-label={title} className="flex min-h-0 flex-col border-b border-lining-faint p-4">
+    <section aria-label={title} className="flex min-h-0 min-w-0 flex-col border-b border-lining-faint p-4">
       <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-body font-semibold text-ink">{title}</h2>
         {hint && <span className="text-xs tabular-nums text-ink-subtle">{hint}</span>}

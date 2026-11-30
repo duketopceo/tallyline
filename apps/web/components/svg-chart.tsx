@@ -9,6 +9,7 @@ import {
   niceTicks,
   pickTickIndices,
   pointPositions,
+  positive,
   spreadLabels,
   stackSegments,
   stepIndex,
@@ -73,7 +74,6 @@ const ChartLabelContext = createContext("Chart");
 export const ChartLabelProvider = ChartLabelContext.Provider;
 
 export const formatInt = (n: number) => n.toLocaleString("en-US");
-const safe = (v: number) => (Number.isFinite(v) && v > 0 ? v : 0);
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null);
@@ -103,7 +103,7 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
   const fmtAxis = axisFormat ?? format;
 
   const stacks = categories.map((_, i) => stackSegments(series.map((s) => s.values[i] ?? 0)));
-  const dataMax = kind === "stacked" ? Math.max(0, ...stacks.map((st) => st.at(-1)?.y1 ?? 0)) : Math.max(0, ...series.flatMap((s) => s.values.map(safe)));
+  const dataMax = kind === "stacked" ? Math.max(0, ...stacks.map((st) => st.at(-1)?.y1 ?? 0)) : Math.max(0, ...series.flatMap((s) => s.values.map(positive)));
   const { max, ticks } = niceTicks(dataMax, 3, integer);
 
   const endLabelPx = multi ? Math.max(...series.map((s) => (s.label.length + format(s.values.at(-1) ?? 0).length + 1) * CHAR_PX)) + LABEL_GAP + 12 : 24;
@@ -135,6 +135,7 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
   const labelYs = multi ? spreadLabels(anchors, 14, top + 4, top + plotH) : [];
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.key === "Escape") {
       setActive(-1);
       return;
@@ -166,12 +167,14 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
       onFocus={() => setActive((a) => (a < 0 ? n - 1 : a))}
       onBlur={() => setActive(-1)}
       onPointerMove={onMove}
-      onPointerLeave={() => setActive(-1)}
-      className="relative w-full"
+      onPointerLeave={(e) => {
+        if (document.activeElement !== e.currentTarget) setActive(-1);
+      }}
+      className="relative w-full min-w-0"
       style={{ height }}
     >
       {width > 0 && (
-        <svg width={width} height={height} aria-hidden focusable="false" className="block font-mono text-micro tabular-nums">
+        <svg width={width} height={height} aria-hidden focusable="false" className="absolute left-0 top-0 font-mono text-micro tabular-nums">
           {active >= 0 && isBar && <rect x={bands.center(active) - bands.step / 2} y={top} width={bands.step} height={plotH} className="fill-surface-2" />}
           {active >= 0 && !isBar && <line x1={centers[active]} x2={centers[active]} y1={top} y2={top + plotH} className="stroke-lining-strong" strokeWidth={1} />}
 

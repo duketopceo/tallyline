@@ -7,6 +7,7 @@ import {
   niceTicks,
   pickTickIndices,
   pointPositions,
+  positive,
   spreadLabels,
   stackSegments,
   stepIndex,
@@ -151,6 +152,14 @@ describe("nearestIndex and stepIndex", () => {
     expect(stepIndex("Home", 2, 4)).toBe(0);
     expect(stepIndex("End", 0, 4)).toBe(3);
     expect(stepIndex("a", 0, 4)).toBeNull();
+    expect(stepIndex("ArrowDown", 0, 4)).toBeNull();
     expect(stepIndex("ArrowRight", 0, 0)).toBeNull();
+  });
+});
+
+describe("positive", () => {
+  it("passes finite positives and zeroes everything else", () => {
+    expect(positive(3.5)).toBe(3.5);
+    for (const v of [0, -2, Number.NaN, Number.POSITIVE_INFINITY]) expect(positive(v)).toBe(0);
   });
 });
