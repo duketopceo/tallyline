@@ -12,29 +12,33 @@ public struct IssueRowView: View {
     public init(issue: Issue) { self.issue = issue }
 
     public var body: some View {
-        HStack(alignment: .top, spacing: 12) {
+        HStack(alignment: .top, spacing: Theme.spacing3) {
             StateGlyph(state: issue.state)
-                .padding(.top, 1)
+                .padding(.top, TLMetrics.hairline)
             VStack(alignment: .leading, spacing: density.rowSpacing) {
-                HStack(spacing: 6) {
+                HStack(spacing: Theme.spacing2) {
                     Text(issue.key)
-                        .font(.caption.monospaced())
+                        .font(.tl(.monoSm))
                         .foregroundStyle(Theme.inkSubtle)
                     if issue.creatorType == "agent" { Glint() }
                 }
                 Text(issue.title)
-                    .font(.body)
+                    .font(.tl(.body))
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 6 : density.titleLines)
-                HStack(spacing: 8) {
+                    // titles wrap in full at accessibility sizes instead of clipping
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : density.titleLines)
+                    .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
+                HStack(spacing: Theme.spacing2) {
                     PriorityGlyph(priority: issue.priority)
                     if issue.occurrenceCount > 1 {
                         Text("×\(issue.occurrenceCount)")
-                            .font(.caption2)
+                            .font(.tl(.micro))
+                            .monospacedDigit()
                             .foregroundStyle(Theme.inkSubtle)
                     }
-                    Text(issue.updatedAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
-                        .font(.caption2)
+                    Text(issue.updatedAt.formatted(.relative(presentation: .numeric, unitsStyle: .abbreviated)))
+                        .font(.tl(.micro))
+                        .monospacedDigit()
                         .foregroundStyle(Theme.inkSubtle)
                 }
             }

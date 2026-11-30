@@ -8,7 +8,8 @@ import TallylineCore
 /// needed. Compiled out of Release builds.
 ///
 /// `-TallylineFixtureScreen kit-gallery` opens the kit gallery instead of the
-/// signed-in shell.
+/// signed-in shell; `-TallylineFixtureScreen signed-out` starts with no session,
+/// on the sign-in screen.
 enum FixtureMode {
     static let argument = "-TallylineFixtureMode"
     static let screenArgument = "-TallylineFixtureScreen"
@@ -17,6 +18,7 @@ enum FixtureMode {
     enum Screen: String {
         case app
         case kitGallery = "kit-gallery"
+        case signedOut = "signed-out"
     }
 
     static let isActive = ProcessInfo.processInfo.arguments.contains(argument)
@@ -55,7 +57,7 @@ enum FixtureMode {
     static func makeSession() -> SessionModel {
         useFreshStorage()
         let store = InMemoryCredentialStore()
-        try? store.save(credential)
+        if screen != .signedOut { try? store.save(credential) }
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [FixtureURLProtocol.self]
         return SessionModel(

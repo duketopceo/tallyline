@@ -42,22 +42,11 @@ final class DesignGateTests: TallylineUITestCase {
     ]
 
     /// Screen name to the audit type names it is known to fail. Shrink only.
-    static let exceptions: [String: Set<String>] = [
-        "issues": ["dynamicType"],
-        "review": ["dynamicType", "textClipped"],
-        "search": ["textClipped"],
-    ]
+    /// U12 moved every screen onto the kit: the list is empty and stays empty.
+    static let exceptions: [String: Set<String>] = [:]
 
-    /// The same, for the largest accessibility text size. Shrink only.
-    ///
-    /// Recorded reason for `review`: with six tabs it sat under the iPhone's More
-    /// table and the audit never reached its rows. At four tabs it is a tab of
-    /// its own and its `lineLimit(4)` title clips at the largest size. U12
-    /// migrates the screen onto the kit and deletes this entry.
-    static let largeTextExceptions: [String: Set<String>] = [
-        "review": ["textClipped"],
-        "search": ["textClipped"],
-    ]
+    /// The same, for the largest accessibility text size. Shrink only. Empty since U12.
+    static let largeTextExceptions: [String: Set<String>] = [:]
 
     /// The simulator runtime `ios.yml` pins (iOS 26.5). Exceptions are recorded
     /// against it: a newer local runtime can stop raising an audit type that the

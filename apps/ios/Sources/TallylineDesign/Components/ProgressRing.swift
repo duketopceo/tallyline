@@ -27,7 +27,8 @@ public struct ProgressRing: View {
                 .stroke(fraction >= 1 ? Theme.healthy : Theme.accent, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                 .rotationEffect(.degrees(-90))
             Text("\(done)")
-                .font(.caption2.monospacedDigit().weight(.medium))
+                .font(.tl(.micro))
+                .monospacedDigit()
                 .foregroundStyle(Theme.ink)
                 .contentTransition(.numericText())
         }
@@ -41,7 +42,7 @@ public struct ProgressRing: View {
 }
 
 #Preview("Rings") {
-    HStack(spacing: 16) {
+    HStack(spacing: Theme.spacing4) {
         ProgressRing(done: 0, total: 0)
         ProgressRing(done: 3, total: 8)
         ProgressRing(done: 8, total: 8)
@@ -51,7 +52,7 @@ public struct ProgressRing: View {
 }
 
 #Preview("Rings, dark") {
-    HStack(spacing: 16) {
+    HStack(spacing: Theme.spacing4) {
         ProgressRing(done: 0, total: 0)
         ProgressRing(done: 3, total: 8)
         ProgressRing(done: 8, total: 8)

@@ -12,21 +12,21 @@ struct AppIconView: View {
     @State private var failed = false
 
     var body: some View {
-        Form {
-            Section {
+        SettingsPage {
+            SettingsGroup(
+                footer: failed ? "Could not change the icon. Try again." : nil,
+                footerTint: Theme.urgent
+            ) {
                 choice("Default", name: nil)
                 ForEach(names, id: \.self) { name in choice(name, name: name) }
-            } footer: {
-                if failed { Text("Could not change the icon. Try again.").foregroundStyle(Theme.urgent) }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("App icon")
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private func choice(_ title: String, name: String?) -> some View {
-        Button {
+        TLRow(isSelected: current == name, action: {
             Task {
                 do {
                     try await UIApplication.shared.setAlternateIconName(name)
@@ -36,7 +36,7 @@ struct AppIconView: View {
                     failed = true
                 }
             }
-        } label: {
+        }) {
             HStack {
                 Text(title).foregroundStyle(Theme.ink)
                 Spacer()
@@ -45,7 +45,6 @@ struct AppIconView: View {
                 }
             }
         }
-        .accessibilityAddTraits(current == name ? .isSelected : [])
     }
 }
 #endif

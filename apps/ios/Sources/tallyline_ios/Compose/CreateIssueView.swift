@@ -28,6 +28,7 @@ struct CreateIssueView: View {
     @State private var error: String?
     @State private var created = 0
     @FocusState private var titleFocused: Bool
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Namespace private var pillSpace
 
     private var team: Team? { catalog.teams.first { $0.id == teamId } }
@@ -39,31 +40,32 @@ struct CreateIssueView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: Theme.spacing4) {
                     TextField("Title", text: $title, axis: .vertical)
-                        .font(.title3.weight(.semibold))
+                        .font(.tl(.headline))
                         .focused($titleFocused)
                         .submitLabel(.next)
                     pills
                     TextField("Description", text: $description, axis: .vertical)
-                        .font(.body)
+                        .font(.tl(.body))
                         .lineLimit(3...10)
                     if let error {
                         Label(error, systemImage: "exclamationmark.triangle")
-                            .font(.callout)
+                            .font(.tl(.body))
                             .foregroundStyle(Theme.urgent)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .padding(16)
+                .padding(Theme.spacing4)
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Theme.canvas)
             .navigationTitle("New issue")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { TLIconButton(systemName: "xmark", label: "Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") { Task { await create() } }.disabled(!canCreate)
+                    TLIconButton(systemName: "checkmark", label: "Create") { Task { await create() } }.disabled(!canCreate)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Button("Agent", systemImage: "sparkles") { open(.assignee) }
@@ -92,22 +94,31 @@ struct CreateIssueView: View {
         sheet = which
     }
 
+    /// One scrolling line of pills; at accessibility sizes they stack so none is cut off.
+    @ViewBuilder
     private var pills: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                pill(.team) { PropertyPill(team?.name ?? "Team", systemImage: "person.2") }
-                pill(.priority) { PropertyPill(priority.displayName) { PriorityGlyph(priority: priority) } }
-                pill(.project) { PropertyPill(catalog.project(projectId)?.name ?? "Project", systemImage: "square.stack.3d.up") }
-                pill(.labels) { PropertyPill(labelIds.isEmpty ? "Labels" : "\(labelIds.count) label\(labelIds.count == 1 ? "" : "s")", systemImage: "tag") }
-                pill(.assignee) { PropertyPill(assigneeTitle, systemImage: assignee?.hasPrefix("agent:") == true ? "sparkles" : "person.crop.circle") }
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: FollowLayout.flush) { pillItems }
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: FollowLayout.flush) { pillItems }
             }
+            .scrollClipDisabled()
         }
-        .scrollClipDisabled()
+    }
+
+    @ViewBuilder
+    private var pillItems: some View {
+        pill(.team) { PropertyPill(team?.name ?? "Team", systemImage: "person.2") }
+        pill(.priority) { PropertyPill(priority.displayName) { PriorityGlyph(priority: priority) } }
+        pill(.project) { PropertyPill(catalog.project(projectId)?.name ?? "Project", systemImage: "square.stack.3d.up") }
+        pill(.labels) { PropertyPill(labelIds.isEmpty ? "Labels" : "\(labelIds.count) label\(labelIds.count == 1 ? "" : "s")", systemImage: "tag") }
+        pill(.assignee) { PropertyPill(assigneeTitle, systemImage: assignee?.hasPrefix("agent:") == true ? "sparkles" : "person.crop.circle") }
     }
 
     private func pill<Content: View>(_ which: ComposeSheet, @ViewBuilder _ content: () -> Content) -> some View {
         Button { open(which) } label: { content() }
-            .buttonStyle(.plain)
+            .tlButtonStyle(.ghost, size: .sm)
             .matchedTransitionSource(id: which, in: pillSpace)
     }
 

@@ -16,30 +16,31 @@ struct AgentsView: View {
     }
 
     var body: some View {
-        Form {
+        SettingsPage {
             if agents.isEmpty {
-                Section {
-                    Text(loaded ? "No agents are connected to this workspace." : "Loading").foregroundStyle(Theme.inkMuted)
+                if loaded {
+                    TLEmptyState(title: "No agents", message: "No agents are connected to this workspace.")
+                } else {
+                    TLSkeleton(rows: 3)
                 }
             } else {
-                Section {
+                SettingsGroup {
                     ForEach(agents) { agent in
-                        NavigationLink { AgentActivityView(agent: agent, issues: issues.filter { $0.assigneeId == agent.id }) } label: {
+                        SettingsLink {
+                            AgentActivityView(agent: agent, issues: issues.filter { $0.assigneeId == agent.id })
+                        } label: {
                             row(agent)
                         }
                     }
                 }
-                Section {
-                    Picker("Default agent", selection: $defaultAgent) {
-                        Text("None").tag("")
-                        ForEach(agents) { Text($0.name).tag($0.id) }
+                SettingsGroup(footer: "New issues start assigned to this agent. You can change it on any issue.") {
+                    TLPicker("Default agent", selection: $defaultAgent, options: [""] + agents.map(\.id)) { id in
+                        agents.first { $0.id == id }?.name ?? "None"
                     }
-                } footer: {
-                    Text("New issues start assigned to this agent. You can change it on any issue.")
+                    .padding(Theme.spacing3)
                 }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Agents")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -52,10 +53,10 @@ struct AgentsView: View {
         let mine = issues.filter { $0.assigneeId == agent.id }
         let working = mine.filter { $0.state == .inProgress }.count
         let last = mine.map(\.updatedAt).max()
-        return HStack(spacing: 10) {
+        return HStack(spacing: Theme.spacing3) {
             Glint(pulsing: working > 0)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(agent.name).foregroundStyle(Theme.ink)
+            VStack(alignment: .leading, spacing: Theme.spacing1) {
+                Text(agent.name).font(.tl(.body)).foregroundStyle(Theme.ink)
                 Group {
                     if working > 0 {
                         Text("Working on \(working)")
@@ -65,7 +66,8 @@ struct AgentsView: View {
                         Text(agent.harness ?? "Idle")
                     }
                 }
-                .font(.footnote)
+                .font(.tl(.caption))
+                .monospacedDigit()
                 .foregroundStyle(Theme.inkMuted)
             }
         }
@@ -83,7 +85,7 @@ struct AgentActivityView: View {
         }
         .overlay {
             if issues.isEmpty {
-                ContentUnavailableView("No recent work", systemImage: "moon.zzz", description: Text("\(agent.name) has no issues on this phone."))
+                TLEmptyState(title: "No recent work", message: "\(agent.name) has no issues on this phone.")
             }
         }
         .navigationTitle(agent.name)

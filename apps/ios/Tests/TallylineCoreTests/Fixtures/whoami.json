@@ -16,6 +16,14 @@
       "role": "member",
       "deletedAt": null,
       "purgeAfter": null
+    },
+    {
+      "workspaceId": "c3b1f6a0-5d7e-4a52-8f3b-1e9d2a4c6b70",
+      "workspaceSlug": "tenant-ios-contract-second",
+      "workspaceName": "Second tenant tlysentinelios-contract",
+      "role": "member",
+      "deletedAt": null,
+      "purgeAfter": null
     }
   ],
   "role": "member"

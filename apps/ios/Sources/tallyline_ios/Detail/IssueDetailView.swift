@@ -27,6 +27,7 @@ struct IssueDetailView: View {
     @FocusState private var composing: Bool
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var showInspector = true
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var isRegular: Bool { sizeClass == .regular }
     @Namespace private var pillSpace
 
@@ -34,14 +35,14 @@ struct IssueDetailView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: Theme.spacing4) {
                 header
                 if !isRegular { pills }
                 statusLine
                 commentThread
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, Theme.spacing4)
+            .padding(.vertical, Theme.spacing3)
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Theme.canvas)
@@ -71,42 +72,54 @@ struct IssueDetailView: View {
     // ── Header and pills ────────────────────────────────────────────────
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 6) {
-                Text(issue.key).font(.caption.monospaced()).foregroundStyle(Theme.inkSubtle)
+        VStack(alignment: .leading, spacing: Theme.spacing2) {
+            HStack(spacing: Theme.spacing2) {
+                Text(issue.key).font(.tl(.monoSm)).foregroundStyle(Theme.inkSubtle)
                 if issue.creatorType == "agent" { Glint() }
             }
             Text(issue.title)
-                .font(.title3.weight(.semibold))
+                .font(.tl(.headline))
                 .foregroundStyle(Theme.ink)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
             if let desc = issue.description, !desc.isEmpty {
                 Text(desc)
-                    .font(.body)
+                    .font(.tl(.body))
                     .foregroundStyle(Theme.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
                     .textSelection(.enabled)
             }
         }
     }
 
+    /// One scrolling line of pills; at accessibility sizes they stack so none is cut off.
+    @ViewBuilder
     private var pills: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                pill(.state) { PropertyPill(issue.state.displayName) { StateGlyph(state: issue.state) } }
-                pill(.priority) { PropertyPill(issue.priority.displayName) { PriorityGlyph(priority: issue.priority) } }
-                pill(.assignee) { PropertyPill(assigneeTitle, systemImage: assigneeSymbol, tint: assigneeIsAgent ? Theme.glint : Theme.inkMuted) }
-                pill(.project) { PropertyPill(catalog.project(issue.projectId)?.name ?? "No project", systemImage: "square.stack.3d.up") }
-                pill(.cycle) { PropertyPill(catalog.cycle(issue.cycleId)?.title ?? "No cycle", systemImage: "arrow.triangle.2.circlepath") }
-                pill(.labels) { PropertyPill(labelsTitle, systemImage: "tag") }
-                if hasTeam { pill(.team) { PropertyPill(teamTitle, systemImage: "person.2") } }
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: FollowLayout.flush) { pillItems }
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: FollowLayout.flush) { pillItems }
             }
+            .scrollClipDisabled()
         }
-        .scrollClipDisabled()
+    }
+
+    @ViewBuilder
+    private var pillItems: some View {
+        pill(.state) { PropertyPill(issue.state.displayName) { StateGlyph(state: issue.state) } }
+        pill(.priority) { PropertyPill(issue.priority.displayName) { PriorityGlyph(priority: issue.priority) } }
+        pill(.assignee) { PropertyPill(assigneeTitle, systemImage: assigneeSymbol, tint: assigneeIsAgent ? Theme.glint : Theme.inkMuted) }
+        pill(.project) { PropertyPill(catalog.project(issue.projectId)?.name ?? "No project", systemImage: "square.stack.3d.up") }
+        pill(.cycle) { PropertyPill(catalog.cycle(issue.cycleId)?.title ?? "No cycle", systemImage: "arrow.triangle.2.circlepath") }
+        pill(.labels) { PropertyPill(labelsTitle, systemImage: "tag") }
+        if hasTeam { pill(.team) { PropertyPill(teamTitle, systemImage: "person.2") } }
     }
 
     private func pill<Content: View>(_ which: DetailSheet, @ViewBuilder _ content: () -> Content) -> some View {
         Button { sheet = which } label: { content() }
-            .buttonStyle(.plain)
+            .tlButtonStyle(.ghost, size: .sm)
             .matchedTransitionSource(id: which, in: pillSpace)
     }
 
@@ -139,10 +152,10 @@ struct IssueDetailView: View {
     @ViewBuilder
     private var statusLine: some View {
         if let pendingNote {
-            Label(pendingNote, systemImage: "tray.and.arrow.up").font(.callout).foregroundStyle(Theme.inkMuted)
+            Label(pendingNote, systemImage: "tray.and.arrow.up").font(.tl(.body)).foregroundStyle(Theme.inkMuted).fixedSize(horizontal: false, vertical: true)
         }
         if let actionError {
-            Label(actionError, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Theme.urgent)
+            Label(actionError, systemImage: "exclamationmark.triangle").font(.tl(.body)).foregroundStyle(Theme.urgent).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -200,8 +213,8 @@ struct IssueDetailView: View {
     /// iPad: the same properties as rows in a side column.
     private var inspector: some View {
         List {
-            inspectorRow("State", .state) { HStack(spacing: 6) { StateGlyph(state: issue.state); Text(issue.state.displayName) } }
-            inspectorRow("Priority", .priority) { HStack(spacing: 6) { PriorityGlyph(priority: issue.priority); Text(issue.priority.displayName) } }
+            inspectorRow("State", .state) { HStack(spacing: Theme.spacing2) { StateGlyph(state: issue.state); Text(issue.state.displayName) } }
+            inspectorRow("Priority", .priority) { HStack(spacing: Theme.spacing2) { PriorityGlyph(priority: issue.priority); Text(issue.priority.displayName) } }
             inspectorRow("Assignee", .assignee) { Text(assigneeTitle) }
             inspectorRow("Project", .project) { Text(catalog.project(issue.projectId)?.name ?? "None") }
             inspectorRow("Cycle", .cycle) { Text(catalog.cycle(issue.cycleId)?.title ?? "None") }
@@ -211,10 +224,10 @@ struct IssueDetailView: View {
     }
 
     private func inspectorRow<Value: View>(_ title: String, _ which: DetailSheet, @ViewBuilder _ value: () -> Value) -> some View {
-        Button { sheet = which } label: {
+        TLRow(action: { sheet = which }) {
             LabeledContent(title) { value().foregroundStyle(Theme.ink) }
         }
-        .buttonStyle(.plain)
+        .tlListRow()
         .hoverEffect(.highlight)
         .matchedTransitionSource(id: which, in: pillSpace)
     }
@@ -225,8 +238,7 @@ struct IssueDetailView: View {
     private var toolbar: some ToolbarContent {
         if isRegular {
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showInspector.toggle() } label: { Image(systemName: "sidebar.trailing") }
-                    .accessibilityLabel(showInspector ? "Hide properties" : "Show properties")
+                TLIconButton(systemName: "sidebar.trailing", label: showInspector ? "Hide properties" : "Show properties") { showInspector.toggle() }
             }
         }
         if issue.state == .inReview {
@@ -257,47 +269,66 @@ struct IssueDetailView: View {
     // ── Comments and composer ───────────────────────────────────────────
 
     private var commentThread: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Theme.spacing4) {
             if !comments.isEmpty {
-                Text("Comments").font(.footnote.smallCaps()).foregroundStyle(Theme.inkMuted)
+                Text("Comments")
+                    .font(.tl(.caption))
+                    .foregroundStyle(Theme.inkMuted)
+                    .accessibilityAddTraits(.isHeader)
             }
             ForEach(comments) { comment in
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        if comment.actorType == "agent" { Glint() }
-                        Text(comment.actorType.capitalized).font(.caption).foregroundStyle(Theme.inkSubtle)
-                        Text(comment.createdAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
-                            .font(.caption2)
-                            .foregroundStyle(Theme.inkSubtle)
+                VStack(alignment: .leading, spacing: Theme.spacing1) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: Theme.spacing2) { commentAuthor(comment); commentTime(comment) }
+                        VStack(alignment: .leading, spacing: Theme.spacing1) { commentAuthor(comment); commentTime(comment) }
                     }
-                    Text(comment.body).font(.callout).foregroundStyle(Theme.ink).textSelection(.enabled)
+                    Text(comment.body)
+                        .font(.tl(.body))
+                        .foregroundStyle(Theme.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
                 }
                 .accessibilityElement(children: .combine)
             }
         }
-        .padding(.bottom, 8)
+        .padding(.bottom, Theme.spacing2)
+    }
+
+    private func commentAuthor(_ comment: IssueComment) -> some View {
+        HStack(spacing: Theme.spacing2) {
+            if comment.actorType == "agent" { Glint() }
+            Text(comment.actorType.capitalized).font(.tl(.caption)).foregroundStyle(Theme.inkSubtle)
+        }
+    }
+
+    private func commentTime(_ comment: IssueComment) -> some View {
+        Text(comment.createdAt, format: .relative(presentation: .numeric, unitsStyle: .abbreviated))
+            .font(.tl(.caption))
+            .monospacedDigit()
+            .foregroundStyle(Theme.inkSubtle)
     }
 
     private var composer: some View {
-        HStack(alignment: .bottom, spacing: 8) {
+        HStack(alignment: .bottom, spacing: Theme.spacing2) {
             TextField("Comment", text: $draft, axis: .vertical)
+                .font(.tl(.body))
                 .lineLimit(1...5)
                 .focused($composing)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Theme.surface2, in: RoundedRectangle(cornerRadius: Theme.radiusXl))
-            Button {
+                .padding(.horizontal, Theme.spacing3)
+                .padding(.vertical, Theme.spacing2)
+                .frame(minHeight: TLMetrics.hitRegion)
+                .background(Theme.surface1, in: RoundedRectangle(cornerRadius: Theme.radiusSm, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: Theme.radiusSm, style: .continuous).strokeBorder(Theme.lining, lineWidth: TLMetrics.hairline))
+            TLIconButton(systemName: "arrow.up", label: "Send comment") {
                 Task { await postComment() }
-            } label: {
-                Image(systemName: "arrow.up.circle.fill").font(.title2)
             }
             .keyboardShortcut(.return, modifiers: .command)
             .disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .accessibilityLabel("Send comment")
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .background(.bar)
+        .padding(.horizontal, Theme.spacing4)
+        .padding(.vertical, Theme.spacing2)
+        .background(Theme.canvas)
+        .overlay(alignment: .top) { Rectangle().fill(Theme.liningFaint).frame(height: TLMetrics.hairline) }
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Button("Agent", systemImage: "sparkles") { composing = false; sheet = .assignee }
@@ -387,16 +418,22 @@ struct IssueLoaderView: View {
             if let issue {
                 IssueDetailView(session: session, credential: credential, issue: issue)
             } else if let failure {
-                ContentUnavailableView(failure.title, systemImage: failure.isNotFound ? "questionmark.folder" : "exclamationmark.triangle", description: Text(failure.detail))
+                ScrollView {
+                    TLErrorState(title: failure.title, reason: failure.detail, onRetry: failure.isNotFound ? nil : { Task { await load() } })
+                        .padding(Theme.spacing3)
+                }
             } else {
-                ProgressView()
+                ScrollView { TLSkeleton(rows: 3) }
             }
         }
-        .task {
-            guard let client = session.client else { return }
-            do { issue = try await client.issue(ws: credential.workspaceSlug, key: key) }
-            catch { failure = IssueLoadFailure.describe(error, key: key) }
-        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard let client = session.client else { return }
+        failure = nil
+        do { issue = try await client.issue(ws: credential.workspaceSlug, key: key) }
+        catch { failure = IssueLoadFailure.describe(error, key: key) }
     }
 }
 #endif

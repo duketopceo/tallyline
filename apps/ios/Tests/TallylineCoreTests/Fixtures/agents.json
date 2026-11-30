@@ -1,0 +1,16 @@
+{
+  "agents": [
+    {
+      "id": "7d0c1b52-3e44-4f0e-9a1a-2b6f0c9e5a11",
+      "workspaceId": "aa7562ca-2b9f-49b3-99c0-c1bf9ea90cec",
+      "name": "agent-tlysentinelios-contract94c7f81b",
+      "harness": "claude-code",
+      "endpointUrl": null,
+      "endpointSecret": null,
+      "capabilities": [],
+      "skills": [],
+      "inboxAckedAt": null,
+      "createdAt": "2026-11-04T09:56:40.400Z"
+    }
+  ]
+}

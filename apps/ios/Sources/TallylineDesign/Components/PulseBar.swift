@@ -20,25 +20,27 @@ public struct PulseBar: View {
 
     public var body: some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            HStack(spacing: Theme.spacing2) {
                 if summary.online {
                     Glint(pulsing: !summary.isIdle)
                 } else {
-                    Image(systemName: "wifi.slash").font(.footnote).foregroundStyle(Theme.inkMuted)
+                    Image(systemName: "wifi.slash").font(.tl(.caption)).foregroundStyle(Theme.inkMuted)
                 }
                 Text(line)
-                    .font(.footnote)
+                    .font(.tl(.caption))
+                    .monospacedDigit()
                     .foregroundStyle(Theme.ink)
-                    .lineLimit(1)
+                    // wraps at large text sizes rather than clipping
+                    .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.numericText())
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, Theme.spacing4)
+            .padding(.vertical, Theme.spacing2)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .tlPlainButtonStyle()
         .motion(.standard, value: summary)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(line)
@@ -49,7 +51,7 @@ public struct PulseBar: View {
 
 #if DEBUG
 #Preview("Pulse") {
-    VStack(spacing: 0) {
+    VStack(spacing: .zero) {
         PulseBar(summary: PulseSummary(agentsWorking: 2, inReview: 3, waitingToSend: 1, online: true)) {}
         Divider()
         PulseBar(summary: PulseSummary(agentsWorking: 0, inReview: 0, waitingToSend: 0, online: true)) {}

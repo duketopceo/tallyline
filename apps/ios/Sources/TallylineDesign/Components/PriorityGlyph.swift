@@ -47,7 +47,7 @@ private struct PriorityBars: View {
 }
 
 #Preview("Priority glyphs") {
-    HStack(spacing: 14) {
+    HStack(spacing: Theme.spacing4) {
         ForEach(IssuePriority.allCases, id: \.self) { PriorityGlyph(priority: $0) }
     }
     .padding()
@@ -55,7 +55,7 @@ private struct PriorityBars: View {
 }
 
 #Preview("Priority glyphs, dark") {
-    HStack(spacing: 14) {
+    HStack(spacing: Theme.spacing4) {
         ForEach(IssuePriority.allCases, id: \.self) { PriorityGlyph(priority: $0) }
     }
     .padding()

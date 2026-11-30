@@ -12,8 +12,9 @@ struct RoadmapView: View {
     var scopeProjectId: String?
     let onOpenProject: (Project) -> Void
 
-    private let monthWidth: CGFloat = 132
-    private let rowHeight: CGFloat = 48
+    @ScaledMetric(relativeTo: .body) private var monthWidth: CGFloat = 132
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 52
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
     @Environment(\.appReducesMotion) private var appReducesMotion
 
@@ -36,7 +37,7 @@ struct RoadmapView: View {
 
     var body: some View {
         if projects.isEmpty && milestones.isEmpty && cycles.isEmpty {
-            ContentUnavailableView("Nothing scheduled", systemImage: "calendar", description: Text("Projects, cycles and milestones with dates appear here."))
+            ScrollView { TLEmptyState(title: "Nothing scheduled", message: "Projects, cycles and milestones with dates appear here.") }
         } else {
             grid(spans: spans)
         }
@@ -48,16 +49,17 @@ struct RoadmapView: View {
         let today = CGFloat(RoadmapLayout.position(of: Date(), in: months)) * monthWidth
         return ScrollViewReader { proxy in
             ScrollView([.horizontal, .vertical]) {
-                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                LazyVStack(alignment: .leading, spacing: FollowLayout.flush, pinnedViews: [.sectionHeaders]) {
                     Section {
                         ForEach(RoadmapSpan.Lane.allCases, id: \.self) { lane in
                             let laneSpans = spans.filter { $0.lane == lane }
                             if !laneSpans.isEmpty {
                                 Text(lane.title)
-                                    .font(.footnote.smallCaps())
+                                    .font(.tl(.caption))
                                     .foregroundStyle(Theme.inkMuted)
-                                    .padding(.leading, 12)
-                                    .padding(.vertical, 8)
+                                    .padding(.leading, Theme.spacing3)
+                                    .padding(.vertical, Theme.spacing2)
+                                    .accessibilityAddTraits(.isHeader)
                                 ForEach(laneSpans) { span in
                                     bar(span, months: months)
                                 }
@@ -88,21 +90,22 @@ struct RoadmapView: View {
     }
 
     private func monthHeader(_ months: [Date]) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: FollowLayout.flush) {
             ForEach(months, id: \.self) { month in
                 Text(month, format: .dateTime.month(.abbreviated).year(.twoDigits))
-                    .font(.footnote.weight(.medium))
+                    .font(.tl(.monoSm))
+                    .monospacedDigit()
                     .foregroundStyle(Theme.inkMuted)
                     .frame(width: monthWidth, alignment: .leading)
-                    .padding(.leading, 8)
-                    .padding(.vertical, 8)
+                    .padding(.leading, Theme.spacing2)
+                    .padding(.vertical, Theme.spacing2)
             }
         }
         .background(Theme.surface1)
     }
 
     private func gridLines(_ months: [Date]) -> some View {
-        HStack(spacing: 0) {
+        HStack(spacing: FollowLayout.flush) {
             ForEach(months, id: \.self) { _ in
                 Rectangle().fill(Theme.liningFaint).frame(width: 1)
                 Spacer(minLength: 0).frame(width: monthWidth - 1)
@@ -116,17 +119,20 @@ struct RoadmapView: View {
         let rawWidth = CGFloat(RoadmapLayout.position(of: span.end, in: months)) * monthWidth - x
         let isPoint = span.lane == .milestones
         let width = isPoint ? 0 : max(rawWidth, 72)
-        let content = HStack(spacing: 8) {
+        let content = HStack(spacing: Theme.spacing2) {
             if let done = span.done, let total = span.total {
                 ProgressRing(done: done, total: total)
             }
             Text(span.title)
-                .font(.footnote.weight(.medium))
+                .font(.tl(.caption))
                 .foregroundStyle(Theme.ink)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
         }
-        .padding(.horizontal, 8)
-        .frame(width: isPoint ? nil : width, height: rowHeight - 8, alignment: .leading)
+        .padding(.horizontal, Theme.spacing2)
+        // A minimum, not a fixed width: a title longer than its span widens the bar
+        // instead of clipping.
+        .frame(minWidth: isPoint ? nil : width, alignment: .leading)
+        .frame(minHeight: rowHeight - Theme.spacing2, alignment: .leading)
         .background(isPoint ? Theme.surface3 : Theme.surface2, in: RoundedRectangle(cornerRadius: Theme.radiusLg))
         .overlay(RoundedRectangle(cornerRadius: Theme.radiusLg).strokeBorder(Theme.lining, lineWidth: 1))
         .accessibilityElement(children: .ignore)
@@ -135,14 +141,15 @@ struct RoadmapView: View {
         let target = project(for: span)
         Group {
             if let target {
-                Button { onOpenProject(target) } label: { content }.buttonStyle(.plain)
+                Button { onOpenProject(target) } label: { content }
             } else {
                 content
             }
         }
         .modifier(EdgeFade(enabled: !(systemReducesMotion || appReducesMotion)))
         .offset(x: x)
-        .frame(width: CGFloat(months.count) * monthWidth, height: rowHeight, alignment: .leading)
+        .frame(width: CGFloat(months.count) * monthWidth, alignment: .leading)
+        .frame(minHeight: rowHeight, alignment: .leading)
     }
 
     private func project(for span: RoadmapSpan) -> Project? {

@@ -25,31 +25,35 @@ struct AboutView: View {
     }
 
     var body: some View {
-        Form {
-            Section {
-                LabeledContent("Version", value: version)
-                LabeledContent("Build", value: build)
+        SettingsPage {
+            SettingsGroup {
+                TLRow { ValueRow("Version", value: version) }
+                TLRow { ValueRow("Build", value: build) }
             }
-            Section {
-                LabeledContent("App", value: "AGPL-3.0")
-                LabeledContent("MCP server and CLI", value: "MIT")
-                Link("Source code", destination: URL(string: "https://github.com/duketopceo/tallyline")!)
-            } header: {
-                Text("Open source")
+            SettingsGroup(header: "Open source") {
+                TLRow { ValueRow("App", value: "AGPL-3.0") }
+                TLRow { ValueRow("MCP server and CLI", value: "MIT") }
+                if let source = URL(string: "https://github.com/duketopceo/tallyline") {
+                    Link(destination: source) {
+                        TLRow { Text("Source code").foregroundStyle(Theme.accent) }
+                    }
+                    .tlPlainButtonStyle()
+                }
             }
-            Section {
-                Button("Copy diagnostics") {
+            SettingsGroup(
+                header: "Diagnostics",
+                footer: "A short text with versions and counts for a bug report. It has no credentials, names or issue text."
+            ) {
+                SettingsAction(title: "Copy diagnostics") {
                     UIPasteboard.general.string = report
                     copied += 1
                 }
-                ShareLink("Share diagnostics", item: report)
-            } header: {
-                Text("Diagnostics")
-            } footer: {
-                Text("A short text with versions and counts for a bug report. It has no credentials, names or issue text.")
+                ShareLink(item: report) {
+                    TLRow { Text("Share diagnostics").foregroundStyle(Theme.accent) }
+                }
+                .tlPlainButtonStyle()
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.success, trigger: copied)

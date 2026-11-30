@@ -74,16 +74,16 @@ struct MyIssuesView: View {
                 }
                 .accessibilityElement(children: .combine)
             case .systemSmall:
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Theme.spacing2) {
                     Header(title: "My issues", count: snap.myIssueCount)
                     ForEach(snap.myIssues.prefix(2)) { IssueRow(row: $0, compact: true) }
                     Spacer(minLength: 0)
                 }
             default:
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: Theme.spacing2) {
                     Header(title: "My issues", count: snap.myIssueCount)
                     if snap.myIssues.isEmpty {
-                        Text("Nothing assigned to you.").font(.subheadline).foregroundStyle(Theme.inkMuted)
+                        Text("Nothing assigned to you.").font(.tl(.body)).foregroundStyle(Theme.inkMuted)
                     }
                     ForEach(snap.myIssues.prefix(4)) { IssueRow(row: $0, compact: false) }
                     Spacer(minLength: 0)
@@ -122,13 +122,14 @@ struct ReviewView: View {
             case .accessoryCircular:
                 CountBadge(count: snap.reviewCount, symbol: "checkmark.circle", label: "Needs your review")
             default:
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Needs your review").font(.caption).foregroundStyle(Theme.inkMuted)
+                VStack(alignment: .leading, spacing: Theme.spacing1) {
+                    Text("Needs your review").font(.tl(.caption)).foregroundStyle(Theme.inkMuted)
                     Text("\(snap.reviewCount)")
-                        .font(.system(.largeTitle, design: .rounded).weight(.semibold))
+                        .font(.tl(.display))
+                        .monospacedDigit()
                         .foregroundStyle(snap.reviewCount > 0 ? Theme.accent : Theme.ink)
                     Spacer(minLength: 0)
-                    Text(snap.reviewCount == 0 ? "All clear" : "Tap to review").font(.caption2).foregroundStyle(Theme.inkSubtle)
+                    Text(snap.reviewCount == 0 ? "All clear" : "Tap to review").font(.tl(.micro)).foregroundStyle(Theme.inkSubtle)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityElement(children: .combine)
@@ -177,21 +178,21 @@ struct CycleView: View {
                     }
                     .accessibilityElement(children: .combine)
                 default:
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(cycle.name).font(.caption).foregroundStyle(Theme.inkMuted).lineLimit(1)
+                    VStack(alignment: .leading, spacing: Theme.spacing2) {
+                        Text(cycle.name).font(.tl(.caption)).foregroundStyle(Theme.inkMuted).lineLimit(1)
                         Gauge(value: cycle.fraction) { EmptyView() }
                             .gaugeStyle(.linearCapacity)
                             .tint(Theme.accent)
-                        Text("\(cycle.done) of \(cycle.total) done").font(.headline)
+                        Text("\(cycle.done) of \(cycle.total) done").font(.tl(.headline)).monospacedDigit()
                         Spacer(minLength: 0)
                         if let end = cycle.endsAt {
-                            Text("Ends \(end, format: .dateTime.month().day())").font(.caption2).foregroundStyle(Theme.inkSubtle)
+                            Text("Ends \(end, format: .dateTime.month().day())").font(.tl(.micro)).foregroundStyle(Theme.inkSubtle)
                         }
                     }
                     .accessibilityElement(children: .combine)
                 }
             } else {
-                Text("No active cycle").font(.caption).foregroundStyle(Theme.inkMuted)
+                Text("No active cycle").font(.tl(.caption)).foregroundStyle(Theme.inkMuted)
             }
         } else {
             NotLoaded()
@@ -207,9 +208,9 @@ struct Header: View {
 
     var body: some View {
         HStack {
-            Text(title).font(.caption.weight(.semibold)).foregroundStyle(Theme.inkMuted)
+            Text(title).font(.tl(.micro)).foregroundStyle(Theme.inkMuted)
             Spacer()
-            Text("\(count)").font(.caption.weight(.semibold)).foregroundStyle(Theme.accent)
+            Text("\(count)").font(.tl(.micro)).monospacedDigit().foregroundStyle(Theme.accent)
         }
         .accessibilityElement(children: .combine)
     }
@@ -220,11 +221,11 @@ struct IssueRow: View {
     let compact: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: Theme.spacing1) {
             if !compact {
-                Text(row.key).font(.caption2.monospaced()).foregroundStyle(Theme.inkSubtle)
+                Text(row.key).font(.tl(.monoSm)).foregroundStyle(Theme.inkSubtle)
             }
-            Text(row.title).font(compact ? .caption : .subheadline).foregroundStyle(Theme.ink).lineLimit(compact ? 2 : 1)
+            Text(row.title).font(.tl(compact ? .caption : .body)).foregroundStyle(Theme.ink).lineLimit(compact ? 2 : 1)
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(row.key), \(row.title), \(row.priority.rawValue) priority")
@@ -239,7 +240,7 @@ struct CountBadge: View {
     var body: some View {
         ZStack {
             AccessoryWidgetBackground()
-            VStack(spacing: 0) {
+            VStack(spacing: .zero) {
                 Image(systemName: symbol).font(.caption2)
                 Text("\(count)").font(.headline)
             }
@@ -251,6 +252,6 @@ struct CountBadge: View {
 
 struct NotLoaded: View {
     var body: some View {
-        Text("Open Tallyline to load").font(.caption).foregroundStyle(Theme.inkMuted)
+        Text("Open Tallyline to load").font(.tl(.caption)).foregroundStyle(Theme.inkMuted)
     }
 }

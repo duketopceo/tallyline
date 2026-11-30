@@ -7,7 +7,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { APPLE_JWKS_URL } from "../auth/apple-identity.js";
 import { __setProviderFetchForTests } from "../auth/providers/types.js";
 import { db } from "../db/client.js";
-import { authIdentities, issues } from "../db/schema.js";
+import { agents, authIdentities, issues } from "../db/schema.js";
 import { config_ } from "../env.js";
 import { app } from "../index.js";
 import { bindRepo, importPlan, issueOfUnit, mkElicitation, mkPrRef, mkSession, REPO, THREE } from "../../test/follow-seed.js";
@@ -184,6 +184,13 @@ describe("iOS wire contract", () => {
       expect(r.status, name).toBe(200);
       check(name, r.body);
     }
+  });
+
+  it("agents list", async () => {
+    await db.insert(agents).values({ workspaceId: A.ws.id, name: "contract-agent", harness: "claude-code" });
+    const r = await call(`${ws()}/agents`, { bearer: token });
+    expect(r.status).toBe(200);
+    check("agents", r.body);
   });
 
   it("roadmap summary and milestones", async () => {

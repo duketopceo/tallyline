@@ -25,7 +25,7 @@ final class FixtureRoutesTests: XCTestCase {
             ("/v1/workspaces/w/labels", .file("labels")),
             ("/v1/workspaces/w/teams", .file("teams")),
             ("/v1/workspaces/w/members", .file("members")),
-            ("/v1/workspaces/w/agents", .emptyList(key: "agents")),
+            ("/v1/workspaces/w/agents", .file("agents")),
             ("/v1/workspaces/w/unknown", .missing),
             ("/other", .missing),
     ]

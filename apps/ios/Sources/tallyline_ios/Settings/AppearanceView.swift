@@ -20,39 +20,35 @@ struct AppearanceView: View {
     @AppStorage(AppearanceKey.pulse) private var pulse = true
 
     var body: some View {
-        Form {
-            Section {
+        SettingsPage {
+            SettingsGroup(header: "Preview") {
                 IssueRowView(issue: .appearanceSample)
                     .environment(\.density, Density(rawValue: density) ?? .comfortable)
                     .environment(\.glintReduced, glintReduced)
-            } header: {
-                Text("Preview")
+                    .padding(.horizontal, Theme.spacing3)
             }
-            Section {
-                Picker("Theme", selection: $theme) {
-                    ForEach(SilverLiningAppearance.allCases, id: \.rawValue) { Text($0.label).tag($0.rawValue) }
+            SettingsGroup(footer: "Compact fits more rows on screen by trimming their spacing.") {
+                VStack(alignment: .leading, spacing: Theme.spacing3) {
+                    TLPicker("Theme", selection: $theme, options: SilverLiningAppearance.allCases.map(\.rawValue)) { raw in
+                        SilverLiningAppearance(rawValue: raw)?.label ?? raw
+                    }
+                    TLPicker("Density", selection: $density, options: Density.allCases.map(\.rawValue)) { raw in
+                        Density(rawValue: raw)?.label ?? raw
+                    }
                 }
-                Picker("Density", selection: $density) {
-                    ForEach(Density.allCases, id: \.rawValue) { Text($0.label).tag($0.rawValue) }
-                }
-            } footer: {
-                Text("Compact fits more rows on screen by trimming their spacing.")
+                .padding(Theme.spacing3)
             }
-            Section {
-                Toggle("Grey agent marker", isOn: $glintReduced)
-            } footer: {
-                Text("Draws the agent star in grey instead of its colour.")
+            SettingsGroup(footer: "Draws the agent star in grey instead of its colour.") {
+                TLRow { Toggle("Grey agent marker", isOn: $glintReduced).toggleStyle(TLToggleStyle()) }
             }
-            Section {
-                Toggle("Reduce app motion", isOn: $reduceMotion)
-                Toggle("Pulse animation", isOn: $pulse)
-            } header: {
-                Text("Motion")
-            } footer: {
-                Text("Tallyline already follows the system Reduce Motion setting. These only add to it: fades instead of slides, and a still agent marker.")
+            SettingsGroup(
+                header: "Motion",
+                footer: "Tallyline already follows the system Reduce Motion setting. These only add to it: fades instead of slides, and a still agent marker."
+            ) {
+                TLRow { Toggle("Reduce app motion", isOn: $reduceMotion).toggleStyle(TLToggleStyle()) }
+                TLRow { Toggle("Pulse animation", isOn: $pulse).toggleStyle(TLToggleStyle()) }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Appearance")
         .navigationBarTitleDisplayMode(.inline)
     }
