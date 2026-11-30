@@ -11,6 +11,10 @@ Status is read from `main` and open PR `#286` as of **2026-11-27** (previous ful
 
 Every open item sits in exactly one of three lists: buildable by an agent, needs Luke, or deferred.
 
+### Update 2026-11-30 (Design v1.0.0 — PRs #289–#350)
+
+Design v1 shipped: the Follow-first redesign on web (U8) and iOS (U11), one token source and two kits, every surface migrated (U9, U10, U12), and every design gate at zero tolerance (U13). DESIGN.md is 1.0.0, released as `design-v1.0.0`; the iOS build ships as the next `ios-v` minor through TestFlight. Plan: [docs/plans/2026-11-29-0440-feat-design-v1-follow-agents-plan.md](./docs/plans/2026-11-29-0440-feat-design-v1-follow-agents-plan.md). Follow-ups: #339–#341, #344, #345, #347, #349.
+
 ### Update 2026-11-27 (Pace Observability Parity — PR #286)
 
 - **PR `#286` (`feat/observability-pace-parity`):** Brings `tallyline.app` observability up to Pace parity without adding telemetry to self-hosted installs by default:

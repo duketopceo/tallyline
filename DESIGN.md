@@ -1,5 +1,5 @@
 ---
-version: 1.0.0-rc.1
+version: 1.0.0
 name: tallyline-design-system
 description: "An operator-first console for following agents, on web and iPhone. Each project lands on one Follow screen that shows plan units, live runs, pull requests with CI, the roadmap phase and shipped versions, and a run that needs an answer is pinned at the top. The canvas is neutral near-black (#090909), true grey with no blue tint; a four-step surface ladder carries elevation; and every card, row, and panel wears a 1px metallic hairline — the 'silver lining' that carries the product's signature edge. The single chromatic accent is signal azure (#339fee), reserved for primary actions, links, focus, and the four-point glint glyph that marks agent provenance. Status is a fixed 4-color system (red / amber / green / neutral); blue is never a status color. Typography is Atkinson Hyperlegible Next for UI and Commit Mono for IDs, timestamps, code and numeric columns, tuned to 13px body density with 32–40px rows on pointer layouts and 44pt hit regions on touch. Motion is 120–180ms on one easing, for state changes only, with no springs. Depth comes from hairlines, not shadows. The lining is functional decoration: it is literally brightest where things go wrong, and a lit lining always ships with a recommended action."
 
@@ -355,7 +355,7 @@ components:
     border: "1px solid {colors.lining-bright}"
 ---
 
-> **This is the v1 contract (`1.0.0-rc.1`, `1.0.0` when the design release ships).** Every screen on web and iOS is checked against it. Authority order: the owner rules in the program plan, then this file, then the program plan's technical decisions, then existing code conventions. The nine frontend-craft rules are cited by number in the Enforcement Map. The Enforcement Map says which gate checks which rule and which rules stay review-only.
+> **This is the v1 contract (`1.0.0`, released as `design-v1.0.0`; history in `docs/design/CHANGELOG.md`).** Every screen on web and iOS is checked against it. Authority order: the owner rules in the program plan, then this file, then the program plan's technical decisions, then existing code conventions. The nine frontend-craft rules are cited by number in the Enforcement Map. The Enforcement Map says which gate checks which rule and which rules stay review-only.
 >
 > **Rules live in [docs/design/silver-lining.md](docs/design/silver-lining.md).** This file holds token values; the foundation document holds the rules they serve (theme engine, contrast floors, interaction, performance budgets, long-session comfort, agent-native patterns and the CI gates). When they disagree, the foundation document wins and this file gets fixed.
 >

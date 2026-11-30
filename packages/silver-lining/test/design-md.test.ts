@@ -65,8 +65,8 @@ describe("DESIGN.md is the v1 contract", () => {
   const motionValues = new Map<string, string>();
   for (const m of motionBlock.matchAll(/^ {2}([a-z-]+): "?([^"\n]+)"?$/gm)) motionValues.set(m[1]!, m[2]!);
 
-  it("declares the release-candidate version", () => {
-    expect(front).toMatch(/^version: 1\.0\.0-rc\.1$/m);
+  it("declares the released v1 version", () => {
+    expect(front).toMatch(/^version: 1\.0\.0$/m);
   });
 
   it("motion front matter equals the generated motion tokens", () => {
@@ -103,5 +103,19 @@ describe("DESIGN.md is the v1 contract", () => {
     expect(designMd).toMatch(/44 x 44 pt/);
     expect(designMd).toContain("Atkinson Hyperlegible Next");
     expect(designMd).toContain("Commit Mono");
+  });
+});
+
+describe("DESIGN.md version matches the design changelog", () => {
+  const version = /^version:\s*(\S+)\s*$/m.exec(front)?.[1];
+  const changelog = readFileSync(new URL("../../../docs/design/CHANGELOG.md", import.meta.url), "utf8");
+  const latest = /^## (\S+)/m.exec(changelog)?.[1];
+
+  it("is a semver version", () => {
+    expect(version).toMatch(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
+  });
+
+  it("equals the latest heading in docs/design/CHANGELOG.md", () => {
+    expect(latest, "add a heading for the new version at the top of docs/design/CHANGELOG.md").toBe(version);
   });
 });
