@@ -238,4 +238,96 @@ for (const c of created.slice(0, 6)) {
   await call("POST", `${W}/issues/${c.key}/comments`, { ...h, body: { body: "Thanks. Can you also check the CLI path?" } });
 }
 
-console.log(JSON.stringify({ issues: created.length, agents: agents.length, dispatches: dispatches.length, login: OWNER.email, password: PASSWORD }));
+// Follow screen: a plan import, unit issues in mixed states, and agent runs
+const PLAN_UNITS = [
+  ["U1", "Export schema and fixtures", "Define the ledger export schema and ship fixtures.", "none"],
+  ["U2", "CSV writer with streaming", "Write export rows as CSV without buffering the whole set.", "U1"],
+  ["U3", "Reconciliation job", "Compare exported totals against the ledger nightly.", "U1"],
+  ["U4", "Export endpoint and auth", "Expose the export over HTTP behind workspace auth.", "U2"],
+  ["U5", "Retry and dead-letter queue", "Retry failed export rows and park the rest in a dead-letter queue.", "U2"],
+  ["U6", "Admin export history view", "Show past exports and their status to admins.", "U4"],
+];
+const planMarkdown = [
+  "# Ledger export and reconciliation",
+  "",
+  "## Implementation Units",
+  "",
+  ...PLAN_UNITS.flatMap(([id, title, goal, deps]) => [
+    `### ${id}. ${title}`,
+    "",
+    `**Goal:** ${goal}`,
+    "",
+    `**Dependencies:** ${deps}.`,
+    "",
+    `**Verification:** pnpm test covers ${id}.`,
+    "",
+  ]),
+].join("\n");
+const planBody = {
+  project: project.id,
+  teamKey: "TLY",
+  plan: {
+    scope: "LEDGER",
+    source: { repo: "acme-labs/harbor-ledger", path: "docs/plans/2026-01-02-001-feat-ledger-export-plan.md", sha: "3f9c2ab" },
+    markdown: planMarkdown,
+  },
+};
+const dry = (await call("POST", `${W}/import/plan`, { ...h, body: planBody })).data;
+if (dry.mode !== "dry_run" || !dry.diffHash) throw new Error(`plan dry run unexpected: ${JSON.stringify(dry).slice(0, 200)}`);
+const applied = (await call("POST", `${W}/import/plan`, { ...h, body: { ...planBody, mode: "apply", diffHash: dry.diffHash } })).data;
+const unitKey = Object.fromEntries((applied.applied?.created ?? []).map((c) => [c.unitId, c.key]));
+for (const [id] of PLAN_UNITS) {
+  if (!unitKey[id]) throw new Error(`plan apply did not create ${id}: ${JSON.stringify(applied).slice(0, 200)}`);
+}
+
+const UNIT_STATE = { U1: "done", U2: "done", U3: "in_progress", U4: "in_review", U5: "in_progress" };
+for (const [id, state] of Object.entries(UNIT_STATE)) {
+  for (const s of PATH[state].slice(1)) {
+    await call("PATCH", `${W}/issues/${unitKey[id]}`, { ...h, body: { state: s } });
+  }
+}
+
+const agentByName = Object.fromEntries(agents.map((a) => [a.name, a]));
+async function startRun(issueKey, agent) {
+  await call("PATCH", `${W}/issues/${issueKey}`, { ...h, body: { assigneeType: "agent", assigneeId: agent.id } });
+  const sessions = (await call("GET", `${W}/issues/${issueKey}/agent-sessions`, h)).data.sessions;
+  const session = sessions.find((s) => s.agentId === agent.id);
+  if (!session) throw new Error(`no agent session opened for ${issueKey}`);
+  return session.id;
+}
+const activity = (sessionId, agent, content) =>
+  call("POST", `${W}/agent-sessions/${sessionId}/activities`, { bearer: agent.key, body: { content } });
+const linkPr = (sessionId, agent, n) =>
+  call("PATCH", `${W}/agent-sessions/${sessionId}`, { bearer: agent.key, body: { pullRequests: [`https://github.com/acme-labs/harbor-ledger/pull/${n}`] } });
+
+const claude = agentByName.claude;
+const codex = agentByName.codex;
+const opencode = agentByName.opencode;
+
+// U5: waiting on a human answer
+const s5 = await startRun(unitKey.U5, claude);
+await activity(s5, claude, { type: "thought", body: "Reading the queue module and the existing retry helper." });
+await activity(s5, claude, { type: "elicitation", body: "The dead-letter queue can keep failed rows for 7 or 30 days. Which retention should I use?" });
+
+// U3: active, PR open
+const s3 = await startRun(unitKey.U3, claude);
+await activity(s3, claude, { type: "thought", body: "Scanning ledger totals and planning the nightly reconciliation query." });
+await linkPr(s3, claude, 118);
+
+// U4: complete
+const s4 = await startRun(unitKey.U4, codex);
+await activity(s4, codex, { type: "thought", body: "Adding the export route and wiring workspace auth." });
+await activity(s4, codex, { type: "response", body: "Export endpoint is in place with auth checks and tests. Ready for review.", final: true });
+await linkPr(s4, codex, 116);
+
+// U2: errored
+const s2 = await startRun(unitKey.U2, codex);
+await activity(s2, codex, { type: "thought", body: "Streaming rows through a transform and checking back-pressure." });
+await activity(s2, codex, { type: "error", body: "Stream test timed out: the writer never drained after the second batch." });
+await linkPr(s2, codex, 112);
+
+// a run outside any plan, left pending
+const loose = (await call("POST", `${W}/issues`, { ...h, body: { teamKey: "TLY", title: "Rename export columns", priority: "low", state: "backlog", projectId: project.id } })).data;
+await startRun(loose.key, opencode);
+
+console.log(JSON.stringify({ issues: created.length, agents: agents.length, dispatches: dispatches.length, planUnits: PLAN_UNITS.length, followRuns: 5, login: OWNER.email, password: PASSWORD }));

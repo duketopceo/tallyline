@@ -35,10 +35,21 @@ const MILESTONE_TONE: Record<string, string> = {
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="flex flex-col-reverse items-center rounded-sm border border-lining-faint px-3 py-1.5">
+    <div className="flex flex-col-reverse items-center px-4 first:pl-0">
       <dt className="text-micro text-ink-subtle">{label}</dt>
-      <dd className="text-headline font-semibold tabular-nums leading-tight">{value}</dd>
+      <dd className="font-mono text-headline font-semibold tabular-nums leading-tight">{value}</dd>
     </div>
+  );
+}
+
+// Live and waiting runs, as words: "2 waiting" leads, "3 live" follows, each hidden at zero.
+function RunBadges({ live, waiting }: { live: number; waiting: number }) {
+  if (live === 0 && waiting === 0) return null;
+  return (
+    <span className="flex shrink-0 items-center gap-1">
+      {waiting > 0 ? <span className="inline-flex items-center gap-1 text-micro font-medium tabular-nums text-urgent"><span aria-hidden className="size-1.5 rounded-full bg-current" />{waiting} waiting</span> : null}
+      {live > 0 ? <span className="inline-flex items-center gap-1 text-micro font-medium tabular-nums text-healthy"><span aria-hidden className="size-1.5 rounded-full bg-current" />{live} live</span> : null}
+    </span>
   );
 }
 
@@ -61,7 +72,7 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto">
-      <dl className="flex flex-wrap gap-2 border-b border-lining-faint p-4" aria-label="Totals across all projects">
+      <dl className="flex flex-wrap divide-x divide-lining-faint border-b border-lining-faint p-4" aria-label="Totals across all projects">
         <Stat label="projects" value={totals.projects} />
         <Stat label="open tickets" value={totals.open} />
         <Stat label="in progress" value={totals.inProgress} />
@@ -81,13 +92,14 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
                   rows.current[idx] = el;
                 }}
                 href={`/projects/${p.id}`}
-                aria-label={`${p.name}, ${p.progress.percent}% done, ${openCount(p.counts)} open tickets. Open project`}
+                aria-label={`${p.name}, ${p.progress.percent}% done, ${openCount(p.counts)} open tickets${p.waitingRuns > 0 ? `, ${p.waitingRuns} waiting` : ""}${p.liveRuns > 0 ? `, ${p.liveRuns} live` : ""}. Open project`}
                 className="grid gap-x-6 gap-y-2 px-4 py-3 outline-none hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1.2fr)]"
               >
                 <div className="min-w-0">
                   <div className="flex items-baseline gap-2">
                     <h2 className="truncate text-sm font-semibold">{p.name}</h2>
                     <span className="shrink-0 font-mono text-micro uppercase text-ink-subtle">{STATUS_LABEL[p.status] ?? p.status}</span>
+                    <RunBadges live={p.liveRuns} waiting={p.waitingRuns} />
                   </div>
                   {health && (
                     <p className={`mt-0.5 text-xs ${health.tone}`}>
@@ -149,7 +161,7 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
                         <li key={a.id} className="flex items-center gap-2 text-xs">
                           <span className="shrink-0 font-mono">{a.issueKey}</span>
                           <span className="truncate text-ink-subtle">{activityText(a)}</span>
-                          <span className="ml-auto"><RelativeTime iso={a.createdAt} /></span>
+                          <span className="ml-auto font-mono tabular-nums"><RelativeTime iso={a.createdAt} /></span>
                         </li>
                       ))}
                     </ul>

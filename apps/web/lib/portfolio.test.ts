@@ -31,6 +31,8 @@ function project(over: Partial<PortfolioProject> = {}): PortfolioProject {
     recent: [],
     lastActivityAt: null,
     errors: noErrors,
+    liveRuns: 0,
+    waitingRuns: 0,
     ...over,
   };
 }

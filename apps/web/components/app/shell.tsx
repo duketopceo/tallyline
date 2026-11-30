@@ -3,14 +3,15 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { Appearance } from "@tallyline/silver-lining";
+import { Button, IconButton } from "@tallyline/silver-lining/react";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { allItems, buildSidebarNav, type NavItem } from "@/lib/sidebar-nav";
+import { useRunStream } from "../follow/run-stream";
 import { TallyMark } from "../tally-mark";
 import { useRegisterActions } from "./actions";
-import { NavIcon } from "./nav-icons";
+import { NavIcon, railIconFor } from "./nav-icons";
 import { ProjectSwitcher } from "./project-switcher";
 import { useMeta } from "./providers";
-import { Kbd } from "./ui";
 import { ThemeToggle } from "./theme-toggle";
 
 const MIN_W = 200, MAX_W = 320, RAIL_W = 56;
@@ -44,6 +45,7 @@ export function Shell({
   const router = useRouter();
   const pathname = usePathname();
   const search = useSearchParams();
+  const { counts: runCounts } = useRunStream();
   const [collapsed, setCollapsed] = useState(false);
   const [width, setWidth] = useState(232);
   const [drawer, setDrawer] = useState(false);
@@ -59,8 +61,16 @@ export function Shell({
     if (!drawer) return;
     drawerRef.current?.querySelector<HTMLElement>("a")?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
+    // a press outside the drawer closes it; the scrim is decoration, not a control
+    const onDown = (e: PointerEvent) => {
+      if (!drawerRef.current?.contains(e.target as Node)) setDrawer(false);
+    };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+    };
   }, [drawer]);
 
   const toggleCollapsed = useCallback(() => {
@@ -76,9 +86,11 @@ export function Shell({
       { id: "sidebar", label: "Toggle sidebar", group: "View", keys: "[" },
       { id: "palette-help", label: "Show keyboard shortcuts", group: "Help", keys: "?" },
       ...(meta.role === "owner" || meta.role === "admin" ? [{ id: "settings", label: "Go to Settings", group: "Navigate", keys: "g ," }] : []),
+      ...meta.projects.map((p) => ({ id: `project:${p.id}`, label: `Go to project: ${p.name}`, group: "Navigate" })),
     ],
     (id) => {
-      if (id === "sidebar") toggleCollapsed();
+      if (id.startsWith("project:")) router.push(`/projects/${id.slice("project:".length)}`);
+      else if (id === "sidebar") toggleCollapsed();
       else if (id === "palette-help") document.dispatchEvent(new KeyboardEvent("keydown", { key: "?" }));
       else if (id === "settings") router.push("/settings");
     },
@@ -100,6 +112,7 @@ export function Shell({
     role: meta.role,
     counts: meta.counts,
     projects: meta.projects,
+    runCounts,
     views: meta.views,
     pathname,
     search: curQuery,
@@ -115,19 +128,31 @@ export function Shell({
         href={it.href}
         title={rail ? `${it.label}${it.hint ? ` (${it.hint})` : ""}` : undefined}
         aria-current={it.current ? "page" : undefined}
-        className={`group flex h-8 items-center gap-2.5 rounded-sm px-2 text-body ${it.current ? "bg-surface-3 text-ink" : "text-ink-muted hover:bg-surface-2 hover:text-ink"} ${rail ? "justify-center" : ""}`}
+        className={`group flex h-8 items-center gap-2.5 rounded-sm px-2 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-[480px]:h-11 ${it.current ? "bg-surface-3 text-ink" : "text-ink-muted hover:bg-surface-2 hover:text-ink"} ${rail ? "justify-center" : ""}`}
       >
-        <NavIcon name={it.icon} />
-        {!rail && (
+        {rail ? (
           <>
-            <span className="truncate">{it.label}</span>
-            {it.count ? (
-              <span className="ml-auto rounded-full bg-surface-3 px-1.5 text-micro tabular-nums text-ink-muted" aria-label={`${it.count} waiting`}>{it.count > 99 ? "99+" : it.count}</span>
-            ) : it.hint ? (
-              <kbd className="ml-auto hidden font-mono text-micro text-ink-subtle group-hover:inline">{it.hint}</kbd>
-            ) : null}
+            <NavIcon name={railIconFor(it.id)} />
+            <span className="sr-only">{it.label}</span>
           </>
+        ) : (
+          <span className="truncate" {...(it.label.length > 24 ? { title: it.label } : {})}>{it.label}</span>
         )}
+        {!rail && it.badges ? (
+          <span className="ml-auto flex shrink-0 items-center gap-1">
+            {it.badges.map((b) => (
+              <span key={b.kind} className={`inline-flex items-center gap-1 text-micro font-medium tabular-nums ${b.kind === "waiting" ? "text-urgent" : "text-healthy"}`}>
+                <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                {b.label}
+              </span>
+            ))}
+          </span>
+        ) : !rail && it.count ? (
+          <span className="ml-auto rounded-full bg-surface-3 px-1.5 text-micro tabular-nums text-ink-muted" aria-label={`${it.count} waiting`}>{it.count > 99 ? "99+" : it.count}</span>
+        ) : !rail && it.hint ? (
+          <kbd className="ml-auto hidden font-mono text-micro text-ink-subtle group-hover:inline">{it.hint}</kbd>
+        ) : null}
+        {rail && it.badges ? <span className="sr-only">{it.badges.map((b) => b.label).join(", ")}</span> : null}
         {rail && it.count ? <span className="sr-only">{it.count} waiting</span> : null}
       </Link>
     </li>
@@ -165,26 +190,33 @@ export function Shell({
       <div className={`px-2 pt-2 ${rail ? "flex justify-center" : ""}`}>
         <ProjectSwitcher projects={meta.projects} currentId={projectMatch?.[1] ?? null} rail={rail} onChoose={() => setDrawer(false)} />
       </div>
-      <div className={`flex gap-1 p-2 ${rail ? "flex-col" : ""}`}>
-        <button
-          type="button"
-          onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}
-          title="Search and commands"
-          {...(rail ? { "aria-label": "Search and commands" } : {})}
-          className={`flex h-8 flex-1 items-center gap-2 rounded-sm border border-control px-2 text-body text-ink-subtle hover:bg-surface-2 hover:text-ink ${rail ? "justify-center" : ""}`}
-        >
-          <NavIcon name="search" />
-          {!rail && (<><span>Search</span><span className="ml-auto"><Kbd>⌘K</Kbd></span></>)}
-        </button>
-        <button
-          type="button"
-          onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "c" }))}
+      <div className={`flex gap-1 p-2 ${rail ? "flex-col items-center" : ""}`}>
+        {rail ? (
+          <IconButton
+            label="Search and commands"
+            shortcut="⌘K"
+            icon={<NavIcon name="search" />}
+            onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}
+          />
+        ) : (
+          <Button
+            className="min-w-0 flex-1 justify-start"
+            title="Search and commands"
+            icon={<NavIcon name="search" />}
+            kbd="⌘K"
+            onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))}
+          >
+            <span className="mr-auto">Search</span>
+          </Button>
+        )}
+        <Button
+          variant="primary"
           aria-label="New issue"
           title="New issue (c)"
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-sm bg-accent text-on-accent hover:bg-accent-hover max-lg:w-9"
-        >
-          <NavIcon name="plus" />
-        </button>
+          className="w-8 px-0"
+          icon={<NavIcon name="plus" />}
+          onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "c" }))}
+        />
       </div>
       <nav aria-label="Primary" className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-2 pb-2">
         {sections.map((sec, i) => {
@@ -213,17 +245,16 @@ export function Shell({
         <div className={`flex items-center gap-1 ${rail ? "flex-col" : ""}`}>
         <ThemeToggle initial={appearance} rail={rail} />
         <form action="/api/logout" method="post" className={rail ? "" : "ml-auto"}>
-          <button type="submit" className="h-8 whitespace-nowrap rounded-sm px-2 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink">{rail ? "Out" : "Sign out"}</button>
+          <Button type="submit" variant="ghost" size="sm" className="px-2 text-ink-subtle">{rail ? "Out" : "Sign out"}</Button>
         </form>
-        <button
-          type="button"
-          onClick={toggleCollapsed}
-          aria-label={rail ? "Expand sidebar" : "Collapse sidebar"}
-          title="Toggle sidebar ["
-          className="hidden h-8 w-8 items-center justify-center rounded-sm text-ink-subtle hover:bg-surface-2 hover:text-ink lg:flex"
-        >
-          <span className={rail ? "rotate-180" : ""}><NavIcon name="collapse" /></span>
-        </button>
+        <span className="max-lg:hidden">
+          <IconButton
+            label={rail ? "Expand sidebar" : "Collapse sidebar"}
+            shortcut="["
+            icon={<span className={rail ? "rotate-180" : ""}><NavIcon name="collapse" /></span>}
+            onClick={toggleCollapsed}
+          />
+        </span>
         </div>
       </div>
       {!rail && (
@@ -251,27 +282,29 @@ export function Shell({
 
   return (
     <div className="flex h-dvh overflow-hidden">
-      {drawer && <div className="fixed inset-0 z-40 bg-canvas/70 lg:hidden" onClick={() => setDrawer(false)} aria-hidden />}
+      {drawer && <div className="fixed inset-0 z-40 bg-canvas/70 lg:hidden" aria-hidden />}
       {sidebar}
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-[calc(2.75rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-lining-faint px-2 pt-[env(safe-area-inset-top)] lg:hidden">
-          <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="flex h-9 w-9 items-center justify-center rounded-sm text-ink-muted hover:bg-surface-2"><NavIcon name="menu" size={18} /></button>
+          <IconButton label="Open menu" icon={<NavIcon name="menu" size={16} />} onClick={() => setDrawer(true)} />
           <TallyMark size={16} />
           <span className="truncate text-sm font-semibold tracking-tight">{currentLabel}</span>
-          <button type="button" onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))} aria-label="Search and commands" className="ml-auto flex h-9 w-9 items-center justify-center rounded-sm text-ink-muted hover:bg-surface-2"><NavIcon name="search" size={18} /></button>
+          <span className="ml-auto">
+            <IconButton label="Search and commands" icon={<NavIcon name="search" size={16} />} onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))} />
+          </span>
         </div>
         <div className="flex min-h-0 flex-1 flex-col max-sm:pb-[calc(3.5rem+env(safe-area-inset-bottom))]">{children}</div>
       </div>
       {peek}
       <nav aria-label="Quick actions" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch justify-around border-t border-lining bg-surface-1 pb-[env(safe-area-inset-bottom)] sm:hidden">
-        {[["/overview", "Overview", "overview"], ["/my-issues", "My issues", "my-issues"], ["/board", "Board", "board"], ["/review", "Review", "review"]].map(([href, label, icon]) => (
-          <Link key={href} href={href!} className={`flex min-w-14 flex-1 flex-col items-center justify-center gap-0.5 text-micro ${pathname.startsWith(href!) ? "text-ink" : "text-ink-subtle"}`}>
-            <NavIcon name={icon!} size={18} />{label}
+        {[["/overview", "Following"], ["/my-issues", "My issues"], ["/board", "Board"], ["/review", "Review"]].map(([href, label]) => (
+          <Link key={href} href={href!} aria-current={pathname.startsWith(href!) ? "page" : undefined} className={`flex min-w-14 flex-1 items-center justify-center text-body focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${pathname.startsWith(href!) ? "text-ink" : "text-ink-subtle"}`}>
+            {label}
           </Link>
         ))}
-        <button type="button" onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "c" }))} className="flex min-w-14 flex-1 flex-col items-center justify-center gap-0.5 text-micro text-accent">
-          <NavIcon name="plus" size={18} />New
-        </button>
+        <Button variant="ghost" className="min-w-14 flex-1 self-center text-accent" onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "c" }))}>
+          New
+        </Button>
       </nav>
     </div>
   );

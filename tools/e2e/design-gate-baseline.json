@@ -1,37 +1,25 @@
 {
-  "pendingFollow": [
-    "follow",
-    "follow-plans",
-    "follow-runs",
-    "follow-prs",
-    "follow-ci",
-    "follow-roadmap",
-    "follow-versions"
-  ],
   "screens": {
     "activity": {
-      "clipping": 1,
-      "kit-controls": 6
+      "clipping": 1
     },
     "board": {
-      "clipping": 2,
-      "kit-controls": 10
+      "clipping": 1,
+      "kit-controls": 5
     },
     "cycle": {
-      "clipping": 1,
-      "kit-controls": 7
+      "kit-controls": 1
     },
     "insights": {
-      "clipping": 1,
-      "kit-controls": 7
+      "kit-controls": 1
     },
     "issue": {
-      "clipping": 2,
-      "kit-controls": 18
+      "clipping": 1,
+      "kit-controls": 12
     },
     "issues": {
-      "clipping": 2,
-      "kit-controls": 11
+      "clipping": 1,
+      "kit-controls": 6
     },
     "landing": {
       "clipping": 1
@@ -61,45 +49,15 @@
       "clipping": 3,
       "axe": 1
     },
-    "my-issues": {
-      "clipping": 1,
-      "kit-controls": 6
-    },
-    "project": {
-      "clipping": 1,
-      "kit-controls": 10
-    },
-    "review": {
-      "clipping": 1,
-      "kit-controls": 6
-    },
     "roadmap": {
-      "clipping": 2,
-      "kit-controls": 14
-    },
-    "settings-account": {
       "clipping": 1,
-      "kit-controls": 6
-    },
-    "settings-agents": {
-      "clipping": 1,
-      "kit-controls": 6
+      "kit-controls": 9
     },
     "settings-members": {
-      "clipping": 1,
-      "kit-controls": 8
-    },
-    "settings-workspace": {
-      "clipping": 1,
-      "kit-controls": 6
+      "kit-controls": 2
     },
     "settings": {
-      "clipping": 1,
-      "kit-controls": 7
-    },
-    "triage": {
-      "clipping": 1,
-      "kit-controls": 6
+      "kit-controls": 1
     }
   }
 }
