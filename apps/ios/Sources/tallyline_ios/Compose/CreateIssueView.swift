@@ -29,7 +29,6 @@ struct CreateIssueView: View {
     @State private var created = 0
     @FocusState private var titleFocused: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @Namespace private var pillSpace
 
     private var team: Team? { catalog.teams.first { $0.id == teamId } }
 
@@ -75,7 +74,7 @@ struct CreateIssueView: View {
                 }
             }
             .sheet(item: $sheet) { which in
-                sheetContent(which).navigationTransition(.zoom(sourceID: which, in: pillSpace))
+                sheetContent(which)
             }
             .sensoryFeedback(.success, trigger: created)
             .task {
@@ -98,10 +97,10 @@ struct CreateIssueView: View {
     @ViewBuilder
     private var pills: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: FollowLayout.flush) { pillItems }
+            VStack(alignment: .leading, spacing: TLMetrics.flush) { pillItems }
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: FollowLayout.flush) { pillItems }
+                HStack(spacing: TLMetrics.flush) { pillItems }
             }
             .scrollClipDisabled()
         }
@@ -119,7 +118,6 @@ struct CreateIssueView: View {
     private func pill<Content: View>(_ which: ComposeSheet, @ViewBuilder _ content: () -> Content) -> some View {
         Button { open(which) } label: { content() }
             .tlButtonStyle(.ghost, size: .sm)
-            .matchedTransitionSource(id: which, in: pillSpace)
     }
 
     private var assigneeTitle: String {

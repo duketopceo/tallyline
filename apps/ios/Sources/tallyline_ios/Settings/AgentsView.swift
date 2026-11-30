@@ -10,6 +10,7 @@ struct AgentsView: View {
     @AppStorage("defaultAgentId") private var defaultAgent = ""
     @State private var agents: [Agent] = []
     @State private var loaded = false
+    @State private var error: String?
 
     private var issues: [Issue] {
         session.offline.cachedIssues(workspaceSlug: credential.workspaceSlug, state: nil)
@@ -18,7 +19,10 @@ struct AgentsView: View {
     var body: some View {
         SettingsPage {
             if agents.isEmpty {
-                if loaded {
+                if let error {
+                    TLErrorState(title: "Couldn't load agents", reason: error) { Task { await load() } }
+                        .padding(Theme.spacing3)
+                } else if loaded {
                     TLEmptyState(title: "No agents", message: "No agents are connected to this workspace.")
                 } else {
                     TLSkeleton(rows: 3)
@@ -43,9 +47,21 @@ struct AgentsView: View {
         }
         .navigationTitle("Agents")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            agents = (try? await session.client?.agents(ws: credential.workspaceSlug)) ?? []
+        .task { await load() }
+    }
+
+    private func load() async {
+        error = nil
+        loaded = false
+        guard let client = session.client else {
+            error = "You are signed out."
+            return
+        }
+        do {
+            agents = try await client.agents(ws: credential.workspaceSlug)
             loaded = true
+        } catch {
+            self.error = error.localizedDescription
         }
     }
 

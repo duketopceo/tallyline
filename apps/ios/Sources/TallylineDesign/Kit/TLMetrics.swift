@@ -10,6 +10,8 @@ public enum TLMetrics {
     public static let controlHeightSm: CGFloat = 28
     public static let controlHeightMd: CGFloat = 32
     public static let hairline: CGFloat = 1
+    /// Rows and sections draw their own hairlines, so stacks add no gap between them.
+    public static let flush: CGFloat = 0
     public static let focusRing: CGFloat = 2
     public static let checkbox: CGFloat = 16
     public static let statusDot: CGFloat = 8

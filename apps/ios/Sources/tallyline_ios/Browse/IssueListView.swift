@@ -15,7 +15,6 @@ struct IssueListView: View {
     @State private var showCreate = false
     @State private var hasLoaded = false
     @State private var committedSwipes = 0
-    @Namespace private var zoom
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// The open issue on iPad. Survives rotation and Stage Manager resizes.
     @SceneStorage("selectedIssueKey") private var selectedKey: String?
@@ -44,7 +43,6 @@ struct IssueListView: View {
         } else {
             NavigationStack { content.navigationDestination(for: Issue.self) { issue in
                 IssueDetailView(session: session, credential: credential, issue: issue)
-                    .navigationTransition(.zoom(sourceID: issue.id, in: zoom))
             } }
         }
     }
@@ -188,7 +186,6 @@ struct IssueListView: View {
             IssueRowView(issue: issue).tag(issue.key).hoverEffect(.highlight)
         } else {
             NavigationLink(value: issue) { IssueRowView(issue: issue) }
-                .matchedTransitionSource(id: issue.id, in: zoom)
         }
     }
 

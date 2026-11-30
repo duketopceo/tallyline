@@ -14,7 +14,7 @@ public struct StateGlyph: View {
         Image(systemName: Self.symbol(for: state))
             .font(.system(size: size))
             .foregroundStyle(Self.tint(for: state))
-            .contentTransition(.symbolEffect(.replace.downUp))
+            .contentTransition(.opacity)
             .motion(.standard, value: state)
             .accessibilityHidden(true)
     }

@@ -49,7 +49,7 @@ struct RoadmapView: View {
         let today = CGFloat(RoadmapLayout.position(of: Date(), in: months)) * monthWidth
         return ScrollViewReader { proxy in
             ScrollView([.horizontal, .vertical]) {
-                LazyVStack(alignment: .leading, spacing: FollowLayout.flush, pinnedViews: [.sectionHeaders]) {
+                LazyVStack(alignment: .leading, spacing: TLMetrics.flush, pinnedViews: [.sectionHeaders]) {
                     Section {
                         ForEach(RoadmapSpan.Lane.allCases, id: \.self) { lane in
                             let laneSpans = spans.filter { $0.lane == lane }
@@ -90,7 +90,7 @@ struct RoadmapView: View {
     }
 
     private func monthHeader(_ months: [Date]) -> some View {
-        HStack(spacing: FollowLayout.flush) {
+        HStack(spacing: TLMetrics.flush) {
             ForEach(months, id: \.self) { month in
                 Text(month, format: .dateTime.month(.abbreviated).year(.twoDigits))
                     .font(.tl(.monoSm))
@@ -105,7 +105,7 @@ struct RoadmapView: View {
     }
 
     private func gridLines(_ months: [Date]) -> some View {
-        HStack(spacing: FollowLayout.flush) {
+        HStack(spacing: TLMetrics.flush) {
             ForEach(months, id: \.self) { _ in
                 Rectangle().fill(Theme.liningFaint).frame(width: 1)
                 Spacer(minLength: 0).frame(width: monthWidth - 1)

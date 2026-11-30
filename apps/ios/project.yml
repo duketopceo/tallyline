@@ -140,6 +140,12 @@ targets:
       - path: Extensions/Share
         excludes:
           - Info.plist
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-Regular.ttf
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-Medium.ttf
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-SemiBold.ttf
+      - path: Resources/Fonts/CommitMono-Regular.ttf
+      - path: Resources/Fonts/AtkinsonHyperlegibleNext-OFL.txt
+      - path: Resources/Fonts/CommitMono-OFL.txt
     dependencies:
       - package: TallylineIOS
         product: TallylineKit

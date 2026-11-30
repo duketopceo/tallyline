@@ -50,7 +50,7 @@ struct ReviewQueueView: View {
                 }
             } else {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: FollowLayout.flush) {
+                    LazyVStack(alignment: .leading, spacing: TLMetrics.flush) {
                         ForEach(entries) { entry in
                             NavigationLink(value: entry) { TLRow { ReviewRow(entry: entry) } }
                                 .tlPlainButtonStyle()

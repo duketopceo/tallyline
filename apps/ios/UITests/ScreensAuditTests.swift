@@ -28,9 +28,6 @@ final class ScreensAuditTests: TallylineUITestCase {
     }
 
     private static let issueKey = "IOS-55200001"
-    private static let auditTypes: XCUIAccessibilityAuditType = [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped]
-    private static let largeTextAuditTypes: XCUIAccessibilityAuditType = [.sufficientElementDescription, .textClipped]
-    private static let xxxl = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
 
     // MARK: Screens at the default text size
 
@@ -55,9 +52,9 @@ final class ScreensAuditTests: TallylineUITestCase {
         // report every screen's failures in one run, not just the first screen's
         continueAfterFailure = true
         for screen in Screen.allCases {
-            launchFixtureMode(screen: screen.fixtureScreen, extraArguments: Self.xxxl)
+            launchFixtureMode(screen: screen.fixtureScreen, extraArguments: Self.xxxlArguments)
             guard try open(screen) else { continue }
-            try audit(Self.largeTextAuditTypes, screen: screen, size: "xxxl")
+            try audit(DesignGateTests.largeTextAuditTypes, screen: screen, size: "xxxl")
         }
     }
 
@@ -71,7 +68,7 @@ final class ScreensAuditTests: TallylineUITestCase {
         attachment.name = "screens-audit-\(screen.rawValue)"
         attachment.lifetime = .keepAlways
         add(attachment)
-        try audit(Self.auditTypes, screen: screen, size: "default")
+        try audit(DesignGateTests.auditTypes, screen: screen, size: "default")
     }
 
     @MainActor
@@ -113,8 +110,7 @@ final class ScreensAuditTests: TallylineUITestCase {
             XCTAssertTrue(roadmap.waitForExistence(timeout: 20), "The Follow header offers Roadmap")
             roadmap.tap()
             XCTAssertTrue(app.navigationBars["Roadmap"].waitForExistence(timeout: 10), "The roadmap did not open")
-            // let the summary read settle so the audit sees the final layout
-            Thread.sleep(forTimeInterval: 1.5)
+            XCTAssertTrue(app.staticTexts["Projects"].waitForExistence(timeout: 20) || app.staticTexts["Milestones"].waitForExistence(timeout: 5), "The roadmap lanes never loaded")
         case .settings:
             openSettings()
         case .settingsAccount:
@@ -174,7 +170,7 @@ final class ScreensAuditTests: TallylineUITestCase {
         profile.tap()
         XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "Settings did not open")
         // the account name and workspace choices load from whoami
-        _ = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Workspace'")).firstMatch.waitForExistence(timeout: 10)
+        XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Workspace'")).firstMatch.waitForExistence(timeout: 10), "Settings never loaded the account")
     }
 
     @MainActor

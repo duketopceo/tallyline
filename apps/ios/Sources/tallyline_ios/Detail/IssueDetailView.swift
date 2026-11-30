@@ -29,7 +29,6 @@ struct IssueDetailView: View {
     @State private var showInspector = true
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private var isRegular: Bool { sizeClass == .regular }
-    @Namespace private var pillSpace
 
     private var actions: IssueActions { IssueActions(session: session, credential: credential) }
 
@@ -55,7 +54,6 @@ struct IssueDetailView: View {
         }
         .sheet(item: $sheet) { which in
             sheetContent(which)
-                .navigationTransition(.zoom(sourceID: which, in: pillSpace))
         }
         .onChange(of: session.offline.cachedIssue(key: issue.key)) { _, fresh in
             // An edit made elsewhere (a swipe in the list column) shows here too.
@@ -97,10 +95,10 @@ struct IssueDetailView: View {
     @ViewBuilder
     private var pills: some View {
         if dynamicTypeSize.isAccessibilitySize {
-            VStack(alignment: .leading, spacing: FollowLayout.flush) { pillItems }
+            VStack(alignment: .leading, spacing: TLMetrics.flush) { pillItems }
         } else {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: FollowLayout.flush) { pillItems }
+                HStack(spacing: TLMetrics.flush) { pillItems }
             }
             .scrollClipDisabled()
         }
@@ -120,7 +118,6 @@ struct IssueDetailView: View {
     private func pill<Content: View>(_ which: DetailSheet, @ViewBuilder _ content: () -> Content) -> some View {
         Button { sheet = which } label: { content() }
             .tlButtonStyle(.ghost, size: .sm)
-            .matchedTransitionSource(id: which, in: pillSpace)
     }
 
     /// The team control only appears when the server sent the issue's team
@@ -229,7 +226,6 @@ struct IssueDetailView: View {
         }
         .tlListRow()
         .hoverEffect(.highlight)
-        .matchedTransitionSource(id: which, in: pillSpace)
     }
 
     // ── Toolbar: review decision ────────────────────────────────────────

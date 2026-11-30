@@ -274,6 +274,44 @@ final class SourceLintTests: XCTestCase {
         XCTAssertEqual(offenders(["buttonStyle(", " Button("], allowedPathContains: [], in: kit), [])
     }
 
+    // ── System effects and spinners (U12) ────────────────────────────────
+
+    static let systemEffectPatterns = ["navigationTransition(", "matchedTransitionSource(", ".symbolEffect("]
+
+    func testNoSystemTransitionsOrSymbolEffects() {
+        let bad = offenders(Self.systemEffectPatterns, allowedPathContains: [], in: appFiles)
+        XCTAssertEqual(bad, [], "Motion is a MotionToken fade; no zoom transitions or symbol effects (DESIGN.md Motion)")
+    }
+
+    func testSystemEffectRuleCatchesFixtures() {
+        let files = [
+            (path: "Sources/tallyline_ios/A.swift", text: "x.navigationTransition(.zoom(sourceID: 1, in: ns))"),
+            (path: "Sources/tallyline_ios/B.swift", text: "x.matchedTransitionSource(id: 1, in: ns)"),
+            (path: "Sources/TallylineDesign/C.swift", text: "x.contentTransition(.symbolEffect(.replace))"),
+            (path: "Sources/tallyline_ios/D.swift", text: "x.contentTransition(.opacity)"),
+            (path: "Sources/tallyline_ios/E.swift", text: "// x.navigationTransition(.zoom)"),
+        ]
+        XCTAssertEqual(offenders(Self.systemEffectPatterns, allowedPathContains: [], in: files).count, 3)
+    }
+
+    func testNoProgressViewOutsideTheSkeleton() {
+        for sub in ["Sources/tallyline_ios", "Sources/TallylineDesign/Components", "Extensions"] {
+            XCTAssertFalse(swiftFiles(under: [sub]).isEmpty, "\(sub) must be part of the scanned tree")
+        }
+        let bad = offenders(["ProgressView("], allowedPathContains: ["TallylineDesign/Kit/TLSkeleton.swift"], in: appFiles)
+        XCTAssertEqual(bad, [], "Loading is a TLSkeleton over the real layout, never a ProgressView spinner")
+    }
+
+    func testProgressViewRuleCatchesFixtures() {
+        let files = [
+            (path: "Sources/tallyline_ios/A.swift", text: "ProgressView()"),
+            (path: "Sources/tallyline_ios/B.swift", text: "ProgressView(value: 0.5)"),
+            (path: "Sources/TallylineDesign/Kit/TLSkeleton.swift", text: "ProgressView()"),
+            (path: "Sources/tallyline_ios/C.swift", text: "TLSkeleton(rows: 3)"),
+        ]
+        XCTAssertEqual(offenders(["ProgressView("], allowedPathContains: ["TallylineDesign/Kit/TLSkeleton.swift"], in: files).count, 2)
+    }
+
     func testFixtureModeIsDebugOnly() throws {
         let app = appFiles.filter { $0.path.contains("tallyline_ios/App/") }
         XCTAssertGreaterThanOrEqual(app.count, 2)
