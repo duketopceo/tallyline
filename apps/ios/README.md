@@ -17,6 +17,16 @@ A build uploaded by `.github/workflows/ios-release.yml` (the supported path) car
 
 It also fails on `buttonStyle(` outside `TallylineDesign/Kit/` (older files keep a per-file ceiling that only goes down; U12 migrates them), on `Font.custom` outside `Kit/TLFont.swift`, and on app-only API inside the kit, because the kit is compiled into the widget.
 
+## Tabs and the Follow screen
+
+Tabs are Following, Issues, Review and Search (Command-1 to Command-4). Settings opens from the profile button in every toolbar. Following replaces Home, Now and Projects: it lists projects with live and waiting run counts (`GET /portfolio`, ordered waiting first, then live). A project row opens its Follow screen, and Roadmap opens from that screen's header or its Roadmap phase panel. Pushes and widget links that used to open Now, Projects or Roadmap open Following.
+
+Follow (`Sources/tallyline_ios/Follow`) is hairline sections in DESIGN.md order: Needs input, Runs, Plans, Pull requests, Roadmap phase, Versions. Selecting a run, unit or pull request pushes its detail on iPhone and iPad (a `NavigationStack`; the selection value is `FollowSelection`, formatted like the web `sel`). All grouping, ordering, labels and offline logic is `TallylineCore/FollowFeed.swift`, pure Foundation and tested on Linux (`FollowFeedTests`).
+
+Each panel loads on its own. The core read (`/follow`) feeds Needs input, Runs, Plans, Pull requests and Roadmap phase; CI and Versions come from their own endpoints, so a GitHub failure never blanks the rest. The last successful read of each project is kept as a snapshot (`FollowSnapshotStore`, one JSON file per workspace and project). Offline, Follow renders that snapshot marked "Offline, as of <time>", CI and Versions read Offline, and nothing is writable. A failed refetch with the server reachable keeps the rows and shows "Couldn't refresh. Showing data from <time>." with Retry. The phone has no session timeline or answer flow yet: the run detail shows the question and links to the issue, and says answers go through the web app.
+
+Fixture mode serves the Follow data variants with `-TallylineFixtureFollow <name>`: `busy` (every state), `empty`, `error`, `offline` and `stale` (the first read is served, later reads fail). Without it the contract fixtures (`follow_*.json`) answer. In fixture mode the Follow clock is fixed (`FixtureMode.referenceDate`) so relative ages and the 24 hour window do not drift.
+
 ## Control kit, fonts and fixture mode
 
 - `Sources/TallylineDesign/Kit` is the SwiftUI control kit (`TLButton` and the `TL*ButtonStyle`s, `TLIconButton`, `TLField`, `TLRow`, `TLSection`, `TLMenu`, `TLToggleStyle`, `TLPicker`, `TLSkeleton`, `TLEmptyState`, `TLErrorState`). Text is `.font(.tl(style))`; colour is `Theme`; motion is `MotionToken`. See DESIGN.md "Control Kit".
@@ -98,7 +108,7 @@ The device credential lives in the App Group keychain access group so the extens
 
 ## Accessibility
 
-- VoiceOver reads each issue row as one sentence (`IssueSpeech` in TallylineCore): key, title, state, then priority, agent and repeat count. The issue list has "Urgent and high", "In review", "Agent work" and "Blocked" rotors; Now has "Blocked" too. A rotor with no entries is not added.
+- VoiceOver reads each issue row as one sentence (`IssueSpeech` in TallylineCore): key, title, state, then priority, agent and repeat count. The issue list has "Urgent and high", "In review", "Agent work" and "Blocked" rotors. A rotor with no entries is not added.
 
 Links: "Copy link" (issue context menu and detail menu) copies the API's `url` field exactly and is hidden when the server sends none (`IssueLink`, TallylineCore). `https://<web origin>/issues/<KEY>` opens that issue in the app (`IssueLink.key(fromUniversalLink:)`); a key that no longer resolves shows a not-found state. iOS only hands these links to the app once the associated-domains entitlement and the web origin's association file exist (owner step, not in `project.yml` yet), so the routing is dark until then. Moving an issue to another team writes through the outbox as a `teamId` patch; the team pill shows when the server sends `teamId` and the workspace has more than one team.
 - Text uses Dynamic Type styles only; the agent glint scales with it, and row titles get more lines at accessibility sizes.

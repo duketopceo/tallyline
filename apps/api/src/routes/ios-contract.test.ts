@@ -262,7 +262,7 @@ describe("iOS wire contract", () => {
     }
   });
 
-  it("follow: core, CI and versions", async () => {
+  it("follow: core, CI, versions and the portfolio run counts", async () => {
     const project = await mkProject(A);
     await importPlan(A, project.id, THREE);
     await bindRepo(A, project.id);
@@ -290,6 +290,9 @@ describe("iOS wire contract", () => {
         expect(r.status, name).toBe(200);
         check(name, r.body);
       }
+      const portfolio = await call(`${ws()}/portfolio`, { bearer: token });
+      expect(portfolio.status).toBe(200);
+      check("portfolio", portfolio.body);
     } finally {
       setGithubReadsForTests(null);
     }

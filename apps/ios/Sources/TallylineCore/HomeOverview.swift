@@ -31,10 +31,15 @@ public struct HomeProjectCard: Equatable, Identifiable, Sendable {
     public let inProgress: Int
     public let inReview: Int
     public let lastActivity: HomeActivityLine?
+    /// Agent runs pending, active or stopping on this project.
+    public let liveRuns: Int
+    /// Agent runs waiting for an answer.
+    public let waitingRuns: Int
 
     public init(
         id: String, name: String, done: Int, total: Int, openCount: Int,
-        inProgress: Int, inReview: Int, lastActivity: HomeActivityLine?
+        inProgress: Int, inReview: Int, lastActivity: HomeActivityLine?,
+        liveRuns: Int = 0, waitingRuns: Int = 0
     ) {
         self.id = id
         self.name = name
@@ -44,6 +49,8 @@ public struct HomeProjectCard: Equatable, Identifiable, Sendable {
         self.inProgress = inProgress
         self.inReview = inReview
         self.lastActivity = lastActivity
+        self.liveRuns = liveRuns
+        self.waitingRuns = waitingRuns
     }
 
     public var fraction: Double { ProgressMath.fraction(done: done, total: total) }
@@ -51,7 +58,10 @@ public struct HomeProjectCard: Equatable, Identifiable, Sendable {
     /// One VoiceOver sentence: name, open work, last activity, and "as of"
     /// when the source is stale.
     public func accessibilityLabel(date: (Date) -> String = HomeOverview.clockTime) -> String {
-        var parts = [name, "\(openCount) open", "\(done) of \(total) done"]
+        var parts = [name]
+        if waitingRuns > 0 { parts.append("\(waitingRuns) waiting for input") }
+        if liveRuns > 0 { parts.append("\(liveRuns) live") }
+        parts += ["\(openCount) open", "\(done) of \(total) done"]
         if let lastActivity {
             parts.append(lastActivity.displayText(date: date))
         }
@@ -101,6 +111,7 @@ public enum HomeOverview {
         projects: [Project],
         summary: RoadmapSummary?,
         fetchedAt: Date?,
+        runs: [String: PortfolioProjectRuns] = [:],
         now: Date = Date()
     ) -> [HomeProjectCard] {
         let stale = fetchedAt.map { now.timeIntervalSince($0) > NowFeed.staleAfter } ?? false
@@ -126,7 +137,9 @@ public enum HomeOverview {
                 openCount: max(0, counts.total - counts.done - counts.closed),
                 inProgress: counts.inProgress,
                 inReview: counts.inReview,
-                lastActivity: activity
+                lastActivity: activity,
+                liveRuns: runs[project.id]?.liveRuns ?? 0,
+                waitingRuns: runs[project.id]?.waitingRuns ?? 0
             )
         }
         .sorted(by: isBefore)
@@ -154,6 +167,9 @@ public enum HomeOverview {
     }
 
     private static func isBefore(_ a: HomeProjectCard, _ b: HomeProjectCard) -> Bool {
+        // Waiting for the owner first, then live work, then the rest by activity.
+        if (a.waitingRuns > 0) != (b.waitingRuns > 0) { return a.waitingRuns > 0 }
+        if (a.liveRuns > 0) != (b.liveRuns > 0) { return a.liveRuns > 0 }
         switch (a.lastActivity?.at, b.lastActivity?.at) {
         case let (x?, y?) where x != y: return x > y
         case (_?, nil): return true

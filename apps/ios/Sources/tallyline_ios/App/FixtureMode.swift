@@ -1,5 +1,6 @@
 #if os(iOS) && DEBUG
 import Foundation
+import OSLog
 import TallylineCore
 
 /// Debug-only fixture mode for UI tests: `-TallylineFixtureMode` signs in a
@@ -11,6 +12,7 @@ import TallylineCore
 enum FixtureMode {
     static let argument = "-TallylineFixtureMode"
     static let screenArgument = "-TallylineFixtureScreen"
+    static let followArgument = "-TallylineFixtureFollow"
 
     enum Screen: String {
         case app
@@ -18,6 +20,17 @@ enum FixtureMode {
     }
 
     static let isActive = ProcessInfo.processInfo.arguments.contains(argument)
+
+    /// "Now" for the Follow screen in fixture mode: a minute after the Follow
+    /// fixtures were generated, so ages and "recent" windows do not drift with the clock.
+    static let referenceDate = Date(timeIntervalSince1970: 1_795_972_860)
+
+    /// Which Follow data to serve: `-TallylineFixtureFollow busy|empty|error|offline|stale`.
+    static let followVariant: FixtureRoutes.FollowVariant = {
+        let args = ProcessInfo.processInfo.arguments
+        guard isActive, let index = args.firstIndex(of: followArgument), args.indices.contains(index + 1) else { return .standard }
+        return FixtureRoutes.FollowVariant(rawValue: args[index + 1]) ?? .standard
+    }()
 
     /// The start screen; `.app` unless fixture mode is on and names another.
     static let screen: Screen = {
@@ -68,11 +81,26 @@ final class FixtureURLProtocol: URLProtocol {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
 
+    /// How often each path was asked, for the offline Follow variant.
+    private static let served = OSAllocatedUnfairLock(initialState: [String: Int]())
+
     override func startLoading() {
         guard let url = request.url, let client else { return }
         let method = request.httpMethod ?? "GET"
         let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        let resolution = FixtureRoutes.resolve(method: method, path: url.path, hasUpdatedSince: query.contains { $0.name == "updatedSince" })
+        let prior = Self.served.withLock { counts -> Int in
+            let before = counts[url.path, default: 0]
+            counts[url.path] = before + 1
+            return before
+        }
+        let resolution = FixtureRoutes.resolve(
+            method: method, path: url.path, hasUpdatedSince: query.contains { $0.name == "updatedSince" },
+            follow: FixtureMode.followVariant, priorRequests: prior
+        )
+        if resolution == .unreachable {
+            client.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
         let (status, body) = Self.respond(to: resolution, method: method, path: url.path)
         guard let response = HTTPURLResponse(url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "application/json"]) else {
             client.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
@@ -96,7 +124,7 @@ final class FixtureURLProtocol: URLProtocol {
             return (200, data)
         case let .emptyList(key):
             return (200, Data("{\"\(key)\":[]}".utf8))
-        case .readOnly, .missing:
+        case .readOnly, .missing, .serverError, .unreachable:
             return FixtureRoutes.errorBody(resolution, method: method, path: path)
         }
     }
