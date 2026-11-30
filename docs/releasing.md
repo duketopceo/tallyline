@@ -40,6 +40,18 @@ Check after release: `npm view @tallyline/mcp-server dist.attestations.url` and
   Linux x64/arm64). The npm route above is the supported one meanwhile.
 - **Railway template.** See `deploy/railway/README.md` for the publishing steps.
 
+## Design (DESIGN.md)
+
+- The design contract has its own version: the `version` in `DESIGN.md`'s front
+  matter, with history in `docs/design/CHANGELOG.md`. `design-md.test.ts` fails when
+  the two disagree.
+- **Releasing a design version:** bump `version` in `DESIGN.md`, add the matching
+  heading at the top of `docs/design/CHANGELOG.md`, merge, then create a GitHub release
+  on the merge commit tagged `design-vX.Y.Z` with that changelog section as notes:
+  `gh release create design-vX.Y.Z --target <merge-sha> --title "Design vX.Y.Z" --notes-file <section>`.
+  A `design-v*` tag does not match `publish.yml`'s `v*` filter, so it publishes nothing.
+  Ship the matching iOS build with the next `ios-v` tag (below).
+
 ## iOS (TestFlight)
 
 - **Every PR touching `apps/ios`** runs `.github/workflows/ios.yml`: core tests on
