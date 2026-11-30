@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Button, Input, Notice } from "@tallyline/silver-lining/react";
 import { syncStatusText } from "@/lib/glitchtip-errors";
 
 export interface GlitchtipConnectionStatus {
@@ -10,9 +11,6 @@ export interface GlitchtipConnectionStatus {
   status: string | null;
   lastCheckedAt: string | null;
 }
-
-const fieldClass =
-  "h-8 w-full rounded-sm border border-lining bg-surface-2 px-2 text-body text-ink outline-none placeholder:text-ink-tertiary focus:border-lining-strong disabled:opacity-50";
 
 // Connect GlitchTip once per workspace so projects can show their error feed.
 // The token is sent once and never shown again; only its last four characters.
@@ -82,48 +80,34 @@ export function GlitchtipConnectionPanel({ connection }: { connection: Glitchtip
         never shown again.
       </p>
       {error && (
-        <p role="alert" className="mb-3 rounded-sm border border-lining-bright px-3 py-2 text-sm text-ink-muted">
-          {error}
-        </p>
+        <div className="mb-3">
+          <Notice tone="error" title={error} />
+        </div>
       )}
       <div className="mb-3 grid max-w-xl gap-3">
-        <label className="flex flex-col gap-1 text-xs text-ink-subtle">
-          GlitchTip address
-          <input
-            value={baseUrl}
-            onChange={(e) => setBaseUrl(e.target.value)}
-            placeholder="https://glitchtip.example.com"
-            autoComplete="off"
-            className={fieldClass}
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-ink-subtle">
-          API token {connection ? "(leave empty to keep the saved one)" : ""}
-          <input
-            type="password"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            autoComplete="off"
-            className={fieldClass}
-          />
-        </label>
+        <Input
+          label="GlitchTip address"
+          value={baseUrl}
+          onChange={(e) => setBaseUrl(e.target.value)}
+          placeholder="https://glitchtip.example.com"
+          autoComplete="off"
+        />
+        <Input
+          label={`API token ${connection ? "(leave empty to keep the saved one)" : ""}`.trim()}
+          type="password"
+          value={token}
+          onChange={(e) => setToken(e.target.value)}
+          autoComplete="off"
+        />
       </div>
       <div className="flex items-center gap-3">
-        <button
-          onClick={save}
-          disabled={busy}
-          className="rounded-sm border border-lining px-3 py-1.5 text-sm text-ink hover:bg-surface-2 disabled:opacity-50"
-        >
+        <Button onClick={save} disabled={busy}>
           {connection ? "Save connection" : "Connect GlitchTip"}
-        </button>
+        </Button>
         {connection && (
-          <button
-            onClick={disconnect}
-            disabled={busy}
-            className="rounded-sm px-2 py-1 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink disabled:opacity-50"
-          >
+          <Button variant="ghost" size="sm" onClick={disconnect} disabled={busy}>
             disconnect
-          </button>
+          </Button>
         )}
       </div>
     </section>

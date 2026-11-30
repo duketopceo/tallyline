@@ -2,17 +2,23 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  Button,
+  EmptyState,
+  Input,
+  Section,
+  SkeletonRegion,
+  SkeletonRows,
+  Table,
+  type Column,
+} from "@tallyline/silver-lining/react";
+import {
   ConfirmDialog,
   ErrorLine,
-  Panel,
   ScopeBadges,
   ScopePicker,
   SecretReveal,
   errorMessage,
-  field,
   Time,
-  labelCls,
-  primaryBtn,
   type Scope,
 } from "./ui";
 
@@ -48,6 +54,7 @@ export function TokensPanel({ canAdmin }: { canAdmin: boolean }) {
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     const form = e.currentTarget;
     setPending(true);
     setError(null);
@@ -81,96 +88,80 @@ export function TokensPanel({ canAdmin }: { canAdmin: boolean }) {
     else setError(await errorMessage(res, "could not revoke token"));
   }
 
+  const columns: Column<TokenRow>[] = [
+    { key: "name", header: "Name", width: "30%", cell: (t) => t.name },
+    { key: "scopes", header: "Scopes", width: "20%", cell: (t) => <ScopeBadges scopes={t.scopes} /> },
+    { key: "expires", header: "Expires", width: "18%", cell: (t) => <Time value={t.expiresAt} /> },
+    { key: "used", header: "Last used", width: "18%", cell: (t) => <Time value={t.lastUsedAt} /> },
+    {
+      key: "actions",
+      header: "Actions",
+      width: "14%",
+      cell: (t) => (
+        <span className="flex justify-end">
+          <Button variant="ghost" size="sm" onClick={() => setRevoking(t)} aria-label={`Revoke token ${t.name}`}>
+            revoke
+          </Button>
+        </span>
+      ),
+      title: () => "",
+    },
+  ];
+
   return (
     <div className="grid gap-6 p-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-      <Panel
+      <Section
         id="new-token"
         title="New personal access token"
         hint="Acts as you, in this workspace, for scripts and CLIs. Prefer an agent key for automation that should be attributed to an agent."
       >
         {canAdmin ? (
-          <form onSubmit={create}>
+          <form onSubmit={create} className="mt-3 flex flex-col gap-4">
             <ErrorLine message={error} />
-            <label className={labelCls} htmlFor="tok-name">
-              Name
-            </label>
-            <input
+            <Input
               id="tok-name"
               name="name"
+              label="Name"
               required
               maxLength={120}
               placeholder="deploy script"
               autoComplete="off"
-              className={field}
             />
             <ScopePicker name="tok-scope" value={scopes} onChange={setScopes} />
-            <label className={labelCls} htmlFor="tok-exp">
-              Expires on (optional)
-            </label>
-            <input id="tok-exp" name="expiresAt" type="date" className={field} />
-            <button type="submit" disabled={pending} className={`${primaryBtn} mt-5 w-full`}>
+            <Input id="tok-exp" name="expiresAt" label="Expires on (optional)" type="date" />
+            <Button type="submit" variant="primary" disabled={pending} className="mt-1 w-full">
               {pending ? "Creating…" : "Create token"}
-            </button>
+            </Button>
           </form>
         ) : (
-          <p className="mt-3 text-sm text-ink-subtle">
-            Creating tokens requires an admin.
-          </p>
+          <EmptyState
+            compact
+            flavor="permission"
+            title="Admin required"
+            reason="Creating tokens requires an admin."
+          />
         )}
         {secret && (
           <SecretReveal label="token" value={secret} onDismiss={() => setSecret(null)} />
         )}
-      </Panel>
+      </Section>
 
-      <Panel id="your-tokens" title="Your tokens">
+      <Section id="your-tokens" title="Your tokens">
         {!canAdmin && <ErrorLine message={error} />}
         {tokens === null ? (
-          <p role="status" className="mt-3 text-sm text-ink-subtle">
-            Loading tokens…
-          </p>
+          <div className="mt-3">
+            <SkeletonRegion label="Loading tokens">
+              <SkeletonRows rows={3} columns={["30%", "20%", "18%", "16%"]} />
+            </SkeletonRegion>
+          </div>
         ) : tokens.length === 0 ? (
-          <p className="mt-3 text-sm text-ink-subtle">No tokens yet.</p>
+          <EmptyState compact title="No tokens" reason="No tokens yet." />
         ) : (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-sm">
-              <caption className="sr-only">Your personal access tokens</caption>
-              <thead>
-                <tr className="border-b border-lining-faint text-left font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                  <th className="pb-2 pr-3 font-normal">Name</th>
-                  <th className="pb-2 pr-3 font-normal">Scopes</th>
-                  <th className="pb-2 pr-3 font-normal">Expires</th>
-                  <th className="pb-2 pr-3 font-normal">Last used</th>
-                  <th className="pb-2 font-normal">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {tokens.map((t) => (
-                  <tr key={t.id} className="border-b border-lining-faint">
-                    <td className="py-2 pr-3 text-ink">{t.name}</td>
-                    <td className="py-2 pr-3">
-                      <ScopeBadges scopes={t.scopes} />
-                    </td>
-                    <td className="py-2 pr-3 text-ink-muted"><Time value={t.expiresAt} /></td>
-                    <td className="py-2 pr-3 text-ink-muted"><Time value={t.lastUsedAt} /></td>
-                    <td className="py-2 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setRevoking(t)}
-                        aria-label={`Revoke token ${t.name}`}
-                        className="rounded-sm px-2 py-1 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink"
-                      >
-                        revoke
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-3">
+            <Table label="Your personal access tokens" columns={columns} rows={tokens} rowKey={(t) => t.id} />
           </div>
         )}
-      </Panel>
+      </Section>
 
       {revoking && (
         <ConfirmDialog

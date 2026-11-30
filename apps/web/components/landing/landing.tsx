@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ButtonLink } from "@tallyline/silver-lining/react";
 import type { ReactNode } from "react";
 import { TallyMark } from "@/components/tally-mark";
 import { HERO, PRICING, REPO, SELF_HOST, STATES } from "@/components/landing/copy";
@@ -13,10 +14,7 @@ function Key({ children }: { children: ReactNode }) {
 // landing-shots.mjs). Dark and light variants follow the system theme.
 function Shot({ name, alt, priority = false }: { name: string; alt: string; priority?: boolean }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-lining-strong bg-surface-1">
-      <div aria-hidden className="flex h-7 items-center gap-1.5 border-b border-lining bg-surface-2 px-3">
-        <span className="h-2 w-2 rounded-full bg-lining-strong" /><span className="h-2 w-2 rounded-full bg-lining-strong" /><span className="h-2 w-2 rounded-full bg-lining-strong" />
-      </div>
+    <div className="overflow-hidden rounded-sm border border-lining bg-surface-1">
       <picture>
         <source media="(prefers-color-scheme: light)" srcSet={`/landing/${name}-light.webp`} />
         <img
@@ -67,16 +65,11 @@ function Row({ id, eyebrow, title, children, shot, flip }: { id?: string; eyebro
 }
 
 export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
-  const accountCta = (cls: string) =>
-    signedIn ? (
-      <Link href="/workspaces" className={cls}>Open app</Link>
-    ) : (
-      <Link href="/login" className={cls}>Sign in</Link>
-    );
+  const accountCta = () => <ButtonLink href={signedIn ? "/workspaces" : "/login"}>{signedIn ? "Open app" : "Sign in"}</ButtonLink>;
   return (
     <div className="min-h-screen bg-canvas text-ink">
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-sm focus:bg-surface-3 focus:px-3 focus:py-2">Skip to content</a>
-      <header className="sticky top-0 z-20 border-b border-lining-faint bg-canvas/90 backdrop-blur-sm">
+      <header className="sticky top-0 z-20 border-b border-lining-faint bg-canvas">
         <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
           <Link href="/" className="flex items-center gap-2" aria-label="Tallyline home">
             <TallyMark size={20} />
@@ -91,8 +84,8 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             <a href={REPO} className="hover:text-ink" target="_blank" rel="noreferrer">GitHub</a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            {accountCta("flex h-8 items-center rounded-sm border border-control px-3 text-body text-ink-muted hover:bg-surface-2 hover:text-ink")}
-            <a href={REPO} target="_blank" rel="noreferrer" className="flex h-8 items-center rounded-sm bg-accent px-3 text-body font-medium text-on-accent hover:bg-accent-hover">Self-host free</a>
+            {accountCta()}
+            <ButtonLink variant="primary" href={REPO} target="_blank" rel="noreferrer">Self-host free</ButtonLink>
           </div>
         </div>
       </header>
@@ -104,8 +97,8 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             <h1 className="mt-6 max-w-2xl text-2xl font-semibold leading-tight">One board for humans <span className="text-ink-subtle">and</span> agents.</h1>
             <p className="mt-4 max-w-xl text-title leading-relaxed text-ink-muted">{HERO.lede}</p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
-              <a href={REPO} target="_blank" rel="noreferrer" className="flex h-10 items-center rounded-sm bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent-hover">{HERO.primary}</a>
-              {accountCta("flex h-10 items-center rounded-sm border border-control px-5 text-sm text-ink-muted hover:bg-surface-2 hover:text-ink")}
+              <ButtonLink variant="primary" href={REPO} target="_blank" rel="noreferrer">{HERO.primary}</ButtonLink>
+              {accountCta()}
             </div>
             <p className="mt-4 max-w-xl text-xs text-ink-subtle">{HERO.note}</p>
           </div>
@@ -164,12 +157,12 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
           <h2 className="mt-2 text-2xl font-semibold leading-tight">Three ways in for agents.</h2>
           <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">An MCP server for Claude Code, Cursor and Codex, a CLI with stable exit codes and <span className="font-mono text-xs">--json</span>, and a REST API with an OpenAPI document. Intake from GitHub, Slack and the API lands in triage; signed webhooks go out.</p>
           <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <figure className="min-w-0 rounded-md border border-lining-strong bg-surface-1">
-              <figcaption className="border-b border-lining px-4 py-2 text-xs text-ink-subtle">MCP config for Claude Code or Cursor</figcaption>
+            <figure className="min-w-0 rounded-sm border border-lining bg-surface-1">
+              <figcaption className="border-b border-lining-faint px-4 py-2 text-xs text-ink-subtle">MCP config for Claude Code or Cursor</figcaption>
               <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted"><code>{MCP_CONFIG}</code></pre>
             </figure>
-            <figure className="min-w-0 rounded-md border border-lining-strong bg-surface-1">
-              <figcaption className="border-b border-lining px-4 py-2 text-xs text-ink-subtle">Create an agent and its key</figcaption>
+            <figure className="min-w-0 rounded-sm border border-lining bg-surface-1">
+              <figcaption className="border-b border-lining-faint px-4 py-2 text-xs text-ink-subtle">Create an agent and its key</figcaption>
               <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted"><code>{MINT}</code></pre>
             </figure>
           </div>
@@ -181,11 +174,11 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
               <h2 className="text-2xl font-semibold leading-tight">{SELF_HOST.heading}</h2>
               <p className="mt-3 text-sm leading-relaxed text-ink-muted">{SELF_HOST.body}</p>
               <div className="mt-5 flex flex-wrap gap-3">
-                <a href={`${REPO}/blob/main/docs/deploy.md`} target="_blank" rel="noreferrer" className="flex h-9 items-center rounded-sm border border-control px-4 text-body text-ink hover:bg-surface-2">Read the deploy guide</a>
-                <a href={REPO} target="_blank" rel="noreferrer" className="flex h-9 items-center rounded-sm bg-accent px-4 text-body font-medium text-on-accent hover:bg-accent-hover">Star on GitHub</a>
+                <ButtonLink href={`${REPO}/blob/main/docs/deploy.md`} target="_blank" rel="noreferrer">Read the deploy guide</ButtonLink>
+                <ButtonLink variant="primary" href={REPO} target="_blank" rel="noreferrer">Star on GitHub</ButtonLink>
               </div>
             </div>
-            <figure className="min-w-0 rounded-md border border-lining-strong bg-canvas">
+            <figure className="min-w-0 rounded-sm border border-lining bg-canvas">
               <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted"><code>{`git clone ${REPO}
 cd tallyline
 docker compose -f docker-compose.selfhost.yml up -d
@@ -199,7 +192,7 @@ docker compose -f docker-compose.selfhost.yml up -d
           <p className="mt-2 max-w-2xl text-sm text-ink-muted">{PRICING.body}</p>
           <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PRICING.plans.map((plan) => (
-              <li key={plan.name} className="flex flex-col rounded-md border border-lining-strong bg-surface-1 p-5 text-left">
+              <li key={plan.name} className="flex flex-col rounded-sm border border-lining bg-surface-1 p-5 text-left">
                 <h3 className="text-sm font-medium text-ink">{plan.name}</h3>
                 <p className="mt-3 font-mono text-2xl font-medium tabular-nums tracking-tight">{plan.price}</p>
                 <p className="mt-1 text-xs text-ink-subtle">{plan.period}</p>

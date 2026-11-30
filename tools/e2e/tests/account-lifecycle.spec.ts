@@ -115,7 +115,8 @@ test("email verification: banner and locked credentials until confirmed @keyboar
   const { ctx, page: p } = await signedInAs(browser, person.email, person.password);
   await p.goto("/settings/account");
   await expect(p.getByText("Confirm your email to create personal access tokens and agent keys.").first()).toBeVisible();
-  await expect(p.getByText("Not confirmed")).toBeVisible();
+  // locator("visible=true"): the streamed, not yet hydrated copy of the page sits in a hidden div for a moment
+  await expect(p.getByText("Not confirmed").locator("visible=true")).toBeVisible();
   const pat = await p.request.post(`${API}/v1/workspaces/e2e/tokens`, { data: { name: "ci", scopes: ["read"] } });
   expect(pat.status()).toBe(403);
   expect(((await pat.json()) as { error: { code: string } }).error.code).toBe("EMAIL_UNVERIFIED");

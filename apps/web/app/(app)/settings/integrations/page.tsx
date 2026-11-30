@@ -71,7 +71,7 @@ export default async function IntegrationsPage() {
           href={installed ? manageUrl : (installRes.data?.installUrl ?? manageUrl)}
           target="_blank"
           rel="noreferrer"
-          className="font-mono text-[11px] text-ink-tertiary hover:text-ink"
+          className="font-mono text-micro text-ink-tertiary hover:text-ink"
         >
           {installed ? "manage on GitHub ↗" : "install App ↗"}
         </a>

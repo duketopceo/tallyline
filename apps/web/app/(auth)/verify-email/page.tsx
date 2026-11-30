@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AuthCard } from "@/components/account/auth-card";
-import { errorMessage, Notice, primaryBtn } from "@/components/account/ui";
+import { Button, buttonClass } from "@tallyline/silver-lining/react";
+import { errorMessage, Notice } from "@/components/account/ui";
 
 export default function VerifyEmailPage() {
   return (
@@ -43,7 +44,7 @@ function VerifyInner() {
             <Notice tone="healthy" title="Email confirmed">
               You can now create personal access tokens and agent keys.
             </Notice>
-            <Link href="/settings/account" className={`${primaryBtn} w-full`}>
+            <Link href="/settings/account" className={`${buttonClass({ variant: "primary" })} w-full`}>
               Go to your account
             </Link>
           </>
@@ -51,7 +52,7 @@ function VerifyInner() {
           <>
             {error && (
               <Notice tone="error" title={error}>
-                <Link href="/settings/account" className="text-accent hover:underline">
+                <Link href="/settings/account" className="text-accent rounded-xs hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
                   Open Settings &gt; Account
                 </Link>
               </Notice>
@@ -61,9 +62,9 @@ function VerifyInner() {
                 Open the link from the email again.
               </Notice>
             ) : (
-              <button type="button" onClick={confirm} disabled={pending} className={`${primaryBtn} w-full`}>
-                {pending ? "Confirming…" : "Confirm my email"}
-              </button>
+              <Button variant="primary" onClick={confirm} loading={pending} loadingLabel="Confirming…" className="w-full">
+                Confirm my email
+              </Button>
             )}
           </>
         )}

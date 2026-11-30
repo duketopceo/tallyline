@@ -3,9 +3,6 @@
     "activity": {
       "clipping": 1
     },
-    "login": {
-      "kit-controls": 3
-    },
     "mock:follow-ci-permission": {
       "clipping": 2,
       "axe": 1
@@ -27,12 +24,6 @@
     "mock:follow": {
       "clipping": 2,
       "axe": 1
-    },
-    "settings-members": {
-      "kit-controls": 2
-    },
-    "settings": {
-      "kit-controls": 1
     }
   }
 }

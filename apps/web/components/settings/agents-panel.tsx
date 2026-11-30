@@ -2,18 +2,25 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  Button,
+  EmptyState,
+  Input,
+  Section,
+  Select,
+  Skeleton,
+  SkeletonRegion,
+  SkeletonRows,
+  Table,
+  type Column,
+} from "@tallyline/silver-lining/react";
+import {
   ConfirmDialog,
   ErrorLine,
-  Panel,
   ScopeBadges,
   ScopePicker,
   SecretReveal,
   errorMessage,
-  field,
   Time,
-  ghostBtn,
-  labelCls,
-  primaryBtn,
   type Scope,
 } from "./ui";
 
@@ -59,6 +66,7 @@ export function AgentsPanel({ canAdmin }: { canAdmin: boolean }) {
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     const form = e.currentTarget;
     setPending(true);
     setError(null);
@@ -84,69 +92,67 @@ export function AgentsPanel({ canAdmin }: { canAdmin: boolean }) {
   return (
     <div className="grid gap-6 p-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
       <div>
-        <Panel
+        <Section
           id="new-agent"
           title="New agent identity"
           hint="An identity is who shows up in the activity feed. Give it keys to let a tool act as it. Agent keys can never approve a review or mint other credentials; only people do."
         >
           {canAdmin ? (
-            <form onSubmit={create}>
+            <form onSubmit={create} className="mt-3 flex flex-col gap-4">
               <ErrorLine message={error} />
-              <label className={labelCls} htmlFor="agent-name">
-                Name (lowercase, digits, dashes)
-              </label>
-              <input
+              <Input
                 id="agent-name"
                 name="name"
+                label="Name (lowercase, digits, dashes)"
                 required
                 maxLength={80}
                 pattern="[a-z0-9][a-z0-9\-]*"
                 title="lowercase letters, digits and dashes"
                 autoComplete="off"
-                className={field}
               />
-              <label className={labelCls} htmlFor="agent-harness">
-                Harness
-              </label>
-              <input
+              <Input
                 id="agent-harness"
                 name="harness"
+                label="Harness"
                 required
                 list="harness-options"
                 defaultValue="claude-code"
                 maxLength={80}
-                className={field}
               />
               <datalist id="harness-options">
                 {HARNESSES.map((h) => (
                   <option key={h} value={h} />
                 ))}
               </datalist>
-              <button type="submit" disabled={pending} className={`${primaryBtn} mt-5 w-full`}>
+              <Button type="submit" variant="primary" disabled={pending} className="mt-1 w-full">
                 {pending ? "Creating…" : "Create agent"}
-              </button>
+              </Button>
             </form>
           ) : (
-            <p className="mt-3 text-sm text-ink-subtle">
-              Creating agents and keys requires an admin.
-            </p>
+            <EmptyState
+              compact
+              flavor="permission"
+              title="Admin required"
+              reason="Creating agents and keys requires an admin."
+            />
           )}
-        </Panel>
+        </Section>
       </div>
 
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-6">
         {agents === null && (
-          <p role="status" className="text-sm text-ink-subtle">
-            Loading agents…
-          </p>
+          <SkeletonRegion label="Loading agents">
+            <div className="flex flex-col gap-3 border-t border-lining-faint pt-3">
+              <Skeleton width="30%" />
+              <Skeleton width="60%" />
+            </div>
+          </SkeletonRegion>
         )}
         {agents?.length === 0 && (
-          <Panel title="No agents yet">
-            <p className="mt-2 text-sm text-ink-subtle">
-              Create an identity, then issue it a key. New keys are read-only unless
-              you explicitly add write.
-            </p>
-          </Panel>
+          <EmptyState
+            title="No agents yet"
+            reason="Create an identity, then issue it a key. New keys are read-only unless you explicitly add write."
+          />
         )}
         {agents?.map((a) => (
           <AgentCard key={a.id} agent={a} canAdmin={canAdmin} />
@@ -182,6 +188,7 @@ function AgentCard({ agent, canAdmin }: { agent: AgentRow; canAdmin: boolean }) 
 
   async function issue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     const form = e.currentTarget;
     setPending(true);
     setError(null);
@@ -231,130 +238,104 @@ function AgentCard({ agent, canAdmin }: { agent: AgentRow; canAdmin: boolean }) 
   }
 
   const id = `agent-${agent.id}`;
+  const columns: Column<KeyRow>[] = [
+    {
+      key: "name",
+      header: "Key",
+      width: canAdmin ? "30%" : "36%",
+      cell: (k) => (
+        <>
+          {k.name}
+          <span className="ml-2 font-mono text-micro text-ink-tertiary">tly_agt_…</span>
+        </>
+      ),
+      title: (k) => k.name,
+    },
+    { key: "scopes", header: "Scopes", width: "20%", cell: (k) => <ScopeBadges scopes={k.scopes} /> },
+    {
+      key: "expires",
+      header: "Expires",
+      width: "18%",
+      cell: (k) => (
+        <>
+          <Time value={k.expiresAt} empty="never" />
+          {k.expiresAt && new Date(k.expiresAt).getTime() <= Date.now() && (
+            <span className="ml-1 font-mono text-micro uppercase text-ink-tertiary">expired</span>
+          )}
+        </>
+      ),
+    },
+    { key: "used", header: "Last used", width: "16%", cell: (k) => <Time value={k.lastUsedAt} /> },
+    ...(canAdmin
+      ? [
+          {
+            key: "actions",
+            header: "Actions",
+            // two buttons: a fixed width, so they never spill under the Expires cell
+            width: "9rem",
+            cell: (k: KeyRow) => (
+              <span className="flex justify-end gap-1">
+                <Button variant="ghost" size="sm" onClick={() => setRotating(k)} aria-label={`Rotate key ${k.name}`}>
+                  rotate
+                </Button>
+                <Button variant="ghost" size="sm" onClick={() => setRevoking(k)} aria-label={`Revoke key ${k.name}`}>
+                  revoke
+                </Button>
+              </span>
+            ),
+            title: () => "",
+          },
+        ]
+      : []),
+  ];
   return (
-    <section
-      aria-labelledby={id}
-      className="rounded-md border border-lining bg-surface-1 p-5"
-    >
-      <div className="flex items-baseline gap-2">
-        <h2 id={id} className="font-mono text-sm font-semibold">
-          {agent.name}
-        </h2>
-        <span className="font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-          {agent.harness}
-        </span>
-      </div>
-
+    <Section id={id} title={agent.name} hint={<span className="font-mono uppercase tracking-wider">{agent.harness}</span>}>
       <ErrorLine message={error} />
       {secret && (
         <SecretReveal label="API key" value={secret} onDismiss={() => setSecret(null)} />
       )}
 
-      <div className="mt-3 overflow-x-auto">
+      <div className="mt-3">
         {keys === null ? (
-          <p role="status" className="text-sm text-ink-subtle">
-            Loading keys…
-          </p>
+          <SkeletonRegion label={`Loading keys for ${agent.name}`}>
+            <SkeletonRows rows={2} columns={["30%", "20%", "18%", "16%"]} />
+          </SkeletonRegion>
         ) : keys.length === 0 ? (
-          <p className="text-sm text-ink-subtle">No keys issued.</p>
+          <EmptyState compact title="No keys" reason="No keys issued." />
         ) : (
-          <table className="w-full text-sm">
-            <caption className="sr-only">Keys for {agent.name}</caption>
-            <thead>
-              <tr className="border-b border-lining-faint text-left font-mono text-[11px] uppercase tracking-wider text-ink-tertiary">
-                <th className="pb-2 pr-3 font-normal">Key</th>
-                <th className="pb-2 pr-3 font-normal">Scopes</th>
-                <th className="pb-2 pr-3 font-normal">Expires</th>
-                <th className="pb-2 pr-3 font-normal">Last used</th>
-                {canAdmin && (
-                  <th className="pb-2 font-normal">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {keys.map((k) => (
-                <tr key={k.id} className="border-b border-lining-faint">
-                  <td className="py-2 pr-3 text-ink">
-                    {k.name}
-                    <span className="block font-mono text-[11px] text-ink-tertiary">
-                      tly_agt_…
-                    </span>
-                  </td>
-                  <td className="py-2 pr-3">
-                    <ScopeBadges scopes={k.scopes} />
-                  </td>
-                  <td className="py-2 pr-3 text-ink-muted">
-                    <Time value={k.expiresAt} empty="never" />
-                    {k.expiresAt && new Date(k.expiresAt).getTime() <= Date.now() && (
-                      <span className="ml-1 font-mono text-[11px] uppercase text-ink-tertiary">
-                        expired
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-2 pr-3 text-ink-muted"><Time value={k.lastUsedAt} /></td>
-                  {canAdmin && (
-                    <td className="py-2 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setRotating(k)}
-                        aria-label={`Rotate key ${k.name}`}
-                        className="rounded-sm px-2 py-1 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink"
-                      >
-                        rotate
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRevoking(k)}
-                        aria-label={`Revoke key ${k.name}`}
-                        className="rounded-sm px-2 py-1 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink"
-                      >
-                        revoke
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Table
+            label="API keys"
+            columns={columns}
+            rows={keys}
+            rowKey={(k) => k.id}
+          />
         )}
       </div>
 
       {canAdmin && (
         <form onSubmit={issue} className="mt-4 border-t border-lining-faint pt-2">
           <h3 className="mt-3 text-xs font-semibold text-ink-muted">Issue a key</h3>
-          <div className="grid gap-x-3 sm:grid-cols-2">
-            <div>
-              <label className={labelCls} htmlFor={`${id}-kname`}>
-                Key name
-              </label>
-              <input
-                id={`${id}-kname`}
-                name="name"
-                maxLength={80}
-                placeholder="laptop, ci, …"
-                autoComplete="off"
-                className={field}
-              />
-            </div>
-            <div>
-              <label className={labelCls} htmlFor={`${id}-exp`}>
-                Expires
-              </label>
-              <select id={`${id}-exp`} name="expiresInDays" className={field}>
-                {EXPIRY.map((o) => (
-                  <option key={o.v} value={o.v}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <div className="mt-3 grid gap-x-3 gap-y-3 sm:grid-cols-2">
+            <Input
+              id={`${id}-kname`}
+              name="name"
+              label="Key name"
+              maxLength={80}
+              placeholder="laptop, ci, …"
+              autoComplete="off"
+            />
+            <Select id={`${id}-exp`} name="expiresInDays" label="Expires">
+              {EXPIRY.map((o) => (
+                <option key={o.v} value={o.v}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
           </div>
           <ScopePicker name={`${id}-scope`} value={scopes} onChange={setScopes} />
-          <button type="submit" disabled={pending} className={`${ghostBtn} mt-4`}>
+          <Button type="submit" disabled={pending} className="mt-4">
             {pending ? "Issuing…" : "Issue key"}
-          </button>
+          </Button>
         </form>
       )}
 
@@ -369,19 +350,18 @@ function AgentCard({ agent, canAdmin }: { agent: AgentRow; canAdmin: boolean }) 
           onConfirm={() => rotate(rotating)}
         >
           Issue a replacement for “{rotating.name}”. The new key is shown once.
-          <label className={labelCls} htmlFor={`${id}-grace`}>
-            Old key stops working
-          </label>
-          <select
-            id={`${id}-grace`}
-            value={grace}
-            onChange={(e) => setGrace(e.target.value)}
-            className={field}
-          >
-            <option value="0">Immediately</option>
-            <option value="3600">After 1 hour</option>
-            <option value="86400">After 24 hours</option>
-          </select>
+          <div className="mt-4">
+            <Select
+              id={`${id}-grace`}
+              label="Old key stops working"
+              value={grace}
+              onChange={(e) => setGrace(e.target.value)}
+            >
+              <option value="0">Immediately</option>
+              <option value="3600">After 1 hour</option>
+              <option value="86400">After 24 hours</option>
+            </Select>
+          </div>
         </ConfirmDialog>
       )}
 
@@ -396,6 +376,6 @@ function AgentCard({ agent, canAdmin }: { agent: AgentRow; canAdmin: boolean }) 
           immediately. This cannot be undone.
         </ConfirmDialog>
       )}
-    </section>
+    </Section>
   );
 }

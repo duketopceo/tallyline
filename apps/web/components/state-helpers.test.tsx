@@ -1,36 +1,8 @@
-import { buttonClass, fieldClass } from "@tallyline/silver-lining/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import * as accountUi from "@/components/account/ui";
-import * as settingsUi from "@/components/settings/ui";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
-
-describe("settings/ui and account/ui delegate to the kit", () => {
-  it("export the same control classes, built by the kit", () => {
-    for (const ui of [settingsUi, accountUi]) {
-      expect(ui.primaryBtn).toBe(buttonClass({ variant: "primary" }));
-      expect(ui.ghostBtn).toBe(buttonClass({ variant: "secondary" }));
-      expect(ui.dangerBtn).toBe(buttonClass({ variant: "danger" }));
-      expect(ui.field).toBe(`mt-1 ${fieldClass()}`);
-    }
-    expect(settingsUi.Panel).toBe(accountUi.Panel);
-    expect(settingsUi.Notice).toBe(accountUi.Notice);
-  });
-
-  it("Panel renders a hairline section, not a card", () => {
-    const html = renderToStaticMarkup(<settingsUi.Panel title="Tokens" id="t">body</settingsUi.Panel>);
-    expect(html).toContain('data-sl-control="section"');
-    expect(html).toContain('aria-labelledby="t"');
-    expect(html).not.toMatch(/rounded-md|bg-surface-1|shadow/);
-  });
-
-  it("Panel danger tone lights the rule", () => {
-    const html = renderToStaticMarkup(<accountUi.Panel title="Delete account" tone="danger" />);
-    expect(html).toContain("border-lining-bright");
-  });
-});
 
 describe("state helpers delegate to the kit", () => {
   it("ErrorState renders the kit panel with a retry link", () => {

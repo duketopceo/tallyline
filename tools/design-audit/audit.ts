@@ -34,8 +34,10 @@ export interface WebPageRow {
   route: string;
   file: string;
   owner: Owner | null;
-  loading: "own" | "missing";
-  error: "own" | "missing";
+  loading: "own" | "missing" | "static";
+  error: "own" | "missing" | "static";
+  /** True when the page and every local module it reaches are free of data fetching: see isStaticSource. */
+  static: boolean;
   loadingInheritedFrom: string | null;
   errorInheritedFrom: string | null;
   emptyStateUses: number;
@@ -75,6 +77,7 @@ export interface AuditReport {
         scannedFiles: number;
         missingLoading: number;
         missingError: number;
+        staticPages: number;
       };
   };
   ios: {
@@ -326,7 +329,7 @@ export function webOwner(appRelPage: string): Owner | null {
   const parts = posix(appRelPage).split("/");
   if (parts.length === 1 && parts[0] === "page.tsx") return "U10";
   const [group, segment] = parts;
-  if (group === "(auth)" || group === "(legal)") return "U10";
+  if (group === "(auth)" || group === "(legal)" || group === "(home)") return "U10";
   if (group !== "(app)" || segment === undefined) return null;
   if (segment === "settings") return "U10";
   if (segment === "projects" || segment === "overview") return "U8";
@@ -397,6 +400,52 @@ function scanFile(text: string): FileScan {
   };
 }
 
+const DYNAMIC_CODE_RE = new RegExp(
+  [
+    String.raw`\b(?:await|async|fetch|XMLHttpRequest|EventSource|WebSocket|useEffect|useLayoutEffect|useSWR|useSWRInfinite|useQuery|useInfiniteQuery|useSuspenseQuery|useMutation|useFetch|useAsync|useActionState|useFormState|useTransition|searchParams)\b`,
+    String.raw`\buse\s*\(`,
+    String.raw`\.then\s*\(`,
+    String.raw`\bnew\s+Promise\b`,
+    String.raw`\bPromise\s*\.`,
+    String.raw`\bimport\s*\(`,
+    String.raw`\b(?:cookies|headers)\s*\(`,
+  ].join("|"),
+);
+const DATA_PACKAGE_RE =
+  /(?:from|import)\s*\(?\s*["'](?:swr|swr\/[^"']*|@tanstack\/[^"']*|react-query|axios|ky|ofetch|next\/headers|@tallyline\/(?!silver-lining(?:\/[^"']*)?["'])(?!types(?:\/[^"']*)?["'])[^"']*)["']/;
+
+/**
+ * A static source reads or waits for nothing: after comments and strings are masked it has no
+ * `await`, `async`, `fetch`, request or socket primitive, no promise chain or construction, no
+ * dynamic `import()`, no request-scoped read (`cookies()`, `headers()`, `searchParams`), no data or
+ * transition hook (`use(`, `useEffect`, `useActionState`, `useFormState`, `useTransition`, SWR or
+ * TanStack Query hooks) and no import of a data package: `next/headers` or any `@tallyline/*`
+ * workspace package other than the kit and the shared types. Anything that might be async or reach
+ * the network counts as dynamic, so the check errs towards requiring loading and error files.
+ */
+export function isStaticSource(src: string): boolean {
+  const { noComments, code } = maskSource(src, "ts");
+  return !DYNAMIC_CODE_RE.test(code) && !DATA_PACKAGE_RE.test(noComments);
+}
+
+/** A page that only calls redirect() renders no UI, so the layouts around it have nothing to wait for. */
+function isRedirectOnly(src: string): boolean {
+  const { code } = maskSource(src, "ts");
+  return /\bredirect\s*\(/.test(code) && !/<[A-Za-z]/.test(code);
+}
+
+/** Layouts that wrap a page below the app root, nearest first: a fetching layout makes the page non-static. */
+function ancestorLayouts(pageDir: string, appDir: string): string[] {
+  const layouts: string[] = [];
+  let dir = pageDir;
+  while (dir !== appDir && dir.startsWith(appDir)) {
+    const layout = join(dir, "layout.tsx");
+    if (existsSync(layout)) layouts.push(layout);
+    dir = dirname(dir);
+  }
+  return layouts;
+}
+
 function rawTotal(c: ControlCounts): number {
   return c.button + c.input + c.select + c.textarea;
 }
@@ -442,9 +491,13 @@ export function auditWeb(repoRoot: string): AuditReport["web"] {
     const loading = ancestorState(pageDir, appDir, "loading.tsx");
     const error = ancestorState(pageDir, appDir, "error.tsx");
     const owner = webOwner(appRel);
+    const layoutReach = isRedirectOnly(cache.get(pageFile) as string)
+      ? []
+      : ancestorLayouts(pageDir, appDir).flatMap((layout) => collectReach(layout, webRoot, cache));
+    const isStatic = [...reach, ...layoutReach].every((file) => isStaticSource(cache.get(file) as string));
     const violations: string[] = [];
-    if (!loading.own) violations.push("rule 2: no own loading.tsx");
-    if (!error.own) violations.push("rule 2: no own error.tsx");
+    if (!loading.own && !isStatic) violations.push("rule 2: no own loading.tsx");
+    if (!error.own && !isStatic) violations.push("rule 2: no own error.tsx");
     const rawCount = rawTotal(controls);
     if (rawCount > 0) violations.push(`R13: ${rawCount} raw controls (${controls.inlineButtonClass} buttons with inline classes)`);
     if (rules.cardShadows > 0) violations.push(`rule 1: ${rules.cardShadows} shadowed rounded cards`);
@@ -455,8 +508,9 @@ export function auditWeb(repoRoot: string): AuditReport["web"] {
       route: routeOf(appRel),
       file: `apps/web/app/${appRel}`,
       owner,
-      loading: loading.own ? "own" : "missing",
-      error: error.own ? "own" : "missing",
+      loading: loading.own ? "own" : isStatic ? "static" : "missing",
+      error: error.own ? "own" : isStatic ? "static" : "missing",
+      static: isStatic,
       loadingInheritedFrom: loading.inheritedFrom,
       errorInheritedFrom: error.inheritedFrom,
       emptyStateUses,
@@ -485,6 +539,7 @@ export function auditWeb(repoRoot: string): AuditReport["web"] {
       scannedFiles: uniqueFiles.size,
       missingLoading: rows.filter((r) => r.loading === "missing").length,
       missingError: rows.filter((r) => r.error === "missing").length,
+      staticPages: rows.filter((r) => r.static).length,
     },
   };
 }
@@ -543,7 +598,7 @@ export function renderMarkdown(report: AuditReport): string {
   lines.push(
     `- Raw controls in reached web files: ${rawTotal(web.totals)} (${web.totals.button} button, ${web.totals.input} input, ${web.totals.select} select, ${web.totals.textarea} textarea); ${web.totals.inlineButtonClass} raw buttons carry an inline className.`,
   );
-  lines.push(`- Pages without their own loading.tsx: ${web.totals.missingLoading}; without their own error.tsx: ${web.totals.missingError}.`);
+  lines.push(`- Pages without their own loading.tsx: ${web.totals.missingLoading}; without their own error.tsx: ${web.totals.missingError}. Static pages (no fetch, await or data hook in the page or its local modules) are exempt: ${web.totals.staticPages}.`);
   lines.push(`- iOS files with views: ${ios.totals.files}, view structs: ${ios.totals.views}.`);
   lines.push(
     `- iOS: ${ios.totals.buttons} Button, ${ios.totals.adHocButtonStyles} ad-hoc button styles, ${ios.totals.contentUnavailableView} ContentUnavailableView, ${ios.totals.progressView} ProgressView, ${ios.totals.spacingLiterals} spacing literals.`,
@@ -551,14 +606,14 @@ export function renderMarkdown(report: AuditReport): string {
   lines.push(`- Rows per owning unit: ${Object.entries(report.byOwner).map(([k, v]) => `${k} ${v}`).join(", ")}.`, "");
   lines.push("## Web routes", "");
   lines.push(
-    "`loading` and `error` show `own` when the route has its own file, otherwise `missing` plus the nearest ancestor that covers it. Controls are raw `button/input/select/textarea` counts across the page and the local modules it imports, so shared components count under every page that uses them.",
+    "`loading` and `error` show `own` when the route has its own file, `static` when the page and its local modules fetch nothing (exempt), otherwise `missing` plus the nearest ancestor that covers it. Controls are raw `button/input/select/textarea` counts across the page and the local modules it imports, so shared components count under every page that uses them.",
     "",
   );
   lines.push("| Route | File | Loading | Error | Raw controls (b/i/s/t) | Violations | Owner |");
   lines.push("|---|---|---|---|---|---|---|");
   for (const p of web.pages) {
-    const load = p.loading === "own" ? "own" : `missing (${p.loadingInheritedFrom ?? "none"})`;
-    const err = p.error === "own" ? "own" : `missing (${p.errorInheritedFrom ?? "none"})`;
+    const load = p.loading === "missing" ? `missing (${p.loadingInheritedFrom ?? "none"})` : p.loading;
+    const err = p.error === "missing" ? `missing (${p.errorInheritedFrom ?? "none"})` : p.error;
     const c = p.controls;
     lines.push(
       `| \`${cell(p.route)}\` | \`${cell(p.file.replace("apps/web/app/", ""))}\` | ${load} | ${err} | ${c.button}/${c.input}/${c.select}/${c.textarea} | ${cell(p.violations.join("; ") || "none")} | ${p.owner ?? "UNOWNED"} |`,

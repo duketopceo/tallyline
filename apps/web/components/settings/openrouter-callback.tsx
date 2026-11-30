@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Notice, errorMessage, ghostBtn } from "./ui";
+import { buttonClass } from "@tallyline/silver-lining/react";
+import { Notice, errorMessage } from "./ui";
 
 type Phase = { kind: "working" } | { kind: "done"; model: string } | { kind: "failed"; message: string };
 
@@ -54,7 +55,7 @@ export function OpenRouterCallback({ code, state }: { code: string; state: strin
         </Notice>
       )}
       {phase.kind !== "working" && (
-        <Link href="/settings/ai" className={`${ghostBtn} mt-4 inline-block`}>
+        <Link href="/settings/ai" className={`${buttonClass({ variant: "secondary" })} mt-4`}>
           Back to AI settings
         </Link>
       )}

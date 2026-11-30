@@ -118,9 +118,10 @@ test.describe("Settings > Usage", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Usage" })).toBeVisible();
     // BILLING is off in e2e: self-hosted, nothing limited
     await expect(page.getByRole("heading", { name: "Self-hosted plan" })).toBeVisible();
-    await expect(page.getByText("Billing is off on this instance")).toBeVisible();
+    await expect(page.getByText("Billing is off on this instance").locator("visible=true")).toBeVisible();
     for (const label of ["Members", "Agents", "Agent runs this month", "API calls today", "Storage"]) {
-      await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+      // .first(): the Storage chart panel carries an h2 of the same name once the charts have loaded
+      await expect(page.getByRole("heading", { name: label, exact: true }).first()).toBeVisible();
     }
     await expect(page.getByRole("heading", { name: "Agent runs", exact: true })).toBeVisible({ timeout: 15_000 });
     // hand-built SVG charts: one labelled, keyboard-focusable plot per panel

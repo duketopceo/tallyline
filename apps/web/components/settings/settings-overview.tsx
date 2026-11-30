@@ -1,10 +1,11 @@
 import Link from "next/link";
+import { Button } from "@tallyline/silver-lining/react";
 import { IconChevron } from "@/components/app/icons";
 import { initials } from "@/lib/format";
 import type { SettingsSection } from "@/lib/settings-nav";
 
 const row =
-  "flex min-h-12 items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-2 focus-visible:bg-surface-2";
+  "flex min-h-12 items-center gap-3 px-4 py-2.5 text-left hover:bg-surface-1 focus-visible:bg-surface-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent";
 
 // /settings: the same shape as the iOS Settings sheet. Profile first, then the
 // grouped sections, then the destructive actions last.
@@ -25,7 +26,7 @@ export function SettingsOverview({
     <div className="mx-auto w-full max-w-2xl space-y-6 p-4 pb-12">
       <Link
         href="/settings/account"
-        className="flex items-center gap-4 rounded-md border border-lining bg-surface-1 p-4 hover:bg-surface-2"
+        className="flex items-center gap-4 border-y border-lining-faint px-4 py-4 hover:bg-surface-1"
       >
         <span
           aria-hidden="true"
@@ -50,7 +51,7 @@ export function SettingsOverview({
           >
             {s.label}
           </h2>
-          <ul className="divide-y divide-lining-faint overflow-hidden rounded-md border border-lining bg-surface-1">
+          <ul className="divide-y divide-lining-faint border-y border-lining-faint">
             {s.items.map((i) => {
               return (
                 <li key={i.href}>
@@ -77,7 +78,7 @@ export function SettingsOverview({
         >
           Danger zone
         </h2>
-        <ul className="divide-y divide-lining-faint overflow-hidden rounded-md border border-urgent bg-surface-1">
+        <ul className="divide-y divide-lining-faint border-y border-lining-bright">
           {isOwner && (
             <li>
               <Link href="/settings/workspace" className={row}>
@@ -93,10 +94,10 @@ export function SettingsOverview({
             </Link>
           </li>
           <li>
-            <form action="/api/logout" method="post">
-              <button type="submit" className={`${row} w-full text-body font-medium text-urgent`}>
+            <form action="/api/logout" method="post" className="px-4 py-2">
+              <Button type="submit" variant="danger">
                 Sign out
-              </button>
+              </Button>
             </form>
           </li>
         </ul>

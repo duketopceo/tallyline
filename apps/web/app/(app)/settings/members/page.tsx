@@ -22,7 +22,7 @@ export default async function MembersPage() {
       <SettingsHeader
         title="Members"
         actions={
-        <span className="font-mono text-[11px] text-ink-tertiary">
+        <span className="font-mono text-xs tabular-nums text-ink-tertiary">
           {rows.length} on this workspace
         </span>
         }

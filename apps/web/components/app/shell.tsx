@@ -10,6 +10,9 @@ import { useRunStream } from "../follow/run-stream";
 import { TallyMark } from "../tally-mark";
 import { useRegisterActions } from "./actions";
 import { NavIcon, railIconFor } from "./nav-icons";
+// Side-effect import: puts the shared segment error body in the chunk group every app route loads,
+// so the 30-odd per-route error.tsx files reuse one copy instead of each bundling their own.
+import "./segment-error";
 import { ProjectSwitcher } from "./project-switcher";
 import { useMeta } from "./providers";
 import { ThemeToggle } from "./theme-toggle";

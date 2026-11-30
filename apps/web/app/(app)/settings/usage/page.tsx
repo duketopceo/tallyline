@@ -47,7 +47,7 @@ function LimitBadge({ level }: { level: Level }) {
   const at = level === "at";
   return (
     <span
-      className={`inline-flex h-5 items-center gap-1 rounded-xs px-1.5 font-mono text-[11px] ${
+      className={`inline-flex h-5 items-center gap-1 rounded-xs px-1.5 font-mono text-micro ${
         at ? "bg-urgent-soft text-ink" : "bg-attention-soft text-ink"
       }`}
     >
@@ -84,9 +84,9 @@ function Stat({
         <h2 className="text-xs text-ink-subtle">{label}</h2>
         <LimitBadge level={level} />
       </div>
-      <p className="font-mono text-[17px] text-ink tabular-nums">
+      <p className="font-mono text-headline text-ink tabular-nums">
         {value}
-        {max ? <span className="text-[13px] text-ink-subtle"> of {num(max)}</span> : null}
+        {max ? <span className="text-body text-ink-subtle"> of {num(max)}</span> : null}
       </p>
       {pct !== null && (
         <div
@@ -106,7 +106,7 @@ function Stat({
           />
         </div>
       )}
-      {detail && <p className="text-[11px] text-ink-tertiary">{detail}</p>}
+      {detail && <p className="text-micro text-ink-tertiary">{detail}</p>}
     </div>
   );
 }
@@ -123,7 +123,7 @@ export default async function UsagePage() {
         title="Usage"
         actions={
           u && (
-            <span className="hidden font-mono text-[11px] text-ink-tertiary sm:inline">
+            <span className="hidden font-mono text-micro text-ink-tertiary sm:inline">
               last 30 days · UTC
             </span>
           )
@@ -141,10 +141,10 @@ export default async function UsagePage() {
       ) : (
         <>
           <section aria-labelledby="plan-heading" className="border-b border-lining-faint px-4 py-3">
-            <h2 id="plan-heading" className="text-[13px] font-medium text-ink">
+            <h2 id="plan-heading" className="text-body font-medium text-ink">
               {u.plan.planLabel} plan
             </h2>
-            <p className="mt-1 max-w-[72ch] text-[13px] text-ink-subtle">
+            <p className="mt-1 max-w-[72ch] text-body text-ink-subtle">
               {u.plan.enforced
                 ? "Limits apply to this workspace. When one is reached, Tallyline refuses the action and says which limit it hit; nothing already in the workspace is touched."
                 : "Billing is off on this instance, so nothing is limited. These numbers are for your own planning."}

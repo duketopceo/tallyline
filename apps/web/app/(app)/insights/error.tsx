@@ -2,6 +2,6 @@
 
 import { SegmentError } from "@/components/app/segment-error";
 
-export default function InsightsError({ reset }: { error: Error; reset: () => void }) {
-  return <SegmentError label="Insights" reset={reset} />;
+export default function InsightsError({ error, reset }: { error: Error; reset: () => void }) {
+  return <SegmentError label="Insights" error={error} reset={reset} />;
 }

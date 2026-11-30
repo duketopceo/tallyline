@@ -1,5 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
-import { cx, FOCUS_RING, TOUCH_HIT, TRANSITION_COLORS, TRANSITION_OPACITY, type Size } from "./shared.ts";
+import { cx, FOCUS_RING, TOUCH_HIT, TRANSITION_COLORS, type Size } from "./shared.ts";
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "disabled" | "children"> {
   /** Required accessible name. Shown with the shortcut in a tooltip on hover and keyboard focus. */
@@ -51,9 +51,10 @@ export function IconButton({
       <span
         aria-hidden
         className={cx(
-          "pointer-events-none absolute left-1/2 top-full z-40 mt-1 -translate-x-1/2 whitespace-nowrap rounded-sm bg-surface-2 px-2 py-1 text-xs text-ink opacity-0 shadow-tooltip",
-          "group-hover:opacity-100 group-has-[:focus-visible]:opacity-100",
-          TRANSITION_OPACITY,
+          "pointer-events-none absolute left-1/2 top-full z-40 mt-1 -translate-x-1/2 whitespace-nowrap rounded-sm bg-surface-2 px-2 py-1 text-xs text-ink shadow-tooltip",
+          // display, not opacity: a closed tooltip takes no layout, so a button near the right
+          // edge never widens the page on a narrow screen
+          "hidden group-hover:block group-has-[:focus-visible]:block",
         )}
       >
         {label}
