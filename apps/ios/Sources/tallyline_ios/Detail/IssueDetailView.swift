@@ -89,10 +89,13 @@ struct IssueDetailView: View {
                     .font(.tl(.body))
                     .foregroundStyle(Theme.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
-                    // selectable text is interactive: the 44 pt container is the element
                     .frame(maxWidth: .infinity, minHeight: TLMetrics.hitRegion, alignment: .topLeading)
-                    .accessibilityElement(children: .combine)
-                    .textSelection(.enabled)
+                    // copy through the menu, not text selection: selection makes the text
+                    // itself an interactive element sized to its glyphs (under 44 pt)
+                    .contentShape(Rectangle())
+                    .contextMenu {
+                        Button("Copy description") { UIPasteboard.general.string = desc }
+                    }
             }
         }
     }
