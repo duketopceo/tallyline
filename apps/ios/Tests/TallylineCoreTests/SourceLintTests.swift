@@ -16,12 +16,18 @@ final class SourceLintTests: XCTestCase {
         var out: [(String, String)] = []
         for sub in subpaths {
             let dir = root.appendingPathComponent(sub)
-            guard let walker = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil) else { continue }
+            guard let walker = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil) else {
+                XCTFail("Scanned directory is missing: \(sub)")
+                continue
+            }
+            var found = 0
             for case let url as URL in walker where url.pathExtension == "swift" {
                 if let text = try? String(contentsOf: url, encoding: .utf8) {
                     out.append((url.path.replacingOccurrences(of: root.path + "/", with: ""), text))
+                    found += 1
                 }
             }
+            if found == 0 { XCTFail("Scanned directory has no Swift files: \(sub)") }
         }
         return out
     }
@@ -39,6 +45,12 @@ final class SourceLintTests: XCTestCase {
 
     private var appFiles: [(path: String, text: String)] {
         swiftFiles(under: ["Sources/tallyline_ios", "Sources/TallylineDesign", "Extensions", "AppTarget"])
+    }
+
+    func testEveryExpectedDirectoryIsScanned() {
+        for sub in ["Sources/tallyline_ios", "Sources/TallylineDesign/Kit", "Sources/TallylineDesign/Components", "Extensions"] {
+            XCTAssertFalse(swiftFiles(under: [sub]).isEmpty, "\(sub) must be part of the scanned tree")
+        }
     }
 
     func testNoCustomGlassOutsideTheShell() {

@@ -9,7 +9,12 @@ export interface Screen {
   kind?: "out";
   /** The screenshot script takes the whole page for these. */
   full?: boolean;
+  /** Set only when the screen is expected to end on a different path. The gate asserts it. */
+  redirectsTo?: string;
 }
+
+/** Routes that only redirect to a screen already gated. They are not probed. */
+export const REDIRECT_ONLY: readonly { path: string; redirectsTo: string }[] = [{ path: "/projects", redirectsTo: "/overview" }];
 
 export const SCREENS: readonly Screen[] = [
   { name: "my-issues", path: "/my-issues" },
@@ -30,7 +35,6 @@ export const SCREENS: readonly Screen[] = [
   { name: "settings-agents", path: "/settings/agents" },
   { name: "overview", path: "/overview" },
   { name: "notifications", path: "/notifications" },
-  { name: "projects", path: "/projects" },
   { name: "project-updates", path: "/projects/:project/updates" },
   { name: "support", path: "/support" },
   { name: "welcome", path: "/welcome" },
@@ -71,4 +75,9 @@ export const THEMES = ["dark", "light"] as const;
 
 export function resolvePath(path: string, ids: { issue: string; project: string }): string {
   return path.replace(":issue", ids.issue).replace(":project", ids.project);
+}
+
+/** The pathname a screen must end on after navigation. */
+export function expectedPathname(screen: Screen, ids: { issue: string; project: string }): string {
+  return resolvePath(screen.redirectsTo ?? screen.path, ids);
 }

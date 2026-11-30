@@ -44,7 +44,7 @@ final class DesignGateTests: TallylineUITestCase {
     /// field sits in the tab bar's search accessory and clips its own placeholder.
     /// The app supplies only the prompt string; the field, its size and its font
     /// are the system's. Narrow on purpose: clipped text on the search field
-    /// element only, never another element or audit type on the Search screen.
+    /// element only, on whichever gated screen shows it, never another element or audit type.
     static func isSystemSearchFieldClip(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
         issue.auditType == .textClipped && issue.element?.elementType == .searchField
     }

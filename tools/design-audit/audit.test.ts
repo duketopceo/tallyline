@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SCREENS } from "../e2e/lib/screens.ts";
+import { REDIRECT_ONLY, SCREENS } from "../e2e/lib/screens.ts";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   type AuditReport,
@@ -340,7 +340,7 @@ describe("repository audit", () => {
   it("the design gate screen list covers every web route that renders with seeded data", () => {
     // routes that need a one-time token or a pre-bootstrap instance cannot render from seed data
     const needsExternalState = new Set(["/bootstrap", "/join/[token]", "/oauth/consent"]);
-    const gated = new Set(SCREENS.map((s) => s.path));
+    const gated = new Set([...SCREENS.map((s) => s.path), ...REDIRECT_ONLY.map((r) => r.path)]);
     const toGatePath = (route: string) => route.replace("[key]", ":issue").replace("[id]", ":project");
     const missing = report.web.pages.map((p) => p.route).filter((r) => !needsExternalState.has(r) && !gated.has(toGatePath(r)));
     expect(missing, "add these routes to tools/e2e/lib/screens.ts").toEqual([]);

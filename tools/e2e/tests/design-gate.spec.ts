@@ -2,7 +2,6 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { followCore } from "../../../apps/web/lib/follow-test-fixtures";
 import {
   FONT_FAMILIES,
-  PROBES,
   probeAxe,
   probeClipping,
   probeFonts,
@@ -10,9 +9,9 @@ import {
   probeOverflow,
   probeRowHeight,
   runProbes,
-  type ProbeResult,
 } from "../lib/layout-probes";
-import { resolvePath, SCREENS, THEMES, VIEWPORTS } from "../lib/screens";
+import { describeFailures } from "../lib/describe-failures";
+import { expectedPathname, resolvePath, SCREENS, THEMES, VIEWPORTS } from "../lib/screens";
 import { forceTheme, SAME_ORIGIN } from "./helpers";
 
 // Design gate (R24, R27): every primary screen at 1440x900 and 390x844, in both themes, through
@@ -22,21 +21,12 @@ import { forceTheme, SAME_ORIGIN } from "./helpers";
 // Run with `pnpm test:design-gate` (the design-gate project). `pnpm test:e2e` runs this project
 // first, then the rest, in one Playwright run.
 
-function describeFailures(result: ProbeResult): string[] {
-  const out: string[] = [];
-  for (const p of PROBES) {
-    const n = result[p].length;
-    if (n > 0) out.push(`${p}: ${n} violation(s)\n    ${result[p].slice(0, 8).join("\n    ")}`);
-  }
-  return out;
-}
-
 async function settle(page: Page) {
   await page.waitForLoadState("networkidle");
   await page.addStyleTag({ content: "nextjs-portal{display:none!important}" });
 }
 
-const targets = SCREENS.map((s) => ({ key: s.name, path: s.path, out: s.kind === "out" }));
+const targets = SCREENS.map((s) => ({ key: s.name, path: s.path, out: s.kind === "out", screen: s }));
 
 const IDS = { issue: "", project: "" };
 
@@ -134,6 +124,10 @@ test.describe("@design-gate screens", () => {
         try {
           const res = await page.goto(resolvePath(target.path, IDS));
           expect(res?.status(), `${target.path} status`).toBeLessThan(400);
+          await page.waitForLoadState("load");
+          expect(new URL(page.url()).pathname, `${target.path} must end on its own path (a redirect probes the wrong page)`).toBe(
+            expectedPathname(target.screen, IDS),
+          );
           await settle(page);
           const failures: string[] = [];
           for (const theme of THEMES) {
