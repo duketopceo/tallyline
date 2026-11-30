@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { forceTheme } from "./helpers";
+import { forceTheme, hydrated } from "./helpers";
 
 const API = `http://localhost:${process.env.E2E_API_PORT ?? "4100"}`;
 const DAY = 86_400_000;
@@ -111,6 +111,8 @@ test("push view: full screen, window keys, Esc returns to the roadmap", async ({
 test("Shift+P opens the push view from the roadmap", async ({ page }) => {
   await page.goto("/roadmap");
   await expect(page.getByTestId("pulse-band")).toBeVisible();
+  // the band is server-rendered; Shift+P is handled once the roadmap client hydrates
+  await hydrated(page);
   await page.keyboard.press("Shift+P");
   await expect(page).toHaveURL(/\/roadmap\?push=1$/);
   await expect(page.getByTestId("push-view")).toBeVisible();

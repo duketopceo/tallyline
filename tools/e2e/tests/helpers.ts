@@ -91,3 +91,11 @@ export async function forceTheme(page: Page, theme: ForcedTheme) {
   // colour transitions (<=150ms) must finish before axe samples contrast
   await page.waitForTimeout(400);
 }
+
+/** Waits until the client has hydrated: the shell's ready marker is set and React has
+ * dropped the streamed, not yet hydrated copy of the page. Server-rendered markup is
+ * visible before that, but key handlers registered in effects are not attached yet. */
+export async function hydrated(page: Page): Promise<void> {
+  await page.waitForSelector("[data-qc-ready]", { timeout: 20_000 });
+  await page.waitForFunction(() => !document.querySelector("body > div[hidden][id^='S:']"));
+}
