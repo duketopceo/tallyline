@@ -5,13 +5,9 @@
     },
     "board": {
       "clipping": 1,
-      "kit-controls": 5
+      "kit-controls": 4
     },
     "cycle": {
-      "kit-controls": 1
-    },
-    "insights": {
-      "clipping": 1,
       "kit-controls": 1
     },
     "issue": {
@@ -20,7 +16,7 @@
     },
     "issues": {
       "clipping": 1,
-      "kit-controls": 6
+      "kit-controls": 5
     },
     "landing": {
       "clipping": 1
@@ -52,7 +48,7 @@
     },
     "roadmap": {
       "clipping": 1,
-      "kit-controls": 9
+      "kit-controls": 8
     },
     "settings-members": {
       "kit-controls": 2
