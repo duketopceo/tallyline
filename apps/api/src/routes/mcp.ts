@@ -14,7 +14,7 @@ import {
   isOAuthAccessToken,
   type OAuthAccess,
 } from "../services/mcp-oauth.js";
-import { PRM_URL } from "./mcp-oauth.js";
+import { resolveMcpSurface } from "../services/mcp-public-surface.js";
 
 // Remote MCP endpoint (PLAN-010): Streamable HTTP, stateless, JSON responses.
 // The tool surface is the one in apps/mcp-server (createMcpServer) — nothing
@@ -40,11 +40,12 @@ function challenge(parts: Record<string, string>): string {
 }
 
 function unauthorized(c: Context, error?: { code: string; description: string }) {
+  const prmUrl = resolveMcpSurface(c).prmUrl;
   c.header(
     "WWW-Authenticate",
     challenge({
       ...(error ? { error: error.code, error_description: error.description } : {}),
-      resource_metadata: PRM_URL,
+      resource_metadata: prmUrl,
       scope: "read write",
     }),
   );
@@ -139,12 +140,13 @@ export const mcpRoutes = new Hono()
       // re-authorize for `write`
       const mutating = mutatingCalls(parsed);
       if (mutating.length > 0 && !access.scopes.includes("write")) {
+        const prmUrl = resolveMcpSurface(c).prmUrl;
         c.header(
           "WWW-Authenticate",
           challenge({
             error: "insufficient_scope",
             scope: "write",
-            resource_metadata: PRM_URL,
+            resource_metadata: prmUrl,
             error_description: `tool '${mutating[0]}' requires the write scope`,
           }),
         );

@@ -17,6 +17,7 @@ import {
   workspaces,
 } from "../db/schema.js";
 import { config_ } from "../env.js";
+import { allMcpResources, issuerForResource } from "./mcp-public-surface.js";
 import { safeGetText } from "../lib/net-guard.js";
 import { clock } from "./clock.js";
 import { assertWithinLimit, PlanLimitError } from "./entitlements.js";
@@ -113,8 +114,11 @@ export function normalizeResource(resource: string): string {
   return resource.replace(/\/+$/, "");
 }
 
+const allowedResources = (): Set<string> =>
+  new Set(allMcpResources().map((r) => normalizeResource(r)));
+
 export function resourceMatches(resource: string | undefined | null): boolean {
-  return !!resource && normalizeResource(resource) === RESOURCE;
+  return !!resource && allowedResources().has(normalizeResource(resource));
 }
 
 /**
@@ -438,12 +442,14 @@ export async function createAuthRequest(p: AuthorizeParams): Promise<string> {
 export function clientRedirect(
   redirectUri: string,
   params: Record<string, string | undefined>,
+  resource?: string,
 ): string {
   const u = new URL(redirectUri);
   for (const [k, v] of Object.entries(params)) {
     if (v !== undefined) u.searchParams.set(k, v);
   }
-  u.searchParams.set("iss", ISSUER);
+  const iss = resource ? issuerForResource(resource) : ISSUER;
+  u.searchParams.set("iss", iss);
   return u.toString();
 }
 
@@ -601,11 +607,15 @@ export async function decideConsent(
   if (!claimed) throw new OAuthError("invalid_request", "authorization request already used", 404);
 
   if (!input.approve) {
-    return clientRedirect(req.redirectUri, {
-      error: "access_denied",
-      error_description: "the user denied the request",
-      state: req.state ?? undefined,
-    });
+    return clientRedirect(
+      req.redirectUri,
+      {
+        error: "access_denied",
+        error_description: "the user denied the request",
+        state: req.state ?? undefined,
+      },
+      req.resource,
+    );
   }
 
   if (!input.workspaceSlug) throw new OAuthError("invalid_request", "choose a workspace");
@@ -700,7 +710,7 @@ export async function decideConsent(
     redirectUri: req.redirectUri,
     expiresAt: new Date(clock.ms() + CODE_TTL_MS),
   });
-  return clientRedirect(req.redirectUri, { code, state: req.state ?? undefined });
+  return clientRedirect(req.redirectUri, { code, state: req.state ?? undefined }, req.resource);
 }
 
 // ── token endpoint ──────────────────────────────────────────────────────
@@ -963,7 +973,7 @@ export async function accessFromToken(token: string): Promise<OAuthAccess | null
       ),
     );
   if (!row) return null;
-  if (normalizeResource(row.resource) !== RESOURCE) return null;
+  if (!allowedResources().has(normalizeResource(row.resource))) return null;
   if (!(await memberOf(row.userId, row.workspaceId))) return null;
   void db
     .update(oauthGrants)

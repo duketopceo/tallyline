@@ -3,9 +3,7 @@ import { cors } from "hono/cors";
 import { config_ } from "../env.js";
 import { authLimiter, createRateLimiter } from "../lib/rate-limit.js";
 import {
-  ISSUER,
   OAuthError,
-  RESOURCE,
   SUPPORTED_SCOPES,
   assertChallenge,
   clientRedirect,
@@ -19,6 +17,7 @@ import {
   resourceMatches,
   revokePresentedToken,
 } from "../services/mcp-oauth.js";
+import { defaultMcpSurface, resolveMcpSurface, type McpSurface } from "../services/mcp-public-surface.js";
 
 // Public OAuth 2.1 authorization-server surface for the remote MCP endpoint:
 // discovery documents, /oauth/authorize (validates, then hands the browser to
@@ -26,8 +25,9 @@ import {
 // /oauth/revoke (RFC 7009). The consent decision itself lives in
 // mcp-oauth-admin.ts (cookie-session API behind /v1).
 
-export const PRM_PATH = `/.well-known/oauth-protected-resource${new URL(RESOURCE).pathname.replace(/\/+$/, "")}`;
-export const PRM_URL = `${ISSUER}${PRM_PATH}`;
+const defaultSurface = defaultMcpSurface();
+export const PRM_PATH = defaultSurface.prmPath;
+export const PRM_URL = defaultSurface.prmUrl;
 
 function noStore(c: Context) {
   c.header("cache-control", "no-store");
@@ -42,10 +42,10 @@ function oauthJsonError(c: Context, err: OAuthError) {
   );
 }
 
-function protectedResourceMetadata() {
+function protectedResourceMetadata(surface: McpSurface) {
   return {
-    resource: RESOURCE,
-    authorization_servers: [ISSUER],
+    resource: surface.resource,
+    authorization_servers: [surface.issuer],
     scopes_supported: [...SUPPORTED_SCOPES],
     bearer_methods_supported: ["header"],
     resource_name: "Tallyline",
@@ -53,13 +53,13 @@ function protectedResourceMetadata() {
   };
 }
 
-export function authorizationServerMetadata() {
+export function authorizationServerMetadata(surface: McpSurface = defaultSurface) {
   return {
-    issuer: ISSUER,
-    authorization_endpoint: `${ISSUER}/oauth/authorize`,
-    token_endpoint: `${ISSUER}/oauth/token`,
-    registration_endpoint: `${ISSUER}/oauth/register`,
-    revocation_endpoint: `${ISSUER}/oauth/revoke`,
+    issuer: surface.issuer,
+    authorization_endpoint: `${surface.issuer}/oauth/authorize`,
+    token_endpoint: `${surface.issuer}/oauth/token`,
+    registration_endpoint: `${surface.issuer}/oauth/register`,
+    revocation_endpoint: `${surface.issuer}/oauth/revoke`,
     scopes_supported: [...SUPPORTED_SCOPES],
     response_types_supported: ["code"],
     response_modes_supported: ["query"],
@@ -133,17 +133,18 @@ export function buildMcpOAuthRoutes(opts: OAuthRouteOptions = {}) {
     .use("/oauth/revoke", open)
     .get("/.well-known/oauth-protected-resource", (c) => {
       c.header("cache-control", "public, max-age=300");
-      return c.json(protectedResourceMetadata());
+      return c.json(protectedResourceMetadata(resolveMcpSurface(c)));
     })
     .get(PRM_PATH, (c) => {
       c.header("cache-control", "public, max-age=300");
-      return c.json(protectedResourceMetadata());
+      return c.json(protectedResourceMetadata(resolveMcpSurface(c)));
     })
     .get("/.well-known/oauth-authorization-server", (c) => {
       c.header("cache-control", "public, max-age=300");
-      return c.json(authorizationServerMetadata());
+      return c.json(authorizationServerMetadata(resolveMcpSurface(c)));
     })
     .get("/oauth/authorize", limiter, async (c) => {
+      const surface = resolveMcpSurface(c);
       const q = c.req.query();
       noStore(c);
       // 1. nothing below may redirect to a URI we have not validated, so
@@ -174,11 +175,15 @@ export function buildMcpOAuthRoutes(opts: OAuthRouteOptions = {}) {
       // 2. from here errors go back to the (now trusted) redirect URI
       const fail = (error: string, description: string) =>
         c.redirect(
-          clientRedirect(redirectUri!, {
-            error,
-            error_description: description,
-            state: q.state,
-          }),
+          clientRedirect(
+            redirectUri!,
+            {
+              error,
+              error_description: description,
+              state: q.state,
+            },
+            surface.resource,
+          ),
           302,
         );
       if (q.response_type !== "code") {
@@ -191,7 +196,7 @@ export function buildMcpOAuthRoutes(opts: OAuthRouteOptions = {}) {
         throw err;
       }
       if (q.resource !== undefined && !resourceMatches(q.resource)) {
-        return fail("invalid_target", `resource must be ${RESOURCE}`);
+        return fail("invalid_target", `resource must be one of the configured MCP resource URLs`);
       }
       let scopes;
       try {
@@ -206,7 +211,7 @@ export function buildMcpOAuthRoutes(opts: OAuthRouteOptions = {}) {
         scopes,
         state: q.state?.slice(0, 2048),
         codeChallenge: q.code_challenge!,
-        resource: RESOURCE,
+        resource: q.resource !== undefined ? q.resource : surface.resource,
       });
       return c.redirect(
         `${config_.webUrl}/oauth/consent?request=${encodeURIComponent(id)}`,
