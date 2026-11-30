@@ -83,7 +83,11 @@ cp "$ROOT/ci/ExportOptions.plist" "$EXPORT_PLIST"
 rm -rf "$EXPORT_DIR"
 
 echo "→ Export App Store IPA"
-xcodebuild \
+# The IPA step runs /usr/bin/rsync (openrsync) with -E, and its receiving side is
+# whatever `rsync` PATH finds first. A Homebrew rsync 3.x rejects
+# --extended-attributes and the export fails with "Copy failed", so the system
+# tools go first for this step only.
+PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH" xcodebuild \
   -exportArchive \
   -archivePath "$ARCHIVE" \
   -exportPath "$EXPORT_DIR" \
