@@ -45,7 +45,7 @@ final class DesignGateTests: TallylineUITestCase {
     static let exceptions: [String: Set<String>] = [
         "issues": ["dynamicType"],
         "review": ["dynamicType", "textClipped"],
-        "search": ["dynamicType", "textClipped"],
+        "search": ["textClipped"],
     ]
 
     /// The same, for the largest accessibility text size. Shrink only.
