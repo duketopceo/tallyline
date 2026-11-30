@@ -40,6 +40,37 @@ warnMissingProviderSecrets({
 
 const apiBaseUrl = env("API_BASE_URL", "http://localhost:4000").replace(/\/+$/, "");
 
+/** Comma-separated https origins only (no path); used for extra MCP/OAuth public hostnames. */
+function parseMcpPublicOrigins(raw: string): string[] {
+  const trimmed = raw.trim();
+  if (!trimmed) return [];
+  const out: string[] = [];
+  for (const part of trimmed.split(",")) {
+    const item = part.trim();
+    if (!item) continue;
+    let u: URL;
+    try {
+      u = new URL(item);
+    } catch {
+      throw new Error(`MCP_PUBLIC_ORIGINS: invalid URL: ${item}`);
+    }
+    if (u.protocol !== "https:") {
+      throw new Error(`MCP_PUBLIC_ORIGINS: must use https: ${item}`);
+    }
+    if (u.username || u.password || u.hash) {
+      throw new Error(`MCP_PUBLIC_ORIGINS: must not include userinfo or fragment: ${item}`);
+    }
+    if (u.pathname !== "/" && u.pathname !== "") {
+      throw new Error(`MCP_PUBLIC_ORIGINS: must be an origin without a path: ${item}`);
+    }
+    if (u.search) {
+      throw new Error(`MCP_PUBLIC_ORIGINS: must not include a query: ${item}`);
+    }
+    out.push(`${u.protocol}//${u.host}`);
+  }
+  return [...new Set(out)];
+}
+
 export const config_ = {
   port: Number(env("API_PORT", "4000")),
   databaseUrl: env(
@@ -85,6 +116,8 @@ export const config_ = {
   // issuer is apiBaseUrl; the resource is the canonical MCP endpoint URL that
   // access tokens are audience-bound to.
   mcpResourceUrl: env("MCP_RESOURCE_URL", `${apiBaseUrl}/mcp`).replace(/\/+$/, ""),
+  // Extra https origins that serve the same MCP + OAuth AS (Host must match).
+  mcpPublicOrigins: parseMcpPublicOrigins(env("MCP_PUBLIC_ORIGINS", "")),
   // browser Origins allowed to call /mcp (DNS-rebinding guard); requests with
   // no Origin (every non-browser MCP client) are always allowed
   mcpAllowedOrigins: env(

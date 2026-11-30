@@ -110,9 +110,9 @@ crash the server.
 ## Remote endpoint with OAuth (hosted)
 
 The API also serves the same tool surface over Streamable HTTP at
-`/mcp` (for the hosted cloud, `https://api.tallyline.app/mcp`) and acts as its
-own OAuth 2.1 authorization server, so Claude, ChatGPT/Codex and other remote
-MCP clients connect with a browser sign-in instead of a pasted key. The tool
+`/mcp` and acts as its own OAuth 2.1 authorization server, so Claude,
+ChatGPT/Codex, Cursor and other remote MCP clients connect with a browser
+sign-in instead of a pasted key. The tool
 definitions are not forked: `apps/mcp-server/src/lib.ts` exports
 `createMcpServer`, and the API mounts it. stdio and `--http` modes above are
 unchanged.
@@ -130,11 +130,11 @@ per-request-metadata transport, so clients that send it fall back to
 
 | Piece | URL (cloud) |
 | --- | --- |
-| MCP endpoint (connector URL) | `https://api.tallyline.app/mcp` |
+| MCP endpoint (connector URL) | `https://api.tallyline.app/mcp` — or, for server-side connectors blocked by Bot Fight Mode on the primary zone, `https://tallyline-mcp.pacehq-apps.com/mcp` (same process; OAuth metadata follows the hostname you use) |
 | Protected resource metadata | `/.well-known/oauth-protected-resource` and `/.well-known/oauth-protected-resource/mcp` |
 | Authorization server metadata | `/.well-known/oauth-authorization-server` |
 | Authorize / token / register / revoke | `/oauth/authorize`, `/oauth/token`, `/oauth/register`, `/oauth/revoke` |
-| Consent page | `<WEB_URL>/oauth/consent` |
+| Consent page | `<WEB_URL>/oauth/consent` (always the main web origin — `https://tallyline.app` in prod) |
 
 Behaviour:
 
@@ -164,10 +164,14 @@ Behaviour:
   `DELETE /v1/workspaces/:ws/oauth/grants/:id`. Audit rows are written to
   `events` with `entity_type = oauth_grant`.
 
-Env: `API_BASE_URL` (the issuer), `WEB_URL` (consent page), optional
-`MCP_RESOURCE_URL` (default `<API_BASE_URL>/mcp`) and `MCP_ALLOWED_ORIGINS`
-(browser origins allowed at `/mcp`; default `https://claude.ai,https://chatgpt.com`;
-requests with no `Origin` are always allowed).
+Env: `API_BASE_URL` (default issuer on the canonical API host), `WEB_URL`
+(consent page), optional `MCP_RESOURCE_URL` (default `<API_BASE_URL>/mcp`),
+`MCP_PUBLIC_ORIGINS` (comma-separated `https` origins that may also serve MCP +
+OAuth — metadata and tokens follow the request `Host` when it matches), and
+`MCP_ALLOWED_ORIGINS` (browser origins allowed at `/mcp`; default
+`https://claude.ai,https://chatgpt.com`; requests with no `Origin` are always
+allowed). REST, login, and webhooks stay on `API_BASE_URL`; only MCP/OAuth
+discovery adapts per allowlisted hostname.
 
 Client requirements this was built against: Claude (custom connectors) needs
 a `401` + `resource_metadata` challenge, `resource` equal to the URL the user
