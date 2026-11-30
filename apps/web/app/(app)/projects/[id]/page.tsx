@@ -14,9 +14,10 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   const me = await api<Me>("/v1/auth/me");
   if (!me.data) return <main className="p-8 text-sm text-ink-subtle">Not signed in.</main>;
-  const role = me.data.memberships.find((m) => m.workspaceSlug === me.data!.workspaceSlug)?.role;
+  const { workspaceSlug, memberships } = me.data;
+  const role = memberships.find((m) => m.workspaceSlug === workspaceSlug)?.role;
   const canAdmin = role === "owner" || role === "admin";
-  const projectsRes = await api<{ projects?: RoadmapProject[] }>(`/v1/workspaces/${me.data.workspaceSlug}/projects`);
+  const projectsRes = await api<{ projects?: RoadmapProject[] }>(`/v1/workspaces/${workspaceSlug}/projects`);
   if (!projectsRes.ok) {
     return (
       <main className="flex min-h-0 flex-1 flex-col">
