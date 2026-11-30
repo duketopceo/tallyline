@@ -24,6 +24,9 @@ public enum TLFont {
     /// two points above the web body. Every other style keeps its web size.
     private static let phoneBody = SilverLiningType.title.size
 
+    /// `micro` is bound to `.caption`, not `.caption2`: the Dynamic Type audit
+    /// reports any font bound to `.caption2` as only partially scaling (it sits
+    /// at 11 pt across the smallest categories), while `.caption` passes.
     private static func spec(_ style: TLTextStyle) -> Spec {
         switch style {
         case .display: Spec(face: BrandFonts.uiSemiBold, size: SilverLiningType.size2xl.size, relativeTo: .title2, isMono: false)
@@ -32,7 +35,7 @@ public enum TLFont {
         case .bodyLg, .body: Spec(face: BrandFonts.uiRegular, size: phoneBody, relativeTo: .body, isMono: false)
         case .bodyStrong, .button: Spec(face: BrandFonts.uiMedium, size: phoneBody, relativeTo: .body, isMono: false)
         case .caption: Spec(face: BrandFonts.uiRegular, size: SilverLiningType.xs.size, relativeTo: .caption, isMono: false)
-        case .micro: Spec(face: BrandFonts.uiMedium, size: SilverLiningType.micro.size, relativeTo: .caption2, isMono: false)
+        case .micro: Spec(face: BrandFonts.uiMedium, size: SilverLiningType.micro.size, relativeTo: .caption, isMono: false)
         case .mono: Spec(face: BrandFonts.monoRegular, size: SilverLiningType.body.size, relativeTo: .footnote, isMono: true)
         case .monoSm: Spec(face: BrandFonts.monoRegular, size: SilverLiningType.xs.size, relativeTo: .caption, isMono: true)
         }

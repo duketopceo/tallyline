@@ -18,11 +18,12 @@ struct InstancePickerView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 24) {
-                    VStack(spacing: 8) {
+                VStack(spacing: Theme.spacing6) {
+                    VStack(spacing: Theme.spacing2) {
                         Text("tallyline")
-                            .font(.title.bold())
+                            .font(.tl(.display))
                         Text("Sign in to a workspace")
+                            .font(.tl(.body))
                             .foregroundStyle(Theme.inkMuted)
                     }
 
@@ -38,52 +39,42 @@ struct InstancePickerView: View {
                     // Accessibility audit: hit area ≥ 44×44; prefer a tall control
                     // so default Dynamic Type still clears the gate.
                     .frame(maxWidth: .infinity, minHeight: 48)
-                    .padding(.horizontal, 24)
+                    .padding(.horizontal, Theme.spacing6)
                     .disabled(appleBusy)
 
                     if let error = session.lastError {
                         Text(error)
-                            .font(.callout)
+                            .font(.tl(.body))
                             .foregroundStyle(Theme.urgent)
                             .multilineTextAlignment(.center)
-                            .padding(.horizontal)
+                            .padding(.horizontal, Theme.spacing4)
                     }
 
                     Button {
                         showSelfHost.toggle()
                     } label: {
                         Text(showSelfHost ? "Hide self-hosted options" : "Self-hosted or pairing code")
-                            .font(.callout)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                            .contentShape(Rectangle())
+                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(Theme.inkMuted)
-                    .padding(.horizontal, 24)
+                    .tlButtonStyle(.ghost)
+                    .padding(.horizontal, Theme.spacing6)
 
                     if showSelfHost {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Server")
-                                .font(.caption)
-                                .foregroundStyle(Theme.inkSubtle)
-                            TextField("https://api.tallyline.app", text: $serverText, axis: .vertical)
-                                .textFieldStyle(.roundedBorder)
-                                .keyboardType(.URL)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                        }
-                        .padding(.horizontal)
+                        TLField("Server", text: $serverText, prompt: "https://api.tallyline.app")
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .padding(.horizontal, Theme.spacing4)
                         NavigationLink(value: "pair") {
                             Text("Continue with pairing")
                                 .frame(maxWidth: .infinity)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(Theme.accent)
-                        .padding(.horizontal)
+                        .tlButtonStyle(.primary)
+                        .padding(.horizontal, Theme.spacing4)
                         .disabled(URL(string: normalizedServer) == nil)
                     }
                 }
-                .padding(.vertical, 48)
+                .padding(.vertical, Theme.spacing8)
                 .frame(maxWidth: .infinity)
             }
             .navigationDestination(for: String.self) { _ in
@@ -156,45 +147,34 @@ struct PairView: View {
     @State private var showScanner = false
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: Theme.spacing6) {
             Spacer()
             Text("Pair this device")
-                .font(.title2.bold())
+                .font(.tl(.headline))
             Text("In the web app, open Settings → Devices and create a pairing code.")
-                .font(.callout)
+                .font(.tl(.body))
                 .foregroundStyle(Theme.inkMuted)
                 .multilineTextAlignment(.center)
-                .padding(.horizontal)
-            VStack(spacing: 12) {
-                TextField("tlpair_…", text: $code)
-                    .textFieldStyle(.roundedBorder)
+                .padding(.horizontal, Theme.spacing4)
+            VStack(spacing: Theme.spacing3) {
+                TLField("Pairing code", text: $code, prompt: "tlpair_…")
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.body.monospaced())
-                Button {
-                    showScanner = true
-                } label: {
-                    Label("Scan QR code", systemImage: "qrcode.viewfinder")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-                Button {
+                TLButton("Scan QR code", variant: .secondary) { showScanner = true }
+                    .frame(maxWidth: .infinity)
+                TLButton("Pair device", loadingTitle: "Pairing", variant: .primary, isLoading: busy) {
                     Task { await redeem() }
-                } label: {
-                    if busy { ProgressView().frame(maxWidth: .infinity) }
-                    else { Text("Pair device").frame(maxWidth: .infinity) }
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(Theme.accent)
+                .frame(maxWidth: .infinity)
                 .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || busy)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, Theme.spacing4)
             if let error = session.lastError {
                 Text(error)
-                    .font(.callout)
+                    .font(.tl(.body))
                     .foregroundStyle(Theme.urgent)
                     .multilineTextAlignment(.center)
-                    .padding(.horizontal)
+                    .padding(.horizontal, Theme.spacing4)
             }
             Spacer()
         }

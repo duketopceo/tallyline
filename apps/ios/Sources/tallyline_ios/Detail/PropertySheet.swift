@@ -32,22 +32,24 @@ struct PropertySheet: View {
 
     var body: some View {
         NavigationStack {
-            List {
+            SettingsPage {
                 if let clearTitle, !allowsMultiple {
-                    Button {
-                        onCommit([])
-                        dismiss()
-                    } label: {
-                        row(PropertyOption(id: "", title: clearTitle, systemImage: "minus.circle"), selected: selection.isEmpty)
+                    SettingsGroup {
+                        TLRow(action: {
+                            onCommit([])
+                            dismiss()
+                        }) {
+                            row(PropertyOption(id: "", title: clearTitle, systemImage: "minus.circle"), selected: selection.isEmpty)
+                        }
                     }
                 }
                 ForEach(groups) { group in
-                    Section {
+                    SettingsGroup(header: group.title) {
                         ForEach(group.options) { option in
-                            Button { tap(option) } label: { row(option, selected: chosen.contains(option.id)) }
+                            TLRow(action: { tap(option) }) {
+                                row(option, selected: chosen.contains(option.id))
+                            }
                         }
-                    } header: {
-                        if let title = group.title { Text(title) }
                     }
                 }
             }
@@ -56,13 +58,13 @@ struct PropertySheet: View {
             .toolbar {
                 if allowsMultiple {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") {
+                        TLIconButton(systemName: "checkmark", label: "Done") {
                             onCommit(chosen)
                             dismiss()
                         }
                     }
                 } else {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .cancellationAction) { TLIconButton(systemName: "xmark", label: "Cancel") { dismiss() } }
                 }
             }
         }
@@ -71,21 +73,28 @@ struct PropertySheet: View {
     }
 
     private func row(_ option: PropertyOption, selected: Bool) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: Theme.spacing3) {
             if let symbol = option.systemImage {
-                Image(systemName: symbol).foregroundStyle(Theme.inkMuted).frame(width: 24)
+                Image(systemName: symbol).foregroundStyle(Theme.inkMuted).frame(minWidth: Theme.spacing6)
             }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(option.title).foregroundStyle(Theme.ink)
+            VStack(alignment: .leading, spacing: Theme.spacing1) {
+                Text(option.title)
+                    .font(.tl(.body))
+                    .foregroundStyle(Theme.ink)
+                    .fixedSize(horizontal: false, vertical: true)
                 if let detail = option.detail {
-                    Text(detail).font(.caption).foregroundStyle(Theme.inkMuted)
+                    Text(detail)
+                        .font(.tl(.caption))
+                        .foregroundStyle(Theme.inkMuted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Spacer()
+            Spacer(minLength: Theme.spacing2)
             if selected {
                 Image(systemName: "checkmark").foregroundStyle(Theme.accent)
             }
         }
+        .frame(minHeight: TLMetrics.hitRegion)
         .contentShape(Rectangle())
     }
 

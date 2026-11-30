@@ -26,18 +26,21 @@ final class FontRegistrationTests: XCTestCase {
         })
     }
 
-    /// Fonts listed in project.yml's app target, widget target, xtool.yml and the
-    /// two Info.plists must be the same set. Returns what differs.
-    static func agreementProblems(projectYML: String, xtoolYML: String, appPlist: String, widgetPlist: String, expected: Set<String>, files: (String) -> Set<String>, plistFiles: (String) -> Set<String>) -> [String] {
+    /// Fonts listed in project.yml's app target, widget and share targets, xtool.yml and the
+    /// three Info.plists must be the same set. Returns what differs.
+    static func agreementProblems(projectYML: String, xtoolYML: String, appPlist: String, widgetPlist: String, sharePlist: String, expected: Set<String>, files: (String) -> Set<String>, plistFiles: (String) -> Set<String>) -> [String] {
         let sections = projectYML.components(separatedBy: "\n  Tallyline")
         let app = sections.first { $0.hasPrefix(":") } ?? ""
         let widgets = sections.first { $0.hasPrefix("Widgets:") } ?? ""
+        let share = sections.first { $0.hasPrefix("Share:") } ?? ""
         let sets: [(String, Set<String>)] = [
             ("project.yml app target", files(app)),
             ("project.yml widget target", files(widgets)),
+            ("project.yml share target", files(share)),
             ("xtool.yml", files(xtoolYML)),
             ("Info.plist UIAppFonts", plistFiles(appPlist)),
             ("widget Info.plist UIAppFonts", plistFiles(widgetPlist)),
+            ("share Info.plist UIAppFonts", plistFiles(sharePlist)),
         ]
         return sets.compactMap { name, set in
             set == expected ? nil : "\(name) lists \(set.sorted()), expected \(expected.sorted())"
@@ -56,7 +59,7 @@ final class FontRegistrationTests: XCTestCase {
     func testEveryFontIsListedWhereItShips() throws {
         let problems = Self.agreementProblems(
             projectYML: try read("project.yml"), xtoolYML: try read("xtool.yml"),
-            appPlist: try read("Info.plist"), widgetPlist: try read("Extensions/Widgets/Info.plist"),
+            appPlist: try read("Info.plist"), widgetPlist: try read("Extensions/Widgets/Info.plist"), sharePlist: try read("Extensions/Share/Info.plist"),
             expected: expected, files: fontFiles, plistFiles: plistFonts
         )
         XCTAssertEqual(problems, [])
@@ -69,7 +72,7 @@ final class FontRegistrationTests: XCTestCase {
         XCTAssertNotEqual(drifted, project)
         let problems = Self.agreementProblems(
             projectYML: drifted, xtoolYML: try read("xtool.yml"),
-            appPlist: try read("Info.plist"), widgetPlist: try read("Extensions/Widgets/Info.plist"),
+            appPlist: try read("Info.plist"), widgetPlist: try read("Extensions/Widgets/Info.plist"), sharePlist: try read("Extensions/Share/Info.plist"),
             expected: expected, files: fontFiles, plistFiles: plistFonts
         )
         XCTAssertFalse(problems.isEmpty, "A font in project.yml and not in xtool.yml must fail the agreement")
@@ -94,7 +97,7 @@ final class FontRegistrationTests: XCTestCase {
         let project = try read("project.yml")
         for name in BrandFonts.licenceFiles {
             XCTAssertTrue(xtool.contains(name), "\(name) missing from xtool.yml")
-            XCTAssertEqual(project.components(separatedBy: "Resources/Fonts/\(name)").count - 1, 2, "\(name) must ship in both the app and the widget")
+            XCTAssertEqual(project.components(separatedBy: "Resources/Fonts/\(name)").count - 1, 3, "\(name) must ship in the app, the widget and the share extension")
         }
     }
 

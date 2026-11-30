@@ -4,6 +4,9 @@ import XCTest
 class TallylineUITestCase: XCTestCase {
     var app: XCUIApplication!
 
+    /// Launch arguments for the largest accessibility text size, shared by every large-text gate.
+    static let xxxlArguments = ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+
     /// Subclasses that start in fixture mode return false and call
     /// `launchFixtureMode` themselves.
     class var launchesAtSetUp: Bool { true }

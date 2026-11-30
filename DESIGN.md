@@ -899,7 +899,7 @@ A heading (`body-strong`, optional count in mono, optional trailing action) over
 | Icon button | `TLIconButton` with a required accessibility label |
 | Text input, textarea | `TLField` (single and multi-line) |
 | Select, checkbox, menu | `TLPicker` and `TLToggleStyle`; `TLMenu` wraps `Menu`. Native `Picker`, `Toggle` and `Menu` appear only through these |
-| Row, section | `TLRow` and `TLSection`, built on `List` with plain or inset style and `Divider` |
+| Row, section | `TLRow` and `TLSection`: hairline-ruled rows in a kit `ScrollView` page |
 | Skeleton, empty, error | `TLSkeleton`, `TLEmptyState`, `TLErrorState` |
 
 No `Button` uses a system button style outside the kit. Kit styles read colours from `Theme` and type from the iOS mapping.
@@ -1044,7 +1044,7 @@ Body is 15 pt on iOS, two points above the web's 13 px, because the phone is hel
 ### Touch and layout
 
 - Minimum hit region is 44 x 44 pt (States). Rows are at least 44 pt tall.
-- Lists use `List` with plain or inset style and `Divider`. No per-row cards, materials or shadows. Native glass belongs to system chrome in `Shell/` only.
+- Audited list and settings screens are kit `ScrollView` pages of `TLRow` and `TLSection` hairline rows, not `Form` or `List`: the iOS 27 Dynamic Type audit flags plain system text on `Form` and `List` screens. `List` remains where selection or swipe semantics are needed (the Issues list and iPad selection lists). No per-row cards, materials or shadows. Native glass belongs to system chrome in `Shell/` only.
 - Follow uses `NavigationSplitView` on regular width and a `NavigationStack` with pushed routes on compact width. The selection is a route value equal to the web `sel` value.
 - iOS v1 deviations, settled in the plan's U11: detail is pushed on iPad too (a regular-width split view is follow-up work), and the Needs input action reads "Open", because answering from the phone is not built yet. The run detail says so and points to the web.
 - Empty and error use `TLEmptyState` and `TLErrorState`. Loading uses `TLSkeleton` over the real row layout.
@@ -1108,7 +1108,6 @@ Gaps that v1 closes are removed. These remain.
 - Notification and email templates follow the light token set but are not componentized here.
 - `lining-bright` on the light theme (`#5f6879`) is darker-not-brighter; the semantic is "highest-contrast silver," and prose should describe it as *lit* regardless of direction.
 - Existing screens still use azure for in-review and in-progress state (web `STATE_PILL` and `STATE_DOT`, iOS `StateGlyph`). Status is attention, per the Follow status table. The screen migrations (U9, U12) fix this.
-- iOS still uses system effects outside the motion grammar: `navigationTransition(.zoom)`, the `symbolEffect` replace on `StateGlyph`, and `ProgressView` in sheets and extensions. U12 replaces them with kit parts, and U15 adds source-lint patterns for them.
 
 ## Component Signatures
 

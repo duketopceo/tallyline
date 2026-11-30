@@ -93,7 +93,7 @@ struct FollowView: View {
 
 enum FollowLayout {
     /// Rows and sections draw their own hairlines, so stacks add no gap between them.
-    static let flush: CGFloat = 0
+    static let flush: CGFloat = TLMetrics.flush
     /// The readable column on iPad; a phone is narrower than this anyway.
     static let maxContentWidth: CGFloat = 720
 }

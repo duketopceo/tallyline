@@ -14,15 +14,15 @@ public struct PropertyPill<Leading: View>: View {
     }
 
     public var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Theme.spacing2) {
             leading
             Text(title)
-                .font(.subheadline)
+                .font(.tl(.title))
                 .foregroundStyle(Theme.ink)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 7)
+        .padding(.horizontal, Theme.spacing3)
+        .padding(.vertical, Theme.spacing2)
         .background(Theme.surface2, in: Capsule())
         .overlay(Capsule().strokeBorder(Theme.lining, lineWidth: 1))
         .contentShape(Capsule())

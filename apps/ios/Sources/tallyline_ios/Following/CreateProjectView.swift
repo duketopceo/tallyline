@@ -23,9 +23,9 @@ struct CreateProjectView: View {
             .navigationTitle("New project")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { TLIconButton(systemName: "xmark", label: "Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") { Task { await create() } }
+                    TLIconButton(systemName: "checkmark", label: "Create") { Task { await create() } }
                         .disabled(saving || name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }

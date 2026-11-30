@@ -13,37 +13,35 @@ struct SyncView: View {
     private var offline: OfflineModel { session.offline }
 
     var body: some View {
-        Form {
-            Section {
-                NavigationLink {
+        SettingsPage {
+            SettingsGroup(footer: "Changes made offline wait in the outbox and send by themselves when you're back online.") {
+                SettingsLink {
                     OutboxView(offline: offline)
                 } label: {
-                    LabeledContent("Outbox") { statusPill }
+                    ValueRow("Outbox") { statusPill }
                 }
-            } footer: {
-                Text("Changes made offline wait in the outbox and send by themselves when you're back online.")
             }
-            Section {
-                LabeledContent("Last synced") {
-                    if let at = offline.lastSyncedAt {
-                        Text(at, format: .relative(presentation: .named))
-                    } else {
-                        Text("Not yet this launch")
+            SettingsGroup {
+                TLRow {
+                    ValueRow("Last synced") {
+                        if let at = offline.lastSyncedAt {
+                            Text(at.formatted(.relative(presentation: .named)))
+                        } else {
+                            Text("Not yet this launch")
+                        }
                     }
                 }
-                Button("Sync now") { Task { await session.refresh() } }
+                SettingsAction(title: "Sync now") { Task { await session.refresh() } }
             }
-            Section {
-                LabeledContent("Stored on this phone", value: ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
-                Button("Clear cached issues", role: .destructive) { confirmClear = true }
-                Toggle("Sync on cellular", isOn: $cellular)
-            } header: {
-                Text("Cache")
-            } footer: {
-                Text("Turn cellular off to sync issues only on Wi-Fi. Writes still send whenever there is a connection.")
+            SettingsGroup(
+                header: "Cache",
+                footer: "Turn cellular off to sync issues only on Wi-Fi. Writes still send whenever there is a connection."
+            ) {
+                TLRow { ValueRow("Stored on this phone", value: ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)) }
+                SettingsAction(title: "Clear cached issues", role: .destructive) { confirmClear = true }
+                TLRow { Toggle("Sync on cellular", isOn: $cellular).toggleStyle(TLToggleStyle()) }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Sync")
         .navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("Clear cached issues?", isPresented: $confirmClear, titleVisibility: .visible) {
@@ -79,7 +77,8 @@ struct OutboxView: View {
     var body: some View {
         List {
             if offline.entries.isEmpty {
-                ContentUnavailableView("All sent", systemImage: "checkmark.circle", description: Text("Changes made offline wait here until they send."))
+                TLEmptyState(title: "All sent", message: "Changes made offline wait here until they send.")
+                    .listRowInsets(EdgeInsets())
             }
             ForEach(OutboxDisplayState.allCases, id: \.self) { state in
                 let rows = offline.entries.filter { $0.displayState == state }
@@ -87,7 +86,7 @@ struct OutboxView: View {
                     Section {
                         ForEach(rows) { entry in row(entry) }
                     } header: {
-                        Text(title(state)).font(.footnote.smallCaps())
+                        Text(title(state)).font(.tl(.caption))
                     }
                 }
             }
@@ -97,13 +96,10 @@ struct OutboxView: View {
         .toolbar {
             if offline.count(.parked) > 0 {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Menu {
-                        Button("Retry all", systemImage: "arrow.clockwise") { Task { await offline.retryParked() } }
-                        Button("Discard parked", systemImage: "trash", role: .destructive) { Task { await offline.discardParked() } }
-                    } label: {
-                        Image(systemName: "ellipsis.circle")
+                    TLMenu("Outbox actions", size: .sm) {
+                        Button("Retry all") { Task { await offline.retryParked() } }
+                        Button("Discard parked", role: .destructive) { Task { await offline.discardParked() } }
                     }
-                    .accessibilityLabel("Outbox actions")
                 }
             }
         }
@@ -119,16 +115,16 @@ struct OutboxView: View {
     }
 
     private func row(_ entry: OutboxEntry) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(entry.operation.summary).font(.body).foregroundStyle(Theme.ink)
+        VStack(alignment: .leading, spacing: Theme.spacing1) {
+            Text(entry.operation.summary).font(.tl(.body)).foregroundStyle(Theme.ink)
             switch entry.displayState {
             case .pending:
-                Text("Waiting to send").font(.caption).foregroundStyle(Theme.inkMuted)
+                Text("Waiting to send").font(.tl(.caption)).foregroundStyle(Theme.inkMuted)
             case .retrying:
-                Text("Retrying (\(entry.attempts) tries so far)").font(.caption).foregroundStyle(Theme.inkMuted)
+                Text("Retrying (\(entry.attempts) tries so far)").font(.tl(.caption)).monospacedDigit().foregroundStyle(Theme.inkMuted)
             case .parked:
                 if case .failed(let reason) = entry.status {
-                    Text(reason).font(.caption).foregroundStyle(Theme.urgent)
+                    Text(reason).font(.tl(.caption)).foregroundStyle(Theme.urgent)
                 }
             }
         }

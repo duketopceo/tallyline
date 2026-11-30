@@ -14,7 +14,7 @@ public struct StateGlyph: View {
         Image(systemName: Self.symbol(for: state))
             .font(.system(size: size))
             .foregroundStyle(Self.tint(for: state))
-            .contentTransition(.symbolEffect(.replace.downUp))
+            .contentTransition(.opacity)
             .motion(.standard, value: state)
             .accessibilityHidden(true)
     }
@@ -43,7 +43,7 @@ public struct StateGlyph: View {
 }
 
 #Preview("State glyphs") {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: Theme.spacing3) {
         ForEach(IssueState.allCases, id: \.self) { state in
             Label { Text(state.displayName) } icon: { StateGlyph(state: state) }
         }
@@ -53,7 +53,7 @@ public struct StateGlyph: View {
 }
 
 #Preview("State glyphs, dark") {
-    VStack(alignment: .leading, spacing: 10) {
+    VStack(alignment: .leading, spacing: Theme.spacing3) {
         ForEach(IssueState.allCases, id: \.self) { state in
             Label { Text(state.displayName) } icon: { StateGlyph(state: state) }
         }

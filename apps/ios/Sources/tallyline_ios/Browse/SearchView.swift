@@ -23,9 +23,9 @@ struct SearchView: View {
         NavigationStack {
             Group {
                 if query.isEmpty {
-                    ContentUnavailableView("Search issues", systemImage: "magnifyingglass", description: Text("Find an issue by key or title."))
+                    ScrollView { TLEmptyState(title: "Search issues", message: "Find an issue by key or title.") }
                 } else if results.isEmpty {
-                    ContentUnavailableView.search(text: query)
+                    ScrollView { TLEmptyState(title: "No results", message: "No issue matches \u{201C}\(query)\u{201D}. Check the key or title.") }
                 } else {
                     List(results) { issue in
                         NavigationLink(value: issue) { IssueRowView(issue: issue) }
@@ -36,7 +36,7 @@ struct SearchView: View {
             .navigationDestination(for: Issue.self) { issue in
                 IssueDetailView(session: session, credential: credential, issue: issue)
             }
-            .searchable(text: $query, prompt: "Key or title")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Key or title")
             .toolbar { ProfileToolbarItem(session: session) }
         }
     }
