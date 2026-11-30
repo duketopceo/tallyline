@@ -123,10 +123,7 @@ final class DesignGateTests: TallylineUITestCase {
             }
             XCTAssertTrue(app.navigationBars.firstMatch.waitForExistence(timeout: 10) || app.scrollViews.firstMatch.waitForExistence(timeout: 10), "\(screen.name) did not render")
             if screen.opensProject {
-                let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Project tlysentinelios'")).firstMatch
-                XCTAssertTrue(row.waitForExistence(timeout: 20), "\(screen.name): the Following list must show the fixture project")
-                row.tap()
-                XCTAssertTrue(app.scrollViews["follow-screen"].waitForExistence(timeout: 20) || app.otherElements["follow-screen"].waitForExistence(timeout: 5), "\(screen.name): the Follow screen did not open")
+                openFixtureProject()
                 // let the CI and versions reads settle so the audit sees the final layout
                 let settled = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'tl-empty-state', 'tl-error-state', 'follow-freshness'} OR label IN {'Failing', 'Passing'}")).firstMatch
                 XCTAssertTrue(settled.waitForExistence(timeout: 20), "\(screen.name): the Follow screen never settled")
