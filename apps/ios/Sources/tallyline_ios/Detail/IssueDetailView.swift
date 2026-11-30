@@ -80,12 +80,15 @@ struct IssueDetailView: View {
                 .foregroundStyle(Theme.ink)
                 .lineLimit(nil)
                 .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: TLMetrics.hitRegion, alignment: .topLeading)
                 .textSelection(.enabled)
             if let desc = issue.description, !desc.isEmpty {
                 Text(desc)
                     .font(.tl(.body))
                     .foregroundStyle(Theme.inkMuted)
                     .fixedSize(horizontal: false, vertical: true)
+                    // selectable text is interactive: it keeps a 44 pt hit region
+                    .frame(maxWidth: .infinity, minHeight: TLMetrics.hitRegion, alignment: .topLeading)
                     .textSelection(.enabled)
             }
         }

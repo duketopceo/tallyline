@@ -73,8 +73,15 @@ final class ScreensAuditTests: TallylineUITestCase {
 
     @MainActor
     private func audit(_ types: XCUIAccessibilityAuditType, screen: Screen, size: String) throws {
+        // Compose focuses its title field on purpose, so the system keyboard (and its
+        // suggestion bar) is on screen. The keyboard is not app UI: issues on elements
+        // inside its frame are skipped. Everything above it is judged.
+        let keyboard = app.keyboards.firstMatch
+        let keyboardFrame = keyboard.exists ? keyboard.frame : .null
         try app.performAccessibilityAudit(for: types) { issue in
             print("screens audit \(screen.rawValue) \(size): \(DesignGateTests.name(of: issue.auditType)): \(issue.compactDescription) on \(issue.element?.debugDescription ?? "no element")")
+            if let frame = issue.element?.frame, !keyboardFrame.isNull, keyboardFrame.contains(frame) { return true }
+            if DesignGateTests.isSystemSearchFieldClip(issue) { return true }
             return false
         }
     }
