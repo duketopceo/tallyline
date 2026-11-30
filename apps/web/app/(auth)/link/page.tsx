@@ -31,6 +31,7 @@ function LinkInner() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending || !code) return;
     setPending(true);
     setError(null);
     const fd = new FormData(e.currentTarget);

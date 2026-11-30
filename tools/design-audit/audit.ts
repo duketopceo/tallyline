@@ -400,19 +400,50 @@ function scanFile(text: string): FileScan {
   };
 }
 
-const DYNAMIC_CODE_RE =
-  /\b(?:await|async|fetch|XMLHttpRequest|EventSource|WebSocket|useEffect|useLayoutEffect|useSWR|useSWRInfinite|useQuery|useInfiniteQuery|useSuspenseQuery|useMutation|useFetch|useAsync)\b|\buse\s*\(/;
-const DATA_PACKAGE_RE = /(?:from|import)\s*\(?\s*["'](?:swr|swr\/[^"']*|@tanstack\/[^"']*|react-query|axios|ky|ofetch)["']/;
+const DYNAMIC_CODE_RE = new RegExp(
+  [
+    String.raw`\b(?:await|async|fetch|XMLHttpRequest|EventSource|WebSocket|useEffect|useLayoutEffect|useSWR|useSWRInfinite|useQuery|useInfiniteQuery|useSuspenseQuery|useMutation|useFetch|useAsync|useActionState|useFormState|useTransition|searchParams)\b`,
+    String.raw`\buse\s*\(`,
+    String.raw`\.then\s*\(`,
+    String.raw`\bnew\s+Promise\b`,
+    String.raw`\bPromise\s*\.`,
+    String.raw`\bimport\s*\(`,
+    String.raw`\b(?:cookies|headers)\s*\(`,
+  ].join("|"),
+);
+const DATA_PACKAGE_RE =
+  /(?:from|import)\s*\(?\s*["'](?:swr|swr\/[^"']*|@tanstack\/[^"']*|react-query|axios|ky|ofetch|next\/headers|@tallyline\/(?!silver-lining(?:\/[^"']*)?["'])(?!types(?:\/[^"']*)?["'])[^"']*)["']/;
 
 /**
  * A static source reads or waits for nothing: after comments and strings are masked it has no
- * `await`, `async`, `fetch`, request or socket primitive, no data hook (`use(`, `useEffect`, SWR or
- * TanStack Query hooks) and no import of a data-fetching package. Anything that might be async or
- * reach the network counts as dynamic, so the check errs towards requiring loading and error files.
+ * `await`, `async`, `fetch`, request or socket primitive, no promise chain or construction, no
+ * dynamic `import()`, no request-scoped read (`cookies()`, `headers()`, `searchParams`), no data or
+ * transition hook (`use(`, `useEffect`, `useActionState`, `useFormState`, `useTransition`, SWR or
+ * TanStack Query hooks) and no import of a data package: `next/headers` or any `@tallyline/*`
+ * workspace package other than the kit and the shared types. Anything that might be async or reach
+ * the network counts as dynamic, so the check errs towards requiring loading and error files.
  */
 export function isStaticSource(src: string): boolean {
   const { noComments, code } = maskSource(src, "ts");
   return !DYNAMIC_CODE_RE.test(code) && !DATA_PACKAGE_RE.test(noComments);
+}
+
+/** A page that only calls redirect() renders no UI, so the layouts around it have nothing to wait for. */
+function isRedirectOnly(src: string): boolean {
+  const { code } = maskSource(src, "ts");
+  return /\bredirect\s*\(/.test(code) && !/<[A-Za-z]/.test(code);
+}
+
+/** Layouts that wrap a page below the app root, nearest first: a fetching layout makes the page non-static. */
+function ancestorLayouts(pageDir: string, appDir: string): string[] {
+  const layouts: string[] = [];
+  let dir = pageDir;
+  while (dir !== appDir && dir.startsWith(appDir)) {
+    const layout = join(dir, "layout.tsx");
+    if (existsSync(layout)) layouts.push(layout);
+    dir = dirname(dir);
+  }
+  return layouts;
 }
 
 function rawTotal(c: ControlCounts): number {
@@ -460,7 +491,10 @@ export function auditWeb(repoRoot: string): AuditReport["web"] {
     const loading = ancestorState(pageDir, appDir, "loading.tsx");
     const error = ancestorState(pageDir, appDir, "error.tsx");
     const owner = webOwner(appRel);
-    const isStatic = reach.every((file) => isStaticSource(cache.get(file) as string));
+    const layoutReach = isRedirectOnly(cache.get(pageFile) as string)
+      ? []
+      : ancestorLayouts(pageDir, appDir).flatMap((layout) => collectReach(layout, webRoot, cache));
+    const isStatic = [...reach, ...layoutReach].every((file) => isStaticSource(cache.get(file) as string));
     const violations: string[] = [];
     if (!loading.own && !isStatic) violations.push("rule 2: no own loading.tsx");
     if (!error.own && !isStatic) violations.push("rule 2: no own error.tsx");

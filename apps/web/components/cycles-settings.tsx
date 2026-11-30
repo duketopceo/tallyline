@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Checkbox, EmptyState, Input, Notice, Section, Select } from "@tallyline/silver-lining/react";
+import { StatusBadge } from "@/components/follow/atoms";
 
 export interface CycleRow {
   id: string;
@@ -38,6 +39,7 @@ function AutoSchedule({ team }: { team: TeamRow }) {
   const [msg, setMsg] = useState<string | null>(null);
 
   async function save() {
+    if (busy) return;
     setBusy(true);
     setMsg(null);
     const res = await fetch(`/api/teams/${team.id}`, {
@@ -137,6 +139,7 @@ export function CyclesSettings({
   }
 
   async function create() {
+    if (busy === "form" || !teamKey || !startsAt || !endsAt) return;
     const ok = await run(
       "/api/cycles",
       {
@@ -265,11 +268,7 @@ export function CyclesSettings({
                   {day(c.startsAt)} → {day(c.endsAt)}
                 </span>
               </span>
-              {c.isActive && (
-                <span className="rounded-full border border-accent px-2 py-0.5 font-mono text-xs text-accent">
-                  active
-                </span>
-              )}
+              {c.isActive && <StatusBadge tone="healthy" label="active" />}
               {!c.isActive && (
                 <Button variant="ghost" size="sm" onClick={() => void patch(c, { isActive: true })} disabled={busy === c.id}>
                   activate

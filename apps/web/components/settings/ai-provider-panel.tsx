@@ -72,6 +72,7 @@ export function AiProviderPanel() {
 
   async function saveCompatible(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending !== null) return;
     const form = e.currentTarget;
     const fd = new FormData(form);
     const apiKey = String(fd.get("apiKey") ?? "");
@@ -100,6 +101,7 @@ export function AiProviderPanel() {
 
   async function saveCap(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending !== null) return;
     const p = state?.provider;
     if (!p?.editable) return;
     const raw = String(new FormData(e.currentTarget).get("cap") ?? "").trim();

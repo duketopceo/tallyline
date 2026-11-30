@@ -35,6 +35,7 @@ export function InvitePanel({
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     setPending(true);
     setError(null);
     setJoinUrl(null);

@@ -74,6 +74,7 @@ function LoginInner() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     setPending(true);
     setError(null);
     const fd = new FormData(e.currentTarget);

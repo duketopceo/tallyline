@@ -23,6 +23,7 @@ function ResetInner() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     const fd = new FormData(e.currentTarget);
     const password = String(fd.get("password") ?? "");
     if (password !== String(fd.get("confirm") ?? "")) {

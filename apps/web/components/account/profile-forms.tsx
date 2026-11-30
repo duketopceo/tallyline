@@ -17,6 +17,7 @@ export function ProfileForm({ name, avatarUrl }: { name: string; avatarUrl: stri
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const fd = new FormData(e.currentTarget);
     const checked = validateProfile(String(fd.get("name") ?? ""), String(fd.get("avatarUrl") ?? ""));
     setSaved(false);
@@ -98,6 +99,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const form = e.currentTarget;
     const fd = new FormData(form);
     const current = String(fd.get("current") ?? "");

@@ -173,6 +173,75 @@ describe("web audit", () => {
     expect(web.totals).toMatchObject({ missingLoading: 4, missingError: 4, staticPages: 0 });
   });
 
+  it("does not exempt an import-only data package, a promise chain or a request-scoped read", () => {
+    const web = auditWeb(
+      fixtureRoot({
+        "apps/web/app/layout.tsx": "export default function L() { return null; }",
+        "apps/web/app/(legal)/axios/page.tsx": 'import axios from "axios"; export default function P() { return <main>{String(axios)}</main>; }',
+        "apps/web/app/(legal)/chain/page.tsx": "export default function P() { load.then(() => 1); return <main />; }",
+        "apps/web/app/(legal)/pkg/page.tsx": 'import { x } from "@tallyline/api-client"; export default function P() { return <main>{x}</main>; }',
+        "apps/web/app/(legal)/transitive/page.tsx":
+          'import { A } from "@/components/a"; export default function P() { return <A />; }',
+        "apps/web/components/a.tsx": 'import { get } from "@/lib/get"; export function A() { return <p>{String(get)}</p>; }',
+        "apps/web/lib/get.ts": "export const get = async () => { await Promise.resolve(); };",
+      }),
+    );
+    for (const route of ["/axios", "/chain", "/pkg", "/transitive"]) {
+      expect(web.pages.find((p) => p.route === route), route).toMatchObject({ static: false, loading: "missing", error: "missing" });
+    }
+  });
+
+  it("treats kit and type imports as static but request primitives as dynamic", () => {
+    expect(isStaticSource('import { Button } from "@tallyline/silver-lining/react"; import type { T } from "@tallyline/types"; export default function P() { return <Button />; }')).toBe(true);
+    expect(isStaticSource('import { redirect } from "next/navigation"; export default function P() { redirect("/x"); }')).toBe(true);
+    for (const src of [
+      "export function P() { const m = import('./x'); return null; }",
+      "export function P() { return Promise.all([]); }",
+      "export function P() { const [, a] = useActionState(f, null); return null; }",
+      "export function P() { const [, a] = useFormState(f, null); return null; }",
+      "export function P() { const [, a] = useTransition(); return null; }",
+      "export function P() { cookies(); return null; }",
+      "export function P() { headers(); return null; }",
+      'import { cookies as c } from "next/headers"; export function P() { return null; }',
+      "export function P({ searchParams }: { searchParams: unknown }) { return null; }",
+    ]) {
+      expect(isStaticSource(src), src).toBe(false);
+    }
+  });
+
+  it("keeps a redirect-only page static under a fetching layout", () => {
+    const web = auditWeb(
+      fixtureRoot({
+        "apps/web/app/layout.tsx": "export default function L() { return null; }",
+        "apps/web/app/(app)/layout.tsx": "export default async function L() { await load(); return null; }",
+        "apps/web/app/(app)/projects/page.tsx": 'import { redirect } from "next/navigation"; export default function P() { redirect("/overview"); }',
+      }),
+    );
+    expect(web.pages.find((p) => p.route === "/projects")).toMatchObject({ static: true });
+  });
+
+  it("reports own for a static page that ships its own loading.tsx", () => {
+    const web = auditWeb(
+      fixtureRoot({
+        "apps/web/app/layout.tsx": "export default function L() { return null; }",
+        "apps/web/app/(legal)/privacy/page.tsx": "export default function P() { return <article />; }",
+        "apps/web/app/(legal)/privacy/loading.tsx": "export default function L() { return null; }",
+      }),
+    );
+    expect(web.pages.find((p) => p.route === "/privacy")).toMatchObject({ static: true, loading: "own", error: "static" });
+  });
+
+  it("does not exempt a static page under a fetching layout", () => {
+    const web = auditWeb(
+      fixtureRoot({
+        "apps/web/app/layout.tsx": "export default function L() { return null; }",
+        "apps/web/app/(legal)/layout.tsx": "export default async function L() { await load(); return null; }",
+        "apps/web/app/(legal)/terms/page.tsx": "export default function P() { return <article />; }",
+      }),
+    );
+    expect(web.pages.find((p) => p.route === "/terms")).toMatchObject({ static: false, loading: "missing", error: "missing" });
+  });
+
   it("ignores await and fetch that only appear in comments or strings", () => {
     expect(isStaticSource('// await fetch(x)\nexport default function P() { return <p>{"await fetch("}</p>; }')).toBe(true);
     expect(isStaticSource("export default async function P() { return null; }")).toBe(false);

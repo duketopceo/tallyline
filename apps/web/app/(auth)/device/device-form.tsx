@@ -41,6 +41,7 @@ export function DeviceForm({
   const first = workspaces[0]?.slug;
 
   async function lookup(raw: string) {
+    if (pending) return;
     const code = parseUserCode(raw);
     if (!code) {
       setError("That doesn't look like a code. It has eight letters and numbers, like BCDF-GHJK.");
@@ -135,6 +136,7 @@ export function DeviceForm({
         <form
           onSubmit={(e) => {
             e.preventDefault();
+            if (pending || input.trim() === "") return;
             void lookup(input);
           }}
         >

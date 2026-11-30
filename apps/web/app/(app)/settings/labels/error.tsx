@@ -2,6 +2,6 @@
 
 import { SegmentError } from "@/components/app/segment-error";
 
-export default function LabelsSettingsError({ reset }: { error: Error; reset: () => void }) {
-  return <SegmentError label="Labels" reset={reset} />;
+export default function SettingsLabelsError({ error, reset }: { error: Error; reset: () => void }) {
+  return <SegmentError label="Labels" error={error} reset={reset} />;
 }

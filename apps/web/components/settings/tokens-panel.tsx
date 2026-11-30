@@ -54,6 +54,7 @@ export function TokensPanel({ canAdmin }: { canAdmin: boolean }) {
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     const form = e.currentTarget;
     setPending(true);
     setError(null);

@@ -17,6 +17,7 @@ import { Button } from "@tallyline/silver-lining/react";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 import { resolvedMode } from "@/lib/appearance";
 import { APPEARANCE_EVENT, applyAppearance, readStoredCustom } from "@/lib/appearance-client";
+import { StatusBadge } from "@/components/follow/atoms";
 
 // Settings > Appearance. Choosing a theme (or moving a custom slider) applies
 // instantly to <html> with no reload and is remembered per device in a cookie
@@ -201,9 +202,7 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
             <div className="flex h-9 items-center gap-3 border-b border-lining-faint bg-surface-2 px-3 text-body">
               <span className="font-mono text-xs text-ink-subtle">TAL-43</span>
               <span className="min-w-0 flex-1 truncate text-ink-muted">Review agent patch for the importer</span>
-              <span className="rounded-full border border-accent px-2 py-0.5 font-mono text-xs text-accent">
-                in review
-              </span>
+              <StatusBadge tone="attention" label="in review" />
             </div>
             <div className="flex items-center gap-2 p-3">
               <Button variant="primary">Approve run</Button>

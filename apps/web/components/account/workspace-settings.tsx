@@ -30,6 +30,7 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
 
   async function saveDetails(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     const fd = new FormData(e.currentTarget);
     const name = String(fd.get("name") ?? "").trim();
     const slug = isOwner ? String(fd.get("slug") ?? "").trim() : ws.slug;

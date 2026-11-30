@@ -10,8 +10,8 @@ const GROUPS = ["Account", "Workspace", "Planning", "Agents and AI", "Integratio
 test("overview: profile card first, groups in order, danger zone last", async ({ page }) => {
   await page.goto("/settings");
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
-  const headings = await page.getByRole("heading", { level: 2 }).allTextContents();
-  expect(headings).toEqual(GROUPS);
+  // the route skeleton shows the same h1 first; the groups only exist once the page has streamed in
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(GROUPS);
   // the overview is the navigation, so the sidebar steps aside here
   await expect(page.getByRole("navigation", { name: "Settings" })).toHaveCount(0);
 

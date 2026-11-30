@@ -1,9 +1,4 @@
-"use client";
-
-import { useEffect } from "react";
 import { Skeleton, SkeletonRegion } from "@tallyline/silver-lining/react";
-import { ErrorState } from "@/components/error-state";
-import { captureWebException } from "@/lib/telemetry";
 
 // Route states for the signed-out (auth) pages. These pages sit outside the (app) shell, so nothing
 // here may use the shell's providers: only the kit, the root telemetry reporter and plain markup.
@@ -30,25 +25,6 @@ export function AuthSkeleton({ label, fields = 2 }: { label: string; fields?: nu
             <Skeleton shape="block" height="2rem" />
           </div>
         </SkeletonRegion>
-      </div>
-    </main>
-  );
-}
-
-export function AuthRouteError({ label, error, reset }: { label: string; error: Error; reset: () => void }) {
-  useEffect(() => {
-    captureWebException(error);
-  }, [error]);
-
-  return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <ErrorState
-          title={`${label} failed to load`}
-          detail="Something went wrong on our side. Your account is unchanged. Retry, or come back in a few minutes."
-          actionLabel="Retry"
-          onAction={reset}
-        />
       </div>
     </main>
   );

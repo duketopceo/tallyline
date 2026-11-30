@@ -66,6 +66,7 @@ export function AgentsPanel({ canAdmin }: { canAdmin: boolean }) {
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     const form = e.currentTarget;
     setPending(true);
     setError(null);
@@ -187,6 +188,7 @@ function AgentCard({ agent, canAdmin }: { agent: AgentRow; canAdmin: boolean }) 
 
   async function issue(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     const form = e.currentTarget;
     setPending(true);
     setError(null);

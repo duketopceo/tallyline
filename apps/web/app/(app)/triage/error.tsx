@@ -2,6 +2,6 @@
 
 import { SegmentError } from "@/components/app/segment-error";
 
-export default function TriageError({ reset }: { error: Error; reset: () => void }) {
-  return <SegmentError label="Triage" reset={reset} />;
+export default function TriageError({ error, reset }: { error: Error; reset: () => void }) {
+  return <SegmentError label="Triage" error={error} reset={reset} />;
 }

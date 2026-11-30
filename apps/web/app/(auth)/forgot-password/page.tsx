@@ -13,6 +13,7 @@ export default function ForgotPasswordPage() {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     setPending(true);
     setError(null);
     const email = String(new FormData(e.currentTarget).get("email") ?? "");

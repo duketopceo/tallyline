@@ -2,6 +2,6 @@
 
 import { SegmentError } from "@/components/app/segment-error";
 
-export default function TokensSettingsError({ reset }: { error: Error; reset: () => void }) {
-  return <SegmentError label="Personal access tokens" reset={reset} />;
+export default function SettingsTokensError({ error, reset }: { error: Error; reset: () => void }) {
+  return <SegmentError label="Personal access tokens" error={error} reset={reset} />;
 }

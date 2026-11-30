@@ -56,6 +56,7 @@ export function LabelsSettings({ labels }: { labels: LabelRow[] }) {
   }
 
   async function create() {
+    if (busy === "form" || !name.trim()) return;
     const ok = await run(
       "/api/labels",
       {

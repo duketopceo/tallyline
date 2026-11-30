@@ -37,6 +37,7 @@ export function ProviderPanel({ providers }: { providers: ProviderRow[] }) {
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (pending) return;
     setPending(true);
     setFailure(null);
     const fd = new FormData(e.currentTarget);
@@ -98,6 +99,7 @@ export function ProviderPanel({ providers }: { providers: ProviderRow[] }) {
 
   async function saveEdit(e: React.FormEvent<HTMLFormElement>, p: ProviderRow) {
     e.preventDefault();
+    if (pending) return;
     setPending(true);
     const fd = new FormData(e.currentTarget);
     const res = await fetch(`/api/settings/providers/${p.id}`, {

@@ -65,6 +65,7 @@ export function ProjectsSettings({ projects }: { projects: ProjectRow[] }) {
   }
 
   async function create() {
+    if (busy === "form" || !name.trim()) return;
     const ok = await run(
       "/api/projects",
       {
@@ -97,6 +98,7 @@ export function ProjectsSettings({ projects }: { projects: ProjectRow[] }) {
   }
 
   async function saveLogo(p: ProjectRow) {
+    if (busy === p.id) return;
     const draft = (logoDraft[p.id] ?? "").trim();
     let iconUrl: string | null = null;
     if (draft) {
