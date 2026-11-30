@@ -694,7 +694,18 @@ public struct FollowSnapshotStore: Sendable {
                 CharacterSet.alphanumerics.contains(scalar) || scalar == "-" ? Character(scalar) : "_"
             })
         }
-        return "follow-\(safe(workspaceSlug))-\(safe(projectId))"
+        return "\(prefix)-\(safe(workspaceSlug))-\(safe(projectId))"
+    }
+
+    static let prefix = "follow"
+
+    /// Sign-out: every project's snapshot, in every workspace, leaves the phone.
+    public static func deleteAll(in directory: URL? = nil) {
+        let folder = StorageRoot.folder(in: directory)
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        for file in files where file.lastPathComponent.hasPrefix("\(prefix)-") && file.pathExtension == "json" {
+            try? FileManager.default.removeItem(at: file)
+        }
     }
 
     public func load() -> FollowSnapshot? { try? store.read() }

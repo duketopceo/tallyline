@@ -463,6 +463,22 @@ final class FollowFeedTests: XCTestCase {
         XCTAssertNil(FollowSnapshotStore(workspaceSlug: "other", projectId: "p1", in: dir).load())
     }
 
+    func testSignOutDeletesEverySnapshotAndNothingElse() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("follow-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let busy = try decode(FollowCore.self, "follow_core_busy")
+        FollowSnapshotStore(workspaceSlug: "acme", projectId: "p1", in: dir).save(FollowSnapshot(core: busy))
+        FollowSnapshotStore(workspaceSlug: "other", projectId: "p2", in: dir).save(FollowSnapshot(core: busy))
+        let unrelated = JSONFileStore<[String]>.standard(named: "settings", in: dir)
+        try unrelated.write(["keep"])
+
+        FollowSnapshotStore.deleteAll(in: dir)
+
+        XCTAssertNil(FollowSnapshotStore(workspaceSlug: "acme", projectId: "p1", in: dir).load())
+        XCTAssertNil(FollowSnapshotStore(workspaceSlug: "other", projectId: "p2", in: dir).load())
+        XCTAssertEqual(try unrelated.read(), ["keep"])
+    }
+
     func testSnapshotFileNamesAreSafe() {
         let name = FollowSnapshotStore.fileName(workspaceSlug: "../etc", projectId: "a/b c")
         XCTAssertEqual(name, "follow-___etc-a_b_c")

@@ -65,6 +65,8 @@ final class FollowModel {
         async let ciResult = Self.result { try await client.followCI(ws: workspaceSlug, projectId: projectId) }
         async let versionsResult = Self.result { try await client.followVersions(ws: workspaceSlug, projectId: projectId) }
         let (coreOutcome, ciOutcome, versionsOutcome) = await (coreResult, ciResult, versionsResult)
+        // Leaving the screen or ending a pull cancels the reads; that says nothing about the network.
+        if Task.isCancelled { return }
         now = Self.currentTime
         lastRefreshAt = Date()
 
@@ -90,9 +92,16 @@ final class FollowModel {
     /// Retry for CI only.
     func refreshCI(client: APIClient?) async {
         guard let client else { return }
+        let previous = ci
         ci = .loading
         rebuild()
-        ci = Self.merge(await Self.result { try await client.followCI(ws: workspaceSlug, projectId: projectId) }, previous: .loading)
+        let outcome = await Self.result { try await client.followCI(ws: workspaceSlug, projectId: projectId) }
+        if Task.isCancelled {
+            ci = previous
+            rebuild()
+            return
+        }
+        ci = Self.merge(outcome, previous: previous)
         rebuild()
         save()
     }
@@ -100,9 +109,16 @@ final class FollowModel {
     /// Retry for versions only.
     func refreshVersions(client: APIClient?) async {
         guard let client else { return }
+        let previous = versions
         versions = .loading
         rebuild()
-        versions = Self.merge(await Self.result { try await client.followVersions(ws: workspaceSlug, projectId: projectId) }, previous: .loading)
+        let outcome = await Self.result { try await client.followVersions(ws: workspaceSlug, projectId: projectId) }
+        if Task.isCancelled {
+            versions = previous
+            rebuild()
+            return
+        }
+        versions = Self.merge(outcome, previous: previous)
         rebuild()
         save()
     }

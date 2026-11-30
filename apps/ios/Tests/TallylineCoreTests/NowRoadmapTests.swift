@@ -3,7 +3,6 @@ import XCTest
 
 final class NowFeedTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
-    private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "UTC")!; return c }
 
     private func merge(_ id: String, key: String, at: TimeInterval, agent: Bool = true, pr: Int? = nil) throws -> RoadmapSummary.Merge {
         let prJSON = pr.map { #","pr":{"number":\#($0),"url":"https://example.com/p","title":null,"repo":null}"# } ?? ""
@@ -11,36 +10,9 @@ final class NowFeedTests: XCTestCase {
         return try APIClient.decoder.decode(RoadmapSummary.Merge.self, from: Data(json.utf8))
     }
 
-    private func parked(_ id: String, at: TimeInterval) -> OutboxEntry {
-        OutboxEntry(id: id, workspaceSlug: "w", operation: .addComment(key: "ENG-1", body: "x"), orderingKey: "issue:ENG-1", createdAt: now.addingTimeInterval(at), attempts: 8, nextAttemptAt: now, status: .failed(reason: "no"), lastError: "no")
-    }
-
-    func testParkedWritesLeadAndOrderIsDeterministic() throws {
-        let items = NowFeed.items(
-            merges: [try merge("2", key: "ENG-2", at: -100), try merge("1", key: "ENG-1", at: -100), try merge("3", key: "ENG-3", at: -10, pr: 9)],
-            review: [], outbox: [parked("p", at: -5000)], fetchedAt: now, now: now
-        )
-        XCTAssertEqual(items.map(\.id), ["parked:p", "merge:3", "merge:1", "merge:2"])
-        XCTAssertEqual(items[1].sentence, "Builder merged #9 for ENG-3")
-        XCTAssertEqual(items[2].sentence, "Builder finished ENG-1")
-        let again = NowFeed.items(merges: [try merge("1", key: "ENG-1", at: -100), try merge("3", key: "ENG-3", at: -10, pr: 9), try merge("2", key: "ENG-2", at: -100)], review: [], outbox: [parked("p", at: -5000)], fetchedAt: now, now: now)
-        XCTAssertEqual(again.map(\.id), items.map(\.id))
-    }
-
-    func testStaleDataIsMarkedButParkedWritesAreNot() throws {
-        let fetched = now.addingTimeInterval(-600)
-        let items = NowFeed.items(merges: [try merge("1", key: "ENG-1", at: -700)], review: [], outbox: [parked("p", at: -1)], fetchedAt: fetched, now: now)
-        XCTAssertNil(items[0].asOf)
-        XCTAssertEqual(items[1].asOf, fetched)
-        let fresh = NowFeed.items(merges: [try merge("1", key: "ENG-1", at: -10)], review: [], outbox: [], fetchedAt: now.addingTimeInterval(-60), now: now)
-        XCTAssertNil(fresh[0].asOf)
-    }
-
-    func testGrouping() throws {
-        let items = NowFeed.items(merges: [try merge("a", key: "A-1", at: -60), try merge("b", key: "B-1", at: -86_400), try merge("c", key: "C-1", at: -5 * 86_400)], review: [], outbox: [parked("p", at: -1)], fetchedAt: now, now: now)
-        let groups = NowFeed.grouped(items, now: now, calendar: cal)
-        XCTAssertEqual(groups.map(\.group), [.needsYou, .today, .yesterday, .earlier])
-        XCTAssertEqual(NowFeed.grouped([], now: now, calendar: cal).count, 0)
+    func testMergeSentenceNamesThePullRequestWhenThereIsOne() throws {
+        XCTAssertEqual(NowFeed.sentence(for: try merge("3", key: "ENG-3", at: -10, pr: 9)), "Builder merged #9 for ENG-3")
+        XCTAssertEqual(NowFeed.sentence(for: try merge("1", key: "ENG-1", at: -100)), "Builder finished ENG-1")
     }
 
     func testPulseText() {

@@ -9,13 +9,22 @@ struct FollowNeedsInputSection: View {
     let actions: FollowActions
 
     var body: some View {
-        if !feed.pinned.isEmpty {
-            VStack(spacing: FollowLayout.flush) {
-                ForEach(feed.pinned) { row in
-                    FollowNeedsInputBlock(row: row) { actions.select(.run(row.id)) }
+        Group {
+            if !feed.pinned.isEmpty {
+                VStack(spacing: FollowLayout.flush) {
+                    ForEach(feed.pinned) { row in
+                        FollowNeedsInputBlock(row: row) { actions.select(.run(row.id)) }
+                    }
                 }
+                .padding(.top, Theme.spacing3)
             }
-            .padding(.top, Theme.spacing3)
+        }
+        .onChange(of: feed.pinned.map(\.id)) { old, new in
+            // DESIGN.md: a newly pinned run is announced once, politely ("TLY-142 needs input").
+            let added = Set(new).subtracting(old)
+            for row in feed.pinned where added.contains(row.id) {
+                AccessibilityNotification.Announcement("\(row.run.issueKey) needs input").post()
+            }
         }
     }
 }

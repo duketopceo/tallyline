@@ -46,11 +46,6 @@ public enum BlockedIssues {
         issues.filter { $0.blocked == true }
     }
 
-    /// Feed rows about a blocked issue, in feed order.
-    public static func items(_ items: [NowItem], blockedKeys: Set<String>) -> [NowItem] {
-        items.filter { $0.issueKey.map(blockedKeys.contains) ?? false }
-    }
-
     /// Keys of blocked issues, for lists that hold feed items rather than issues.
     public static func keys(_ issues: [Issue]) -> Set<String> {
         Set(filter(issues).map(\.key))
