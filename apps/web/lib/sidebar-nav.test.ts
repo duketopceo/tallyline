@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GOTO } from "./goto-map";
-import { allItems, buildSidebarNav, PROJECTS_IN_SIDEBAR, type NavInput } from "./sidebar-nav";
+import { allItems, buildSidebarNav, PROJECTS_IN_SIDEBAR, runBadges, SAVED_VIEWS_IN_SIDEBAR, type NavInput } from "./sidebar-nav";
 
 const base: NavInput = {
   role: "member",
@@ -15,10 +15,23 @@ const find = (o: Partial<NavInput>, id: string) => allItems(nav(o)).find((i) => 
 const currentIds = (o: Partial<NavInput>) => allItems(nav(o)).filter((i) => i.current).map((i) => i.id);
 
 describe("buildSidebarNav", () => {
-  it("groups the sidebar in the agreed order", () => {
-    expect(nav().map((s) => s.id)).toEqual(["workspace", "work", "projects", "planning", "settings"]);
-    expect(nav()[0]!.items.map((i) => i.label)).toEqual(["Overview", "My issues", "Inbox"]);
-    expect(nav()[3]!.items.map((i) => i.label)).toEqual(["Roadmap", "Cycles"]);
+  it("builds the four sections of DESIGN.md in order", () => {
+    expect(nav({ role: "owner" }).map((s) => s.id)).toEqual(["following", "work", "planning", "settings"]);
+    expect(nav({ role: "owner" }).map((s) => s.label)).toEqual(["Following", "Work", "Planning", "Settings"]);
+    expect(nav()[0]!.items.map((i) => i.label)).toEqual(["Overview"]);
+    expect(nav()[1]!.items.map((i) => i.label)).toEqual(["My issues", "Inbox", "Triage", "Review", "Board", "Issues", "Support"]);
+    expect(nav()[2]!.items.map((i) => i.label)).toEqual(["Roadmap", "Cycles", "Insights", "Activity"]);
+  });
+
+  it("drops the Settings section for members, who have no Settings item", () => {
+    expect(nav({ role: "member" }).map((s) => s.id)).toEqual(["following", "work", "planning"]);
+    expect(nav({ role: "admin" }).at(-1)!.items.map((i) => i.id)).toEqual(["settings"]);
+  });
+
+  it("carries no icon on any item: nav labels are text", () => {
+    for (const i of allItems(nav({ role: "owner", projects: [{ id: "a", name: "A" }] }))) {
+      expect(Object.keys(i)).not.toContain("icon");
+    }
   });
 
   it("shows Settings only to owners and admins", () => {
@@ -43,8 +56,9 @@ describe("buildSidebarNav", () => {
   const many = Array.from({ length: PROJECTS_IN_SIDEBAR + 4 }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
   const projectIds = (o: Partial<NavInput>) =>
     nav(o)
-      .find((s) => s.id === "projects")!
-      .items.map((i) => i.id);
+      .find((s) => s.id === "following")!
+      .items.filter((i) => i.id !== "overview")
+      .map((i) => i.id);
 
   it("lists the newest projects in creation order, so a new project always shows", () => {
     expect(projectIds({ projects: many })).toEqual(
@@ -72,14 +86,35 @@ describe("buildSidebarNav", () => {
     expect(currentIds({ views, pathname: "/issues", search: "" })).toEqual(["issues"]);
   });
 
-  it("explains an empty Projects group and caps a long one with a link", () => {
-    const empty = nav().find((s) => s.id === "projects")!;
-    expect(empty.items).toHaveLength(0);
+  it("explains an empty Following group and caps a long one with a link", () => {
+    const empty = nav().find((s) => s.id === "following")!;
+    expect(empty.items.map((i) => i.id)).toEqual(["overview"]);
     expect(empty.empty).toBe("No projects yet");
     const projects = Array.from({ length: 12 }, (_, i) => ({ id: `p${i}`, name: `P${i}` }));
-    const capped = nav({ projects }).find((s) => s.id === "projects")!;
-    expect(capped.items).toHaveLength(PROJECTS_IN_SIDEBAR);
+    const capped = nav({ projects }).find((s) => s.id === "following")!;
+    expect(capped.items.filter((i) => i.id.startsWith("project-"))).toHaveLength(PROJECTS_IN_SIDEBAR);
     expect(capped.more).toEqual({ href: "/overview", label: "View all 12" });
+  });
+
+  it("builds the project badges from the run counts: waiting first, live second, nothing at zero", () => {
+    const projects = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];
+    const runCounts = { a: { live: 3, waiting: 2 }, b: { live: 1, waiting: 0 }, c: { live: 0, waiting: 0 } };
+    expect(find({ projects, runCounts }, "project-a")?.badges).toEqual([
+      { kind: "waiting", count: 2, label: "2 waiting" },
+      { kind: "live", count: 3, label: "3 live" },
+    ]);
+    expect(find({ projects, runCounts }, "project-b")?.badges).toEqual([{ kind: "live", count: 1, label: "1 live" }]);
+    expect(find({ projects, runCounts }, "project-c")?.badges).toBeUndefined();
+    expect(find({ projects }, "project-a")?.badges).toBeUndefined();
+    expect(runBadges(undefined)).toEqual([]);
+  });
+
+  it("lists saved views after Support, capped", () => {
+    const views = Array.from({ length: SAVED_VIEWS_IN_SIDEBAR + 3 }, (_, i) => ({ id: `v${i}`, name: `V${i}`, filters: { state: ["todo"] } }));
+    const work = nav({ views }).find((s) => s.id === "work")!;
+    const ids = work.items.map((i) => i.id);
+    expect(ids.indexOf("support")).toBe(ids.findIndex((x) => x.startsWith("view-")) - 1);
+    expect(ids.filter((x) => x.startsWith("view-"))).toHaveLength(SAVED_VIEWS_IN_SIDEBAR);
   });
 
   it("only advertises g-sequences that exist, one per item", () => {

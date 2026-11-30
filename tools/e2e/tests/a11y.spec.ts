@@ -18,6 +18,7 @@ const APP_PAGES = [
   "/roadmap",
   "/roadmap?push=1",
   "/projects/:project",
+  "/projects/:project/updates",
   "/activity",
   "/settings",
   "/settings/tokens",

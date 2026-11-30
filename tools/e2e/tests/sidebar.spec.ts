@@ -21,14 +21,15 @@ test.beforeAll(async ({ browser }) => {
 test.describe("desktop", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test("groups: Workspace, Work, Projects, Planning", async ({ page }) => {
+  test("groups: Following, Work, Planning, Settings, in that order, with text labels only", async ({ page }) => {
     await ready(page);
     const nav = page.getByRole("navigation", { name: "Primary" });
-    for (const g of ["Workspace", "Work", "Projects", "Planning", "Settings"]) {
-      await expect(nav.getByRole("group", { name: g, exact: true })).toBeVisible();
-    }
-    await expect(nav.getByRole("group", { name: "Workspace" }).getByRole("link", { name: "Overview" })).toBeVisible();
+    const names = await nav.getByRole("group").evaluateAll((els) => els.map((e) => e.getAttribute("aria-labelledby")).map((id) => document.getElementById(id!)?.textContent));
+    expect(names).toEqual(["Following", "Work", "Planning", "Settings"]);
+    await expect(nav.getByRole("group", { name: "Following" }).getByRole("link", { name: "Overview" })).toBeVisible();
     await expect(nav.getByRole("group", { name: "Planning" }).getByRole("link", { name: "Cycles" })).toBeVisible();
+    // the expanded sidebar carries no decorative icon beside a label
+    expect(await nav.locator("svg").count()).toBe(0);
     await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
   });
 
@@ -96,11 +97,11 @@ test.describe("mobile 390", () => {
     await expect(nav).toBeHidden();
     await page.getByRole("button", { name: "Open menu" }).click();
     await expect(nav).toBeVisible();
-    await expect(nav.getByRole("group", { name: "Projects" })).toBeVisible();
+    await expect(nav.getByRole("group", { name: "Following" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(nav).toBeHidden();
     await page.getByRole("button", { name: "Open menu" }).click();
-    await nav.getByRole("group", { name: "Workspace" }).getByRole("link", { name: "Overview" }).click();
+    await nav.getByRole("group", { name: "Following" }).getByRole("link", { name: "Overview" }).click();
     await expect(page).toHaveURL(/\/overview$/);
     await expect(nav).toBeHidden();
   });

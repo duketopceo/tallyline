@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHeader } from "@/components/app/page-header";
 import type { RoadmapCycle, RoadmapMilestone, RoadmapProject, RoadmapTeam } from "@/components/roadmap-client";
 import { PushLoader, RoadmapLoader } from "@/components/roadmap-loader";
@@ -8,9 +9,9 @@ import { EMPTY_SUMMARY, type RoadmapSummary } from "@/lib/roadmap-pulse";
 export default async function RoadmapPage({
   searchParams,
 }: {
-  searchParams: Promise<{ push?: string }>;
+  searchParams: Promise<{ push?: string; project?: string }>;
 }) {
-  const { push } = await searchParams;
+  const { push, project: focusId } = await searchParams;
   const me = await api<Me>("/v1/auth/me");
   if (!me.data) return <main className="p-8 text-sm text-ink-subtle">Not signed in.</main>;
   const slug = me.data.workspaceSlug;
@@ -31,23 +32,30 @@ export default async function RoadmapPage({
     );
   }
   const summary = summaryRes.data ?? EMPTY_SUMMARY;
+  // `?project=<id>` (the project tab) narrows the roadmap to that project's milestones
+  const allProjects = projectsRes.data?.projects ?? [];
+  const focus = focusId ? allProjects.find((p) => p.id === focusId) : undefined;
+  const projects = focus ? [focus] : allProjects;
+  const milestones = (milestonesRes.data?.milestones ?? []).filter((m) => !focus || m.projectId === focus.id);
   if (push === "1") {
     return (
       <PushLoader
         summary={summary}
-        projects={projectsRes.data?.projects ?? []}
-        milestones={milestonesRes.data?.milestones ?? []}
+        projects={projects}
+        milestones={milestones}
       />
     );
   }
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <PageHeader title="Roadmap" count={projectsRes.data?.projects?.length ?? 0} hint={`projects, ${cyclesRes.data?.cycles?.length ?? 0} cycles`} />
+      <PageHeader title={focus ? `Roadmap: ${focus.name}` : "Roadmap"} count={projects.length} hint={`projects, ${cyclesRes.data?.cycles?.length ?? 0} cycles`}>
+        {focus ? <Link href="/roadmap" className="text-xs text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">All projects</Link> : null}
+      </PageHeader>
       <RoadmapLoader
-        projects={projectsRes.data?.projects ?? []}
+        projects={projects}
         cycles={cyclesRes.data?.cycles ?? []}
         teams={teamsRes.data?.teams ?? []}
-        milestones={milestonesRes.data?.milestones ?? []}
+        milestones={milestones}
         summary={summary}
       />
     </main>

@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { RunStreamProvider } from "@/components/follow/run-stream";
 import type { Meta } from "@/lib/meta";
 import { ActionsProvider } from "./actions";
 import { IssueStoreProvider } from "./issue-store";
@@ -56,7 +57,9 @@ export function AppProviders({ meta, children }: { meta: Meta; children: ReactNo
         <IssueStoreProvider>
           <PickerProvider>
             <ActionsProvider>
-              <PeekProvider>{children}</PeekProvider>
+              <RunStreamProvider>
+                <PeekProvider>{children}</PeekProvider>
+              </RunStreamProvider>
             </ActionsProvider>
           </PickerProvider>
         </IssueStoreProvider>

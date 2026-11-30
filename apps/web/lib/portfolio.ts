@@ -46,6 +46,10 @@ export interface PortfolioProject {
   recent: PortfolioActivity[];
   lastActivityAt: string | null;
   errors: PortfolioErrors;
+  /** pending, active or stopping agent sessions */
+  liveRuns: number;
+  /** sessions waiting for a person */
+  waitingRuns: number;
 }
 
 export interface Portfolio {
