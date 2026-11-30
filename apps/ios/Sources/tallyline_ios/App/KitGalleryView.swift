@@ -115,7 +115,7 @@ struct KitGalleryView: View {
 
     private var rows: some View {
         TLSection("Rows", count: 3) {
-            VStack(spacing: 0) {
+            VStack(spacing: .zero) {
                 TLRow { Text("Reconciliation job") }
                 TLRow(isSelected: true) { Text("Export totals") }
                 TLRow(action: { taps += 1 }) { Text("Tap to count") }

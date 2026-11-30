@@ -32,7 +32,7 @@ struct FollowingView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: FollowLayout.flush) {
+                VStack(alignment: .leading, spacing: TLMetrics.flush) {
                     content
                 }
                 .frame(maxWidth: FollowLayout.maxContentWidth, alignment: .leading)
@@ -184,7 +184,7 @@ struct FollowingRowView: View {
 }
 
 #Preview("Following rows") {
-    VStack(spacing: FollowLayout.flush) {
+    VStack(spacing: TLMetrics.flush) {
         TLRow { FollowingRowView(card: .previewWaiting) }
         TLRow { FollowingRowView(card: .previewIdle) }
     }
@@ -193,7 +193,7 @@ struct FollowingRowView: View {
 
 #Preview("Following rows, largest text") {
     ScrollView {
-        VStack(spacing: FollowLayout.flush) {
+        VStack(spacing: TLMetrics.flush) {
             TLRow { FollowingRowView(card: .previewWaiting, stacked: true) }
             TLRow { FollowingRowView(card: .previewIdle, stacked: true) }
         }

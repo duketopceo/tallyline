@@ -61,7 +61,7 @@ public enum FixtureRoutes {
         case ["members"]: return .file("members")
         case ["review-queue"]: return .file("review_queue")
         case ["portfolio"]: return .file("portfolio")
-        case ["agents"]: return .emptyList(key: "agents")
+        case ["agents"]: return .file("agents")
         default: break
         }
         if rest.count == 2, rest[0] == "issues" { return .file("issue_detail") }

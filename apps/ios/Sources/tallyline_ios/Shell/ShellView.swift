@@ -122,7 +122,7 @@ struct ShellView: View {
             NavigationStack {
                 OutboxView(offline: session.offline)
                     .toolbar {
-                        ToolbarItem(placement: .confirmationAction) { Button("Done") { shell.showOutbox = false } }
+                        ToolbarItem(placement: .confirmationAction) { TLIconButton(systemName: "checkmark", label: "Done") { shell.showOutbox = false } }
                     }
             }
         }
@@ -134,7 +134,7 @@ struct ShellView: View {
                 IssueLoaderView(session: session, credential: credential, key: item.id)
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
-                            Button("Done") { AppRouter.shared.issueKey = nil }
+                            TLIconButton(systemName: "xmark", label: "Done") { AppRouter.shared.issueKey = nil }
                         }
                     }
             }
@@ -191,7 +191,7 @@ private struct PulseInset: ViewModifier {
         if #available(iOS 26, *) {
             content
         } else {
-            content.safeAreaInset(edge: .bottom, spacing: 0) {
+            content.safeAreaInset(edge: .bottom, spacing: .zero) {
                 PulseBar(summary: pulse, action: onTap)
                     .background(.bar)
             }
@@ -210,7 +210,7 @@ struct ProfileToolbarItem: ToolbarContent {
                 shell.showSettings = true
             } label: {
                 Text(Initials.from(session.me?.name))
-                    .font(.footnote.weight(.semibold))
+                    .font(.tl(.bodyStrong))
                     .foregroundStyle(Theme.ink)
                     .frame(minWidth: 28, minHeight: 28)
                     .background(Theme.surface3, in: Circle())

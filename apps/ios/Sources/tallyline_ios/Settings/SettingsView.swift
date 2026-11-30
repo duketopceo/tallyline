@@ -4,8 +4,8 @@ import UIKit
 import TallylineCore
 import TallylineDesign
 
-/// Settings, as a sheet from the profile button: one grouped form, native
-/// controls only, every toggle with a footer saying what it does.
+/// Settings, as a sheet from the profile button: hairline groups of rows, every
+/// toggle with a note saying what it does.
 struct SettingsView: View {
     var session: SessionModel
     let credential: DeviceCredential
@@ -16,55 +16,60 @@ struct SettingsView: View {
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    NavigationLink { AccountView(session: session, credential: credential) } label: {
-                        HStack(spacing: 12) {
+            SettingsPage {
+                SettingsGroup {
+                    SettingsLink {
+                        AccountView(session: session, credential: credential)
+                    } label: {
+                        HStack(spacing: Theme.spacing3) {
                             Text(Initials.from(session.me?.name))
-                                .font(.headline)
+                                .font(.tl(.headline))
                                 .foregroundStyle(Theme.ink)
                                 .frame(width: 44, height: 44)
                                 .background(Theme.surface3, in: Circle())
                                 .accessibilityHidden(true)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(session.me?.name ?? "Account").foregroundStyle(Theme.ink)
-                                Text(credential.workspaceName).font(.footnote).foregroundStyle(Theme.inkMuted)
+                            VStack(alignment: .leading, spacing: Theme.spacing1) {
+                                Text(session.me?.name ?? "Account").font(.tl(.body)).foregroundStyle(Theme.ink)
+                                Text(credential.workspaceName).font(.tl(.caption)).foregroundStyle(Theme.inkMuted)
                             }
                         }
                     }
                     if !session.workspaceChoices.isEmpty {
-                        NavigationLink { WorkspacesView(session: session, credential: credential) } label: {
-                            LabeledContent("Workspace", value: credential.workspaceName)
+                        SettingsLink {
+                            WorkspacesView(session: session, credential: credential)
+                        } label: {
+                            ValueRow("Workspace", value: credential.workspaceName)
                         }
                     }
                 }
-                Section {
-                    NavigationLink("Appearance") { AppearanceView() }
-                    NavigationLink("Notifications") { NotificationSettingsView(push: .shared) }
-                    NavigationLink { SyncView(session: session) } label: {
-                        LabeledContent("Sync", value: syncSummary)
+                SettingsGroup {
+                    SettingsLink("Appearance") { AppearanceView() }
+                    SettingsLink("Notifications") { NotificationSettingsView(push: .shared) }
+                    SettingsLink {
+                        SyncView(session: session)
+                    } label: {
+                        ValueRow("Sync", value: syncSummary)
                     }
-                    NavigationLink("Agents") { AgentsView(session: session, credential: credential) }
+                    SettingsLink("Agents") { AgentsView(session: session, credential: credential) }
                     if !iconNames.isEmpty {
-                        NavigationLink("App icon") { AppIconView(names: iconNames) }
+                        SettingsLink("App icon") { AppIconView(names: iconNames) }
                     }
-                    NavigationLink("About") { AboutView(session: session, credential: credential) }
+                    SettingsLink("About") { AboutView(session: session, credential: credential) }
                     if channel.offersFeedback {
-                        Button("Send TestFlight feedback") {
+                        SettingsAction(title: "Send TestFlight feedback") {
                             // Opens TestFlight, where a screenshot and note go to the team.
                             if let url = URL(string: "itms-beta://") { UIApplication.shared.open(url) }
                         }
                     }
                 }
-                Section {
-                    Button("Sign out", role: .destructive) { confirmSignOut = true }
+                SettingsGroup {
+                    SettingsAction(title: "Sign out", role: .destructive) { confirmSignOut = true }
                 }
             }
-            .formStyle(.grouped)
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { TLIconButton(systemName: "checkmark", label: "Done") { dismiss() } }
             }
             .confirmationDialog("Sign out of \(credential.workspaceName)?", isPresented: $confirmSignOut, titleVisibility: .visible) {
                 Button("Sign out", role: .destructive) {

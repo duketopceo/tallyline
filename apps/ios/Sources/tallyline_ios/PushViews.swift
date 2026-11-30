@@ -157,6 +157,7 @@ struct NotificationSettingsView: View {
                             get: { prefs.isEnabled(kind) },
                             set: { on in update { $0.set(kind, enabled: on) } }
                         ))
+                        .toggleStyle(TLToggleStyle())
                     }
                 }
                 Section {
@@ -164,6 +165,7 @@ struct NotificationSettingsView: View {
                         get: { prefs.hasQuietHours },
                         set: { on in update { $0.setQuietHours(on) } }
                     ))
+                    .toggleStyle(TLToggleStyle())
                     if prefs.hasQuietHours {
                         DatePicker("From", selection: time(\.quietStart), displayedComponents: .hourAndMinute)
                         DatePicker("Until", selection: time(\.quietEnd), displayedComponents: .hourAndMinute)
@@ -175,7 +177,7 @@ struct NotificationSettingsView: View {
                 }
             }
             if let saveError {
-                Text(saveError).font(.caption).foregroundStyle(Theme.urgent)
+                Text(saveError).font(.tl(.caption)).foregroundStyle(Theme.urgent)
             }
         }
         .navigationTitle("Notifications")
@@ -209,11 +211,11 @@ struct NotificationSettingsView: View {
     private var statusRow: some View {
         switch push.status {
         case .checking:
-            ProgressView()
+            Text("Checking notifications").font(.tl(.body)).tlSkeleton(true)
         case .notAsked:
             Button("Turn on notifications") { Task { await push.askPermission() } }
         case .denied:
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Theme.spacing1) {
                 Text("Notifications are off for Tallyline in iOS Settings.")
                 Button("Open iOS Settings") {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
@@ -222,9 +224,9 @@ struct NotificationSettingsView: View {
         case .serverOff:
             Text("This server has notifications turned off.").foregroundStyle(Theme.inkMuted)
         case .on:
-            Label("On for this phone", systemImage: "bell.badge")
+            Text("On for this phone")
         case .failed:
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: Theme.spacing1) {
                 Text("Could not turn on notifications.").foregroundStyle(Theme.urgent)
                 Button("Try again") { Task { await push.refresh() } }
             }

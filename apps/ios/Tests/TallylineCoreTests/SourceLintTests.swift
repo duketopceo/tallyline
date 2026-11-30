@@ -106,13 +106,7 @@ final class SourceLintTests: XCTestCase {
     /// migrates each screen onto the kit and deletes its entry. The count can
     /// only go down: a new use in an unlisted file, or one more in a listed
     /// file, fails.
-    static let buttonStyleBaseline: [String: Int] = [
-        "Sources/tallyline_ios/Compose/CreateIssueView.swift": 1,
-        "Sources/tallyline_ios/Detail/IssueDetailView.swift": 2,
-        "Sources/tallyline_ios/Roadmap/RoadmapView.swift": 1,
-        "Sources/tallyline_ios/SignInViews.swift": 4,
-        "Sources/TallylineDesign/Components/PulseBar.swift": 1,
-    ]
+    static let buttonStyleBaseline: [String: Int] = [:]
 
     private func buttonStyleCounts(in files: [(path: String, text: String)]) -> [String: Int] {
         var counts: [String: Int] = [:]
@@ -173,28 +167,7 @@ final class SourceLintTests: XCTestCase {
     /// pattern tools/design-audit counts. Spacing comes from Theme.spacing*. Per-file ceilings, shrink
     /// only: U11 and U12 delete an entry when they migrate its screen.
     static let spacingPattern = #"\.padding\(\s*(?:\.\w+\s*,\s*)?-?\d|\bspacing:\s*-?\d"#
-    static let spacingLiteralBaseline: [String: Int] = [
-        "Extensions/Widgets/TallylineWidgets.swift": 6,
-        "Sources/TallylineDesign/Components/IssueRowView.swift": 4,
-        "Sources/TallylineDesign/Components/PriorityGlyph.swift": 2,
-        "Sources/TallylineDesign/Components/ProgressRing.swift": 2,
-        "Sources/TallylineDesign/Components/PropertyPill.swift": 3,
-        "Sources/TallylineDesign/Components/PulseBar.swift": 4,
-        "Sources/TallylineDesign/Components/StateGlyph.swift": 2,
-        "Sources/tallyline_ios/App/KitGalleryView.swift": 1,
-        "Sources/tallyline_ios/Browse/ReviewQueueView.swift": 5,
-        "Sources/tallyline_ios/Compose/CreateIssueView.swift": 3,
-        "Sources/tallyline_ios/Detail/IssueDetailView.swift": 17,
-        "Sources/tallyline_ios/Detail/PropertySheet.swift": 2,
-        "Sources/tallyline_ios/PushViews.swift": 2,
-        "Sources/tallyline_ios/Roadmap/RoadmapView.swift": 9,
-        "Sources/tallyline_ios/Settings/AgentsView.swift": 2,
-        "Sources/tallyline_ios/Settings/SettingsView.swift": 2,
-        "Sources/tallyline_ios/Settings/SyncView.swift": 1,
-        "Sources/tallyline_ios/Settings/WorkspacesView.swift": 1,
-        "Sources/tallyline_ios/Shell/ShellView.swift": 1,
-        "Sources/tallyline_ios/SignInViews.swift": 8,
-    ]
+    static let spacingLiteralBaseline: [String: Int] = [:]
 
     func testSpacingLiteralsStayWithinTheBaseline() {
         let problems = ratchetProblems(counts(of: Self.spacingPattern, in: appFiles), baseline: Self.spacingLiteralBaseline, hint: "Use Theme.spacing*")
@@ -299,6 +272,44 @@ final class SourceLintTests: XCTestCase {
         XCTAssertEqual(offenders(["buttonStyle(", " Button("], allowedPathContains: [], in: files).count, 1)
         let kit = [(path: "Sources/tallyline_ios/Follow/Y.swift", text: "    TLButton(\"x\", action: {})")]
         XCTAssertEqual(offenders(["buttonStyle(", " Button("], allowedPathContains: [], in: kit), [])
+    }
+
+    // ── System effects and spinners (U12) ────────────────────────────────
+
+    static let systemEffectPatterns = ["navigationTransition(", "matchedTransitionSource(", ".symbolEffect("]
+
+    func testNoSystemTransitionsOrSymbolEffects() {
+        let bad = offenders(Self.systemEffectPatterns, allowedPathContains: [], in: appFiles)
+        XCTAssertEqual(bad, [], "Motion is a MotionToken fade; no zoom transitions or symbol effects (DESIGN.md Motion)")
+    }
+
+    func testSystemEffectRuleCatchesFixtures() {
+        let files = [
+            (path: "Sources/tallyline_ios/A.swift", text: "x.navigationTransition(.zoom(sourceID: 1, in: ns))"),
+            (path: "Sources/tallyline_ios/B.swift", text: "x.matchedTransitionSource(id: 1, in: ns)"),
+            (path: "Sources/TallylineDesign/C.swift", text: "x.contentTransition(.symbolEffect(.replace))"),
+            (path: "Sources/tallyline_ios/D.swift", text: "x.contentTransition(.opacity)"),
+            (path: "Sources/tallyline_ios/E.swift", text: "// x.navigationTransition(.zoom)"),
+        ]
+        XCTAssertEqual(offenders(Self.systemEffectPatterns, allowedPathContains: [], in: files).count, 3)
+    }
+
+    func testNoProgressViewOutsideTheSkeleton() {
+        for sub in ["Sources/tallyline_ios", "Sources/TallylineDesign/Components", "Extensions"] {
+            XCTAssertFalse(swiftFiles(under: [sub]).isEmpty, "\(sub) must be part of the scanned tree")
+        }
+        let bad = offenders(["ProgressView("], allowedPathContains: ["TallylineDesign/Kit/TLSkeleton.swift"], in: appFiles)
+        XCTAssertEqual(bad, [], "Loading is a TLSkeleton over the real layout, never a ProgressView spinner")
+    }
+
+    func testProgressViewRuleCatchesFixtures() {
+        let files = [
+            (path: "Sources/tallyline_ios/A.swift", text: "ProgressView()"),
+            (path: "Sources/tallyline_ios/B.swift", text: "ProgressView(value: 0.5)"),
+            (path: "Sources/TallylineDesign/Kit/TLSkeleton.swift", text: "ProgressView()"),
+            (path: "Sources/tallyline_ios/C.swift", text: "TLSkeleton(rows: 3)"),
+        ]
+        XCTAssertEqual(offenders(["ProgressView("], allowedPathContains: ["TallylineDesign/Kit/TLSkeleton.swift"], in: files).count, 2)
     }
 
     func testFixtureModeIsDebugOnly() throws {

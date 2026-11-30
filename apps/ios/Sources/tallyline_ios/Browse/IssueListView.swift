@@ -13,8 +13,8 @@ struct IssueListView: View {
     @State private var error: String?
     @State private var actionError: String?
     @State private var showCreate = false
+    @State private var hasLoaded = false
     @State private var committedSwipes = 0
-    @Namespace private var zoom
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// The open issue on iPad. Survives rotation and Stage Manager resizes.
     @SceneStorage("selectedIssueKey") private var selectedKey: String?
@@ -37,13 +37,12 @@ struct IssueListView: View {
                     }
                     .id(key)
                 } else {
-                    ContentUnavailableView("Select an issue", systemImage: "list.bullet", description: Text("Pick one from the list to see its details."))
+                    TLEmptyState(title: "Select an issue", message: "Pick one from the list to see its details.")
                 }
             }
         } else {
             NavigationStack { content.navigationDestination(for: Issue.self) { issue in
                 IssueDetailView(session: session, credential: credential, issue: issue)
-                    .navigationTransition(.zoom(sourceID: issue.id, in: zoom))
             } }
         }
     }
@@ -51,9 +50,14 @@ struct IssueListView: View {
     private var content: some View {
         Group {
             if issues.isEmpty, let error {
-                ContentUnavailableView("Couldn't load", systemImage: "exclamationmark.triangle", description: Text(error))
+                ScrollView {
+                    TLErrorState(title: "Couldn't load", reason: error) { Task { await reload() } }
+                        .padding(Theme.spacing3)
+                }
+            } else if issues.isEmpty, !hasLoaded {
+                ScrollView { TLSkeleton(rows: 6) }
             } else if issues.isEmpty {
-                ContentUnavailableView("Nothing here", systemImage: "checkmark", description: Text("No issues in this list."))
+                ScrollView { TLEmptyState(title: "Nothing here", message: "No issues in this list.") }
             } else {
                 list
             }
@@ -62,14 +66,12 @@ struct IssueListView: View {
         .toolbar {
             ProfileToolbarItem(session: session)
             ToolbarItem(placement: .topBarTrailing) {
-                Button { showCreate = true } label: { Image(systemName: "plus") }
+                TLIconButton(systemName: "plus", label: "New issue") { showCreate = true }
                     .keyboardShortcut("n", modifiers: .command)
-                    .accessibilityLabel("New issue")
             }
             ToolbarItem(placement: .topBarLeading) {
-                Button { Task { await reload() } } label: { Image(systemName: "arrow.clockwise") }
+                TLIconButton(systemName: "arrow.clockwise", label: "Refresh") { Task { await reload() } }
                     .keyboardShortcut("r", modifiers: .command)
-                    .accessibilityLabel("Refresh")
             }
         }
         .refreshable { await reload() }
@@ -84,13 +86,15 @@ struct IssueListView: View {
         List(selection: isRegular ? $selectedKey : .constant(nil)) {
             if error != nil || !session.offline.isOnline {
                 Label("Offline. Showing issues saved on this phone.", systemImage: "wifi.slash")
-                    .font(.footnote)
+                    .font(.tl(.caption))
                     .foregroundStyle(Theme.inkMuted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             if let actionError {
                 Label(actionError, systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
+                    .font(.tl(.caption))
                     .foregroundStyle(Theme.urgent)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(IssueGrouping.sections(issues), id: \.state) { section in
                 Section {
@@ -100,7 +104,7 @@ struct IssueListView: View {
                 } header: {
                     if state == nil {
                         Text(section.state.displayName)
-                            .font(.footnote.smallCaps())
+                            .font(.tl(.caption))
                             .foregroundStyle(Theme.inkMuted)
                     }
                 }
@@ -182,7 +186,6 @@ struct IssueListView: View {
             IssueRowView(issue: issue).tag(issue.key).hoverEffect(.highlight)
         } else {
             NavigationLink(value: issue) { IssueRowView(issue: issue) }
-                .matchedTransitionSource(id: issue.id, in: zoom)
         }
     }
 
@@ -199,6 +202,7 @@ struct IssueListView: View {
     }
 
     private func reload() async {
+        defer { hasLoaded = true }
         do {
             try await session.offline.syncIssues(workspaceSlug: credential.workspaceSlug)
             await session.workspace.refresh(client: session.client, workspaceSlug: credential.workspaceSlug)

@@ -12,34 +12,27 @@ struct WorkspacesView: View {
     @State private var switched = 0
 
     var body: some View {
-        Form {
-            Section {
+        SettingsPage {
+            SettingsGroup(footer: "Each workspace keeps its own issues and unsent changes on this phone. Unsent changes wait for their own workspace.") {
                 ForEach(session.workspaceChoices) { choice in
                     if choice.isPaired {
-                        Button {
+                        TLRow(isSelected: choice.isCurrent, action: {
                             if session.switchWorkspace(to: choice.slug) { switched += 1 }
-                        } label: {
+                        }) {
                             row(choice)
                         }
-                        .accessibilityAddTraits(choice.isCurrent ? .isSelected : [])
                     } else {
-                        row(choice)
+                        TLRow { row(choice) }
                     }
                 }
-            } footer: {
-                Text("Each workspace keeps its own issues and unsent changes on this phone. Unsent changes wait for their own workspace.")
             }
-            Section {
-                Button("Pair another workspace") { pairing = true }
-            } footer: {
-                if let error = session.lastError {
-                    Text(error).foregroundStyle(Theme.urgent)
-                } else {
-                    Text("A workspace marked not paired needs a pairing code from Settings > Devices on the web.")
-                }
+            SettingsGroup(
+                footer: session.lastError ?? "A workspace marked not paired needs a pairing code from Settings > Devices on the web.",
+                footerTint: session.lastError == nil ? Theme.inkMuted : Theme.urgent
+            ) {
+                SettingsAction(title: "Pair another workspace") { pairing = true }
             }
         }
-        .formStyle(.grouped)
         .navigationTitle("Workspace")
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(isPresented: $pairing) {
@@ -52,10 +45,10 @@ struct WorkspacesView: View {
 
     private func row(_ choice: WorkspaceChoice) -> some View {
         HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(choice.name).foregroundStyle(Theme.ink)
+            VStack(alignment: .leading, spacing: Theme.spacing1) {
+                Text(choice.name).font(.tl(.body)).foregroundStyle(Theme.ink)
                 Text(choice.isPaired ? choice.role.capitalized : "Not paired on this phone")
-                    .font(.footnote)
+                    .font(.tl(.caption))
                     .foregroundStyle(Theme.inkMuted)
             }
             Spacer()

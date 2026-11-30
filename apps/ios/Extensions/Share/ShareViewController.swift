@@ -201,13 +201,13 @@ struct ShareView: View {
     private var content: some View {
         switch model.phase {
         case .loading:
-            ProgressView()
+            TLSkeleton(rows: 2)
         case .signedOut:
-            message("Sign in to Tallyline first", "Open the Tallyline app and pair this phone, then share again.", symbol: "person.crop.circle.badge.exclamationmark")
+            message("Sign in to Tallyline first", "Open the Tallyline app and pair this phone, then share again.")
         case .nothingToShare:
-            message("Nothing to add", "Tallyline can file links and text. Images are not supported yet.", symbol: "doc.questionmark")
+            message("Nothing to add", "Tallyline can file links and text. Images are not supported yet.")
         case .finished(let text):
-            message(text, "", symbol: "checkmark.circle")
+            message(text, "")
         case .ready, .sending, .failed:
             Form {
                 Section {
@@ -218,25 +218,21 @@ struct ShareView: View {
                     if model.teams.isEmpty {
                         LabeledContent("Team", value: "Last used")
                     } else {
-                        Picker("Team", selection: $model.teamId) {
-                            ForEach(model.teams) { Text($0.name).tag($0.id) }
+                        TLPicker("Team", selection: $model.teamId, options: model.teams.map(\.id)) { id in
+                            model.teams.first { $0.id == id }?.name ?? ""
                         }
                     }
                     LabeledContent("Workspace", value: model.workspaceName)
                 }
                 if case .failed(let reason) = model.phase {
-                    Text(reason).font(.footnote).foregroundStyle(Theme.urgent)
+                    Text(reason).font(.tl(.caption)).foregroundStyle(Theme.urgent)
                 }
             }
             .disabled(model.phase == .sending)
         }
     }
 
-    private func message(_ title: String, _ detail: String, symbol: String) -> some View {
-        ContentUnavailableView {
-            Label(title, systemImage: symbol)
-        } description: {
-            if !detail.isEmpty { Text(detail) }
-        }
+    private func message(_ title: String, _ detail: String) -> some View {
+        TLEmptyState(title: title, message: detail)
     }
 }

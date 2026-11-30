@@ -139,6 +139,11 @@ public extension View {
         case .danger: buttonStyle(TLDangerButtonStyle(size: size, isLoading: isLoading))
         }
     }
+
+    /// A chrome-less full-width row that is a button (`TLPlainButtonStyle`).
+    func tlPlainButtonStyle() -> some View {
+        buttonStyle(TLPlainButtonStyle())
+    }
 }
 
 /// Full-width tappable row or card content with no chrome, for rows that are
