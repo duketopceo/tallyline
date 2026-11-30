@@ -1046,6 +1046,7 @@ Body is 15 pt on iOS, two points above the web's 13 px, because the phone is hel
 - Minimum hit region is 44 x 44 pt (States). Rows are at least 44 pt tall.
 - Lists use `List` with plain or inset style and `Divider`. No per-row cards, materials or shadows. Native glass belongs to system chrome in `Shell/` only.
 - Follow uses `NavigationSplitView` on regular width and a `NavigationStack` with pushed routes on compact width. The selection is a route value equal to the web `sel` value.
+- iOS v1 deviations, settled in the plan's U11: detail is pushed on iPad too (a regular-width split view is follow-up work), and the Needs input action reads "Open", because answering from the phone is not built yet. The run detail says so and points to the web.
 - Empty and error use `TLEmptyState` and `TLErrorState`. Loading uses `TLSkeleton` over the real row layout.
 
 ### Fixture mode and UI audit

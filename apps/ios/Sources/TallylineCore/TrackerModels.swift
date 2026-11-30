@@ -435,7 +435,7 @@ public struct FollowRepo: Codable, Sendable, Hashable {
 }
 
 /// `GET /projects/:id/follow`: Tallyline's own data, no GitHub reads.
-public struct FollowCore: Codable, Sendable {
+public struct FollowCore: Codable, Sendable, Equatable {
     public struct ProjectRef: Codable, Sendable, Hashable {
         public let id: String
         public let name: String
@@ -464,7 +464,7 @@ public struct FollowCIItem: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// `GET …/follow/ci`.
-public struct FollowCI: Codable, Sendable {
+public struct FollowCI: Codable, Sendable, Equatable {
     public let state: FollowEndpointState
     public let asOf: Date?
     public let items: [FollowCIItem]
@@ -484,9 +484,40 @@ public struct FollowVersion: Codable, Sendable, Hashable, Identifiable {
 }
 
 /// `GET …/follow/versions`.
-public struct FollowVersions: Codable, Sendable {
+public struct FollowVersions: Codable, Sendable, Equatable {
     public let state: FollowEndpointState
     public let asOf: Date?
     public let items: [FollowVersion]
     public let message: String?
+}
+
+// MARK: - Portfolio run counts (Following list)
+
+/// The per-project run counts the Following list shows, from
+/// `GET /portfolio`. Only the fields the app reads are decoded.
+public struct PortfolioProjectRuns: Codable, Sendable, Hashable, Identifiable {
+    public let id: String
+    /// Sessions pending, active or stopping.
+    public let liveRuns: Int
+    /// Sessions waiting for an answer.
+    public let waitingRuns: Int
+
+    public init(id: String, liveRuns: Int, waitingRuns: Int) {
+        self.id = id
+        self.liveRuns = liveRuns
+        self.waitingRuns = waitingRuns
+    }
+}
+
+public struct PortfolioRuns: Codable, Sendable, Equatable {
+    public let projects: [PortfolioProjectRuns]
+
+    public init(projects: [PortfolioProjectRuns]) {
+        self.projects = projects
+    }
+
+    /// Counts by project id.
+    public var byProject: [String: PortfolioProjectRuns] {
+        Dictionary(projects.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+    }
 }

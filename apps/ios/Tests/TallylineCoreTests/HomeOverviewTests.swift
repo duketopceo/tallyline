@@ -132,14 +132,14 @@ final class HomeOverviewTests: XCTestCase {
         XCTAssertFalse(items[0].line.lowercased().contains("agent a"))
     }
 
-    func testHomeViewDeclaresAnAX5Preview() throws {
+    func testFollowingViewDeclaresAnAX5Preview() throws {
         let url = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent()
             .deletingLastPathComponent()
             .deletingLastPathComponent()
-            .appendingPathComponent("Sources/tallyline_ios/Home/HomeView.swift")
+            .appendingPathComponent("Sources/tallyline_ios/Following/FollowingView.swift")
         let text = try String(contentsOf: url, encoding: .utf8)
-        XCTAssertTrue(text.contains(".dynamicTypeSize(.accessibility5)"), "Home cards need an AX5 preview so clipping is visible in the catalog")
-        XCTAssertTrue(text.contains("accessibilityLabel"), "The card must expose a one-sentence VoiceOver label")
+        XCTAssertTrue(text.contains(".dynamicTypeSize(.accessibility5)"), "Following rows need an AX5 preview so clipping is visible in the catalog")
+        XCTAssertTrue(text.contains("accessibilityLabel"), "The row must expose a one-sentence VoiceOver label")
     }
 }

@@ -1,0 +1,19 @@
+{
+  "project": {
+    "id": "0e4bab41-1851-4eb1-960b-1c51f401f0f8",
+    "name": "Harbor Ledger"
+  },
+  "plans": [],
+  "runs": [],
+  "runsOutsidePlan": [],
+  "pullRequests": [],
+  "milestones": [],
+  "currentMilestoneId": null,
+  "repos": [
+    {
+      "repo": "acme-labs/harbor-ledger",
+      "installationBound": true
+    }
+  ],
+  "generatedAt": "2026-11-29T17:20:00.000Z"
+}

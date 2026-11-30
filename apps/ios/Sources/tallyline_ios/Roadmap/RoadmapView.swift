@@ -8,6 +8,8 @@ import TallylineDesign
 /// device's calendar.
 struct RoadmapView: View {
     var workspace: WorkspaceModel
+    /// Limits the grid to one project and its milestones: the roadmap that opens from a project's Follow header.
+    var scopeProjectId: String?
     let onOpenProject: (Project) -> Void
 
     private let monthWidth: CGFloat = 132
@@ -15,12 +17,25 @@ struct RoadmapView: View {
     @Environment(\.accessibilityReduceMotion) private var systemReducesMotion
     @Environment(\.appReducesMotion) private var appReducesMotion
 
+    private var projects: [Project] {
+        guard let scopeProjectId else { return workspace.projects }
+        return workspace.projects.filter { $0.id == scopeProjectId }
+    }
+
+    private var milestones: [Milestone] {
+        guard let scopeProjectId else { return workspace.milestones }
+        return workspace.milestones.filter { $0.projectId == scopeProjectId }
+    }
+
+    /// Cycles belong to teams, not projects, so a project's roadmap has none.
+    private var cycles: [Cycle] { scopeProjectId == nil ? workspace.cycles : [] }
+
     private var spans: [RoadmapSpan] {
-        RoadmapLayout.spans(projects: workspace.projects, milestones: workspace.milestones, cycles: workspace.cycles, summary: workspace.summary)
+        RoadmapLayout.spans(projects: projects, milestones: milestones, cycles: cycles, summary: workspace.summary)
     }
 
     var body: some View {
-        if workspace.projects.isEmpty && workspace.milestones.isEmpty && workspace.cycles.isEmpty {
+        if projects.isEmpty && milestones.isEmpty && cycles.isEmpty {
             ContentUnavailableView("Nothing scheduled", systemImage: "calendar", description: Text("Projects, cycles and milestones with dates appear here."))
         } else {
             grid(spans: spans)
