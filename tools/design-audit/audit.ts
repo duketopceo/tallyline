@@ -329,7 +329,7 @@ export function webOwner(appRelPage: string): Owner | null {
   const parts = posix(appRelPage).split("/");
   if (parts.length === 1 && parts[0] === "page.tsx") return "U10";
   const [group, segment] = parts;
-  if (group === "(auth)" || group === "(legal)") return "U10";
+  if (group === "(auth)" || group === "(legal)" || group === "(home)") return "U10";
   if (group !== "(app)" || segment === undefined) return null;
   if (segment === "settings") return "U10";
   if (segment === "projects" || segment === "overview") return "U8";
