@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cx, FOCUS_RING, TOUCH_HIT, TRANSITION_COLORS, TRANSITION_OPACITY, type Size } from "./shared.ts";
 
 export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "disabled" | "children"> {
@@ -9,6 +9,7 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   shortcut?: string;
   size?: Size;
   disabled?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function IconButton({

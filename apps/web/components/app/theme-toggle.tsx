@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Appearance, THEME_LABELS } from "@tallyline/silver-lining";
+import { Button } from "@tallyline/silver-lining/react";
 import { APPEARANCE_EVENT, applyAppearance } from "@/lib/appearance-client";
 import { resolvedMode } from "@/lib/appearance";
 import { IconMonitor, IconMoon, IconSun } from "./icons";
@@ -90,19 +91,18 @@ export function ThemeToggle({ initial, rail }: { initial: Appearance; rail: bool
         }
       }}
     >
-      <button
+      <Button
         ref={trigger}
-        type="button"
+        variant="ghost"
         aria-expanded={open}
         aria-label={`Theme: ${state}`}
         title={`Theme: ${state}`}
         data-testid="theme-toggle"
+        icon={<Icon size={16} aria-hidden className="shrink-0" />}
         onClick={() => setOpen((o) => !o)}
-        className="flex h-8 items-center gap-2 rounded-sm px-2 text-xs text-ink-subtle hover:bg-surface-2 hover:text-ink"
       >
-        <Icon size={16} aria-hidden className="shrink-0" />
-        {!rail && <span>{state}</span>}
-      </button>
+        {!rail && state}
+      </Button>
       {open && (
         <div
           role="group"
@@ -111,17 +111,17 @@ export function ThemeToggle({ initial, rail }: { initial: Appearance; rail: bool
           className={`absolute z-50 w-44 rounded-md border border-lining bg-surface-2 p-1 shadow-none ${rail ? "bottom-0 left-full ml-2" : "bottom-full left-0 mb-1"}`}
         >
           {CHOICES.map(({ mode: m, label, Icon: ChoiceIcon }) => (
-            <button
+            <Button
               key={m}
-              type="button"
+              variant={active === m ? "secondary" : "ghost"}
               aria-pressed={active === m}
+              className="w-full justify-start"
+              icon={<ChoiceIcon size={16} aria-hidden className="shrink-0" />}
               onClick={() => choose(m)}
-              className={`flex h-8 w-full items-center gap-2 rounded-sm px-2 text-xs ${active === m ? "bg-surface-3 text-ink" : "text-ink-muted hover:bg-surface-3 hover:text-ink"}`}
             >
-              <ChoiceIcon size={16} aria-hidden className="shrink-0" />
-              <span>{label}</span>
+              {label}
               {active === m && <span className="sr-only">(current)</span>}
-            </button>
+            </Button>
           ))}
           <hr className="my-1 border-lining-faint" />
           <Link

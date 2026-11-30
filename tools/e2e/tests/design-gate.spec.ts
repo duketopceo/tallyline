@@ -30,8 +30,6 @@ const BASELINE_PATH = new URL("../design-gate-baseline.json", import.meta.url);
 
 interface Baseline {
   _comment?: string;
-  /** Follow screens U8 has not built yet. Shrink only: U8 removes entries as it lands them. */
-  pendingFollow: string[];
   screens: Record<string, Partial<Record<ProbeName, number>>>;
 }
 
@@ -243,11 +241,9 @@ test.describe("@design-gate screens", () => {
   });
 });
 
-// R25: each Follow panel is forced into loading, empty and error. U8 builds the panels and owns
-// this matrix. Contract: a panel is an element with data-follow-panel="<id>". Until U8 lands,
-// pendingFollow in the baseline lists the screens that do not exist yet. That list may only
-// shrink: the test below fails as soon as a panel appears while an entry remains, so U8 has to
-// delete the entries, which switches the matrix on.
+// R25: each Follow panel is forced into loading, empty and error. Contract: a panel is an element
+// with data-follow-panel="<id>". U8 built the panels and deleted pendingFollow from the baseline, which
+// switched the matrix on.
 const FOLLOW_PANELS = ["plans", "runs", "prs", "ci", "roadmap", "versions"] as const;
 type FollowState = "loading" | "empty" | "error";
 const FOLLOW_STATES: readonly FollowState[] = ["loading", "empty", "error"];
@@ -273,25 +269,23 @@ test.describe("@design-gate follow state matrix", () => {
     await makeFixtures(browser);
   });
 
-  test("pending Follow screens are exactly those that do not exist yet", async ({ page }) => {
+  test("the Follow screen renders its panels", async ({ page }) => {
     await page.goto(`/projects/${IDS.project}`);
     await settle(page);
-    const built = await page.locator("[data-follow-panel]").count();
-    if (baseline.pendingFollow.length > 0) {
-      expect(built, `data-follow-panel exists now: delete pendingFollow (${baseline.pendingFollow.join(", ")}) from design-gate-baseline.json so the state matrix runs`).toBe(0);
-    } else {
-      expect(built, "the Follow screen renders its panels").toBeGreaterThanOrEqual(FOLLOW_PANELS.length);
+    // the fixture project has no bound repo (AE6): one "Bind a repo" panel stands in for CI and versions
+    for (const id of ["runs", "plans", "prs", "roadmap", "bind-repo"]) {
+      await expect(page.locator(`[data-follow-panel="${id}"]:visible`), `${id} panel renders`).toHaveCount(1);
     }
   });
 
   for (const state of FOLLOW_STATES) {
     test(`every Follow panel handles ${state}`, async ({ page }) => {
-      test.skip(baseline.pendingFollow.length > 0, `Follow screens pending (U8): ${baseline.pendingFollow.join(", ")}`);
       await forceFollow(page, state);
       await page.goto(`/projects/${IDS.project}`);
       await page.waitForLoadState("domcontentloaded");
       for (const id of FOLLOW_PANELS) {
-        const panel = page.locator(`[data-follow-panel="${id}"]`);
+        // :visible, because while a Suspense boundary reveals, React keeps its hidden streamed copy in the DOM for a moment
+        const panel = page.locator(`[data-follow-panel="${id}"]:visible`);
         await expect(panel, `${id} panel renders`).toBeVisible();
         const marker = { loading: "skeleton", empty: "empty-state", error: "error-state" }[state];
         await expect(panel.locator(`[data-sl-control^="${marker}"]`).first(), `${id} shows its ${state} state`).toBeVisible({ timeout: 8_000 });

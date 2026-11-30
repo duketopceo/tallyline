@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Button, IconButton, Input } from "@tallyline/silver-lining/react";
 import { ProjectIcon } from "@/components/project-icon";
 import { NavIcon } from "./nav-icons";
 
@@ -73,30 +74,30 @@ export function ProjectSwitcher({ projects, currentId, rail, onChoose }: { proje
 
   return (
     <>
-      <button
-        ref={btnRef}
-        type="button"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={`Switch project, current: ${current?.name ?? "All projects"}`}
-        title="Switch project"
-        onClick={() => (open ? close(false) : setOpen(true))}
-        className={`flex h-8 items-center gap-2 rounded-sm border border-lining text-body text-ink hover:bg-surface-2 ${rail ? "w-8 justify-center" : "w-full px-2"}`}
-      >
-        {current ? (
-          <ProjectIcon name={current.name} iconUrl={current.iconUrl} size={20} />
-        ) : (
-          <span aria-hidden className="flex h-5 w-5 shrink-0 items-center justify-center rounded-xs bg-surface-3 text-micro font-medium text-ink-muted">
-            All
-          </span>
-        )}
-        {!rail && (
-          <>
-            <span className="truncate">{current?.name ?? "All projects"}</span>
-            <span aria-hidden className="ml-auto rotate-90 text-ink-subtle"><NavIcon name="chevron" size={12} /></span>
-          </>
-        )}
-      </button>
+      {rail ? (
+        <IconButton
+          ref={btnRef}
+          label={`Switch project, current: ${current?.name ?? "All projects"}`}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          icon={current ? <ProjectIcon name={current.name} iconUrl={current.iconUrl} size={16} /> : <span aria-hidden className="text-micro font-medium">All</span>}
+          onClick={() => (open ? close(false) : setOpen(true))}
+        />
+      ) : (
+        <Button
+          ref={btnRef}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          aria-label={`Switch project, current: ${current?.name ?? "All projects"}`}
+          title="Switch project"
+          className="w-full justify-start"
+          icon={current ? <ProjectIcon name={current.name} iconUrl={current.iconUrl} size={16} /> : <span aria-hidden className="text-micro font-medium">All</span>}
+          onClick={() => (open ? close(false) : setOpen(true))}
+        >
+          <span className="truncate">{current?.name ?? "All projects"}</span>
+          <span aria-hidden className="ml-auto rotate-90 text-ink-subtle"><NavIcon name="chevron" size={12} /></span>
+        </Button>
+      )}
       {open && (
         <div
           ref={boxRef}
@@ -124,8 +125,10 @@ export function ProjectSwitcher({ projects, currentId, rail, onChoose }: { proje
             }
           }}
         >
-          <input
+          <Input
             autoFocus
+            label="Filter projects"
+            labelHidden
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
@@ -133,11 +136,10 @@ export function ProjectSwitcher({ projects, currentId, rail, onChoose }: { proje
             }}
             role="combobox"
             aria-expanded
-            aria-label="Filter projects"
             aria-controls={listId}
             aria-activedescendant={options[activeIdx] ? `${listId}-${options[activeIdx]!.id || "all"}` : undefined}
             placeholder="Find a project"
-            className="h-9 w-full border-b border-lining bg-transparent px-3 text-body text-ink placeholder:text-ink-subtle focus:outline-none"
+            className="rounded-none border-0 border-b border-lining"
           />
           {options.length === 0 && <p className="px-2 py-3 text-center text-xs text-ink-subtle">No matches</p>}
           <ul id={listId} role="listbox" aria-label="Projects" onMouseDown={(e) => e.preventDefault()} className="max-h-[320px] overflow-y-auto p-1">
@@ -146,6 +148,7 @@ export function ProjectSwitcher({ projects, currentId, rail, onChoose }: { proje
                 key={o.id || "all"}
                 id={`${listId}-${o.id || "all"}`}
                 role="option"
+                tabIndex={-1}
                 aria-selected={o.id === (currentId ?? "")}
                 onMouseMove={() => setActive(i)}
                 onClick={() => choose(o.id)}
