@@ -2,11 +2,10 @@
 
 import type { FollowCore, FollowRun } from "@tallyline/types";
 import { Button, ButtonLink } from "@tallyline/silver-lining/react";
-import { absTime, durationText, groupRuns, relTime, runStatus, type Sel } from "@/lib/follow";
+import { absTime, durationText, groupRuns, relTime, runStatus, selKey, type Sel } from "@/lib/follow";
 import { Glint, IdChip, StatusBadge } from "./atoms";
 import type { PanelData } from "./use-panel";
 import { FollowRow, Panel, PanelEmpty, PanelError, PanelSkeleton, type RowNav } from "./panel";
-import { selKey } from "@/lib/follow";
 
 const runSel = (r: FollowRun): Sel => ({ kind: "run", id: r.id });
 

@@ -39,10 +39,16 @@ async function apiMessage(res: Response): Promise<string> {
   return `The server answered ${res.status}.`;
 }
 
-function AnswerForm({ run, autoFocus, onSent }: { run: FollowRun; autoFocus: boolean; onSent: () => void }) {
+function AnswerForm({ run, focusToken, onSent }: { run: FollowRun; focusToken: number; onSent: () => void }) {
+  const root = useRef<HTMLElement>(null);
   const [reply, setReply] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // "Answer" focuses the field without remounting the form, so a draft survives it
+  useEffect(() => {
+    if (focusToken > 0) root.current?.querySelector("textarea")?.focus();
+  }, [focusToken]);
 
   const send = useCallback(async () => {
     const text = reply.trim();
@@ -76,7 +82,7 @@ function AnswerForm({ run, autoFocus, onSent }: { run: FollowRun; autoFocus: boo
   };
 
   return (
-    <section aria-label="Answer the agent" className="mt-4 border border-lining-bright px-3 py-3">
+    <section ref={root} aria-label="Answer the agent" className="mt-4 border border-lining-bright px-3 py-3">
       <p className="text-body font-semibold text-ink">{run.question ?? "Waiting for input"}</p>
       <div className="mt-2">
         <Textarea
@@ -89,7 +95,6 @@ function AnswerForm({ run, autoFocus, onSent }: { run: FollowRun; autoFocus: boo
           maxLength={4000}
           placeholder="Reply to the agent"
           error={error}
-          autoFocus={autoFocus}
         />
       </div>
       <div className="mt-2 flex items-center gap-3">
@@ -161,7 +166,7 @@ export function RunDetail({ run, now, answerToken, onAnswered }: { run: FollowRu
           {run.planPath} {run.unitId}
         </p>
       ) : null}
-      {run.status === "awaitingInput" ? <AnswerForm key={`${run.id}:${answerToken}`} run={run} autoFocus={answerToken > 0} onSent={() => { activities.reload(); onAnswered(); }} /> : null}
+      {run.status === "awaitingInput" ? <AnswerForm key={run.id} run={run} focusToken={answerToken} onSent={() => { activities.reload(); onAnswered(); }} /> : null}
       {activities.status === "loading" ? (
         <TimelineSkeleton />
       ) : activities.status === "error" ? (

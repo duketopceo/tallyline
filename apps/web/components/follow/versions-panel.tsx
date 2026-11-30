@@ -1,14 +1,14 @@
 "use client";
 
 import type { FollowVersion, FollowVersions } from "@tallyline/types";
-import { absTime, relTime, splitVersions } from "@/lib/follow";
+import { absTime, githubHref, relTime, splitVersions } from "@/lib/follow";
 import type { PanelData } from "./use-panel";
 import { Panel, PanelEmpty, PanelError, PanelSkeleton } from "./panel";
 
 function VersionRow({ v, now, muted }: { v: FollowVersion; now: number; muted: boolean }) {
   return (
     <a
-      href={v.url}
+      href={githubHref(v.url) ?? undefined}
       target="_blank"
       rel="noopener noreferrer"
       className="flex min-h-9 items-center gap-2 border-b border-lining-faint px-3 text-body hover:bg-surface-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"

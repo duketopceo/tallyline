@@ -2,7 +2,7 @@
 
 import type { FollowCi, FollowCore, FollowPullRequest } from "@tallyline/types";
 import { Button } from "@tallyline/silver-lining/react";
-import { absTime, ciFor, ciStatus, relTime, runStatus, type Sel } from "@/lib/follow";
+import { absTime, ciFor, githubHref, ciStatus, relTime, runStatus, type Sel } from "@/lib/follow";
 import { IdChip, StatusBadge } from "./atoms";
 import type { RowNav } from "./panel";
 import type { PanelData } from "./use-panel";
@@ -31,11 +31,13 @@ export function PrDetail({ core, pr, ci, noRepo, nav }: { core: FollowCore; pr: 
         <span className="text-xs text-ink-subtle">{pr.state === "unknown" ? "State unknown" : pr.state === "merged" ? "Merged" : pr.state === "closed" ? "Closed" : "Open"}</span>
       </div>
       <h2 className="mt-3 text-title font-medium text-ink">{pr.title}</h2>
-      <p className="mt-2">
-        <a href={pr.url} target="_blank" rel="noopener noreferrer" className={`text-body ${LINK}`}>
-          Open on GitHub
-        </a>
-      </p>
+      {githubHref(pr.url) ? (
+        <p className="mt-2">
+          <a href={githubHref(pr.url)!} target="_blank" rel="noopener noreferrer" className={`text-body ${LINK}`}>
+            Open on GitHub
+          </a>
+        </p>
+      ) : null}
       <h3 className="mt-5 text-body font-semibold text-ink">Checks</h3>
       <div className="border-t border-lining-faint py-2 text-body text-ink-muted">
         {noRepo ? (

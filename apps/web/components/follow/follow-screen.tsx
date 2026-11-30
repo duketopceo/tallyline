@@ -74,6 +74,7 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
   const pathname = usePathname();
   const params = useSearchParams();
   const stream = useRunStream();
+  const { subscribe } = stream;
   const base = `/api/projects/${encodeURIComponent(projectId)}/follow`;
   const core = usePanelData<FollowCore>(base, isCore);
   const ci = usePanelData<FollowCi>(`${base}/ci`, isCi);
@@ -115,7 +116,7 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
   // a stream event for one of this project's issues refetches the core read and CI, debounced
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const off = stream.subscribe((e) => {
+    const off = subscribe((e) => {
       if (!touchesProject(e, projectId, projectIssueKeys(coreRef.current.data))) return;
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
@@ -128,7 +129,7 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
       if (timer) clearTimeout(timer);
     };
     // ci.reload is stable per url
-  }, [stream, projectId, ci.reload]);
+  }, [subscribe, projectId, ci.reload]);
 
   // a newly pinned run is announced once; the first read only records what is already pinned
   useEffect(() => {
@@ -250,6 +251,13 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
       if (e.key === "Escape") {
         // Esc closes a sheet or clears the selection, from the master column or the detail pane
         if (!selRef.current || document.querySelector("[role=dialog]")) return;
+        // Esc in a field with a draft only leaves the field: the reply is not thrown away
+        const field = e.target;
+        if ((field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) && field.value !== "") {
+          e.preventDefault();
+          field.blur();
+          return;
+        }
         e.preventDefault();
         clearSelection();
         return;
@@ -277,9 +285,17 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
         refreshAllRef.current();
       }
     };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
+    // capture, so a Follow key that is handled stops the shell's own listener for the same key
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
   }, [step, jumpPanel, openOnGithub, clearSelection]);
+
+  // a stream that reconnects may have missed events: read everything again
+  const lastStreamState = useRef(stream.state);
+  useEffect(() => {
+    if (lastStreamState.current === "reconnecting" && stream.state === "live") refreshAllRef.current();
+    lastStreamState.current = stream.state;
+  }, [stream.state]);
 
   useRegisterActions(
     "follow",

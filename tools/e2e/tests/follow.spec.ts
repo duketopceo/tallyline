@@ -241,6 +241,14 @@ test.describe("desktop 1440", () => {
     await expect(page.locator('[data-follow-row-panel="plans"][tabindex="0"]')).toHaveCount(1);
   });
 
+  test("[ jumps to the previous panel on Follow and does not collapse the sidebar", async ({ page }) => {
+    await open(page, s);
+    await page.locator('[data-follow-row-panel="plans"]').first().focus();
+    await page.keyboard.press("[");
+    await expect(page.locator('[data-follow-row-panel="runs"]').first()).toBeFocused();
+    await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
+  });
+
   test("deep links: ?sel= builds with URLSearchParams, ?run= is rewritten, a stale sel falls back with a note", async ({ page }) => {
     await open(page, s);
     const runId = s.sessions["U2"]!;

@@ -99,7 +99,7 @@ export function Shell({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target;
-      if (e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.defaultPrevented || e.key !== "[" || e.metaKey || e.ctrlKey || e.altKey) return;
       if (t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       toggleCollapsed();
     };

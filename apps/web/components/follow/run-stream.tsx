@@ -62,20 +62,24 @@ function useRunStreamSource(): RunStreamValue {
     if (typeof EventSource === "undefined") return;
     let es: EventSource | null = null;
     let cancelled = false;
-    void (async () => {
-      // start at the newest event so history is not replayed as news
-      let after = "";
-      try {
-        const r = await fetch("/api/events?limit=1", { cache: "no-store" });
-        const b = r.ok ? ((await r.json()) as { events?: { id: string | number }[] }) : null;
-        if (b?.events?.[0]) after = `?after=${b.events[0].id}`;
-      } catch {
-        // stream from now without a cursor
-      }
-      if (cancelled) return;
-      es = new EventSource(`/api/events/stream${after}`);
-      es.onopen = () => setState("live");
-      es.onerror = () => setState("reconnecting");
+    let retry: ReturnType<typeof setTimeout> | null = null;
+    let backoff = 2_000;
+    let cursor = "";
+    const connect = () => {
+      es = new EventSource(`/api/events/stream${cursor}`);
+      es.onopen = () => {
+        backoff = 2_000;
+        setState("live");
+      };
+      es.onerror = () => {
+        setState("reconnecting");
+        // the browser retries a dropped stream itself; one the server closed (401, 5xx) it does not
+        if (es && es.readyState === EventSource.CLOSED && !cancelled) {
+          es.close();
+          retry = setTimeout(connect, backoff);
+          backoff = Math.min(backoff * 2, 30_000);
+        }
+      };
       es.onmessage = (msg) => {
         const e = parseStreamEvent(msg.data as string);
         if (!e || e.entityType !== "issue") return;
@@ -83,9 +87,21 @@ function useRunStreamSource(): RunStreamValue {
         if (refreshTimer.current) clearTimeout(refreshTimer.current);
         refreshTimer.current = setTimeout(refreshCounts, REFETCH_DEBOUNCE_MS);
       };
+    };
+    void (async () => {
+      // start at the newest event so history is not replayed as news
+      try {
+        const r = await fetch("/api/events?limit=1", { cache: "no-store" });
+        const b = r.ok ? ((await r.json()) as { events?: { id: string | number }[] }) : null;
+        if (b?.events?.[0]) cursor = `?after=${b.events[0].id}`;
+      } catch {
+        // stream from now without a cursor
+      }
+      if (!cancelled) connect();
     })();
     return () => {
       cancelled = true;
+      if (retry) clearTimeout(retry);
       es?.close();
       if (refreshTimer.current) clearTimeout(refreshTimer.current);
       aborter.current?.abort();

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { followCore, followCoreEmpty, followCi, followCiPermission, followVersions, MOCK_REPO, PLAN_PATH } from "./design-fixtures";
 import {
   absTime,
+  githubHref,
   githubUrlFor,
   ciFor,
   ciStatus,
@@ -350,5 +351,12 @@ describe("project tabs", () => {
       roadmap: "/roadmap?project=p%201",
       settings: "/settings/projects",
     });
+  });
+});
+
+describe("githubHref", () => {
+  it("allows only https://github.com links", () => {
+    expect(githubHref("https://github.com/acme-labs/harbor-ledger/pull/1")).toBe("https://github.com/acme-labs/harbor-ledger/pull/1");
+    for (const bad of ["http://github.com/a/b", "javascript:alert(1)", "https://evil.example/github.com/", "", null, undefined]) expect(githubHref(bad)).toBeNull();
   });
 });

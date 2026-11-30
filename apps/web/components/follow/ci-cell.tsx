@@ -13,7 +13,7 @@ type Pr = FollowCore["pullRequests"][number];
 export function CiCell({ pr, ci, noRepo }: { pr: Pr; ci: PanelData<FollowCi>; noRepo: boolean }) {
   if (noRepo) return <StatusBadge tone="neutral" label="No repo bound" />;
   if (ci.status === "loading") return <Skeleton width="4rem" />;
-  if (ci.status === "error" || !ci.data) return <StatusBadge tone="attention" label="CI error" />;
+  if (ci.status === "error" || !ci.data || ci.data.state === "error") return <StatusBadge tone="attention" label="CI error" />;
   const item = ciFor(ci.data, pr);
   // a PR on a repo the project does not bind is never read: say so, do not guess
   if (!item) return <StatusBadge tone="neutral" label="No checks" />;
@@ -48,7 +48,7 @@ export function CiBlock({ ci, hasPrs }: { ci: PanelData<FollowCi>; hasPrs: boole
       </Panel>
     );
   }
-  const counts = new Map<string, number>();
+  const counts = new Map<keyof typeof CI_STATUS, number>();
   for (const i of ci.data.items) counts.set(i.state, (counts.get(i.state) ?? 0) + 1);
   if (ci.data.items.length === 0) {
     return (
@@ -57,7 +57,7 @@ export function CiBlock({ ci, hasPrs }: { ci: PanelData<FollowCi>; hasPrs: boole
       </Panel>
     );
   }
-  const summary = [...counts.entries()].map(([state, n]) => `${n} ${CI_STATUS[state as keyof typeof CI_STATUS][1].toLowerCase()}`).join(" · ");
+  const summary = [...counts.entries()].map(([state, n]) => `${n} ${CI_STATUS[state][1].toLowerCase()}`).join(" · ");
   return (
     <Panel id="ci" title="CI" nested>
       <p className="px-3 pb-1 text-xs text-ink-subtle">

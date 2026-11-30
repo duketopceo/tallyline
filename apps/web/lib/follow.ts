@@ -376,7 +376,7 @@ export function absTime(iso: string | number): string {
 
 /** The GitHub page `o` opens: the PR, or the plan source of a unit. Runs have none. https only. */
 export function githubUrlFor(core: FollowCore, sel: Sel): string | null {
-  if (sel.kind === "pr") return core.pullRequests.find((p) => p.repo === sel.repo && p.number === sel.number)?.url ?? null;
+  if (sel.kind === "pr") return githubHref(core.pullRequests.find((p) => p.repo === sel.repo && p.number === sel.number)?.url);
   if (sel.kind === "unit") {
     const plan = core.plans.find((p) => p.path === sel.planPath);
     if (!plan || !/^[\w.-]+\/[\w.-]+$/.test(plan.repo)) return null;
@@ -401,4 +401,9 @@ export function projectTabs(projectId: string, canAdmin: boolean): ProjectTab[] 
     { id: "roadmap", label: "Roadmap", href: `/roadmap${q}` },
     ...(canAdmin ? [{ id: "settings" as const, label: "Settings", href: "/settings/projects" }] : []),
   ];
+}
+
+/** A link target the screen may open: https://github.com only, whatever the API sent. */
+export function githubHref(url: string | null | undefined): string | null {
+  return typeof url === "string" && url.startsWith("https://github.com/") ? url : null;
 }
