@@ -60,6 +60,15 @@ final class DesignGateTests: TallylineUITestCase {
     static let auditTypes: XCUIAccessibilityAuditType = [.dynamicType, .sufficientElementDescription, .hitRegion, .textClipped]
     static let largeTextAuditTypes: XCUIAccessibilityAuditType = [.sufficientElementDescription, .textClipped]
 
+    /// The one system control the gate does not judge: on iOS 26 the system search
+    /// field sits in the tab bar's search accessory and clips its own placeholder.
+    /// The app supplies only the prompt string; the field, its size and its font
+    /// are the system's. Narrow on purpose: clipped text on the search field
+    /// element only, never another element or audit type on the Search screen.
+    static func isSystemSearchFieldClip(_ issue: XCUIAccessibilityAuditIssue) -> Bool {
+        issue.auditType == .textClipped && issue.element?.elementType == .searchField
+    }
+
     static func name(of type: XCUIAccessibilityAuditType) -> String {
         switch type {
         case .dynamicType: "dynamicType"
@@ -111,6 +120,7 @@ final class DesignGateTests: TallylineUITestCase {
             try app.performAccessibilityAudit(for: Self.largeTextAuditTypes) { issue in
                 let type = Self.name(of: issue.auditType)
                 print("design gate large text \(screen.name): \(type): \(issue.compactDescription)")
+                if Self.isSystemSearchFieldClip(issue) { return true }
                 seen.insert(type)
                 if allowed.contains(type) { return true }
                 failed.append("\(type): \(issue.compactDescription)")
@@ -172,6 +182,7 @@ final class DesignGateTests: TallylineUITestCase {
         try app.performAccessibilityAudit(for: Self.auditTypes) { issue in
             let type = Self.name(of: issue.auditType)
             print("design gate \(screen.name): \(type): \(issue.compactDescription) on \(issue.element?.debugDescription ?? "no element")")
+            if Self.isSystemSearchFieldClip(issue) { return true }
             seen.insert(type)
             if allowed.contains(type) { return true }
             unexpected.append("\(type): \(issue.compactDescription)")
