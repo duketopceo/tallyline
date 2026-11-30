@@ -51,7 +51,7 @@ and enforced by tests. Plan:
 - Web: design lint (raw colours, nested cards, overlay shadows, gradients and
   glass, banned fonts, tabular numbers, async states, focus-visible, motion
   budget, kit-only controls) with no allowlist, and a rendered design gate
-  over 48 screens at 1440 and 390 px in both themes (overflow, clipping,
+  over 47 screens at 1440 and 390 px in both themes (overflow, clipping,
   fonts, kit controls, row height, axe) with no baseline.
 - iOS: SourceLint with no baselines, and accessibility audits on every primary
   screen at default and XXXL sizes with no exception lists. Two documented
