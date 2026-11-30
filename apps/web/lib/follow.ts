@@ -121,10 +121,6 @@ export function selQuery(sel: Sel | null): string {
 
 export const selKey = (sel: Sel): string => formatSel(sel);
 
-export function sameSel(a: Sel | null, b: Sel | null): boolean {
-  return a !== null && b !== null && formatSel(a) === formatSel(b);
-}
-
 /** The deep link a person arrives with: `?sel=` wins, `?run=<id>` is the accepted short form. */
 export function readSelection(params: { get(name: string): string | null }): { sel: Sel | null; rewrite: string | null } {
   const sel = parseSel(params.get("sel"));
@@ -223,13 +219,19 @@ export function groupRuns(core: FollowCore): RunGrouping {
   const byPlan = new Map<string, FollowRun[]>();
   for (const r of rest) {
     const key = r.planPath ?? "";
-    byPlan.set(key, [...(byPlan.get(key) ?? []), r]);
+    const list = byPlan.get(key);
+    if (list) list.push(r);
+    else byPlan.set(key, [r]);
   }
   const groups: RunGroup[] = [];
   for (const [key, runs] of byPlan) {
     const plan = key ? planByPath.get(key) : undefined;
     const byUnit = new Map<string, FollowRun[]>();
-    for (const r of runs) byUnit.set(r.unitId ?? "", [...(byUnit.get(r.unitId ?? "") ?? []), r]);
+    for (const r of runs) {
+      const list = byUnit.get(r.unitId ?? "");
+      if (list) list.push(r);
+      else byUnit.set(r.unitId ?? "", [r]);
+    }
     const units: RunUnitGroup[] = [...byUnit.entries()].map(([unitId, rs]) => {
       const unit = plan?.units.find((u) => u.id === unitId);
       return { unitId: unitId || null, unitTitle: unit?.title ?? null, runs: [...rs].sort(byLiveThenNewest) };
