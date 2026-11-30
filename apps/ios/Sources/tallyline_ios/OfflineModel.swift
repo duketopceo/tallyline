@@ -210,6 +210,7 @@ final class OfflineModel {
         wakeTask?.cancel()
         try? await outbox.wipe()
         caches.deleteAll()
+        FollowSnapshotStore.deleteAll()
         activeWorkspace = nil
         if let inbox = ShareInbox.shared() { inbox.removeAll() }
         cache = nil

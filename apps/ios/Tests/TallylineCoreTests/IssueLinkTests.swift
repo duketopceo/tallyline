@@ -61,15 +61,6 @@ final class IssueLinkTests: XCTestCase {
         XCTAssertEqual(BlockedIssues.keys(list), ["ENG-1"])
     }
 
-    func testNowRotorKeepsOnlyRowsForBlockedIssues() {
-        func item(_ id: String, _ key: String?) -> NowItem {
-            NowItem(id: id, kind: .reviewRequest, at: Date(timeIntervalSince1970: 0), issueKey: key, sentence: id, byAgent: false)
-        }
-        let rows = [item("a", "ENG-1"), item("b", "ENG-2"), item("c", nil)]
-        XCTAssertEqual(BlockedIssues.items(rows, blockedKeys: ["ENG-2"]).map(\.id), ["b"])
-        XCTAssertTrue(BlockedIssues.items(rows, blockedKeys: []).isEmpty)
-    }
-
     func testSnapOffsetsAndSettle() {
         let cal = Calendar(identifier: .gregorian)
         let months = (0..<6).map { cal.date(from: DateComponents(year: 2026, month: 1 + $0, day: 1))! }

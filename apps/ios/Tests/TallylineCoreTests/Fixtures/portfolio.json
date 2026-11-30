@@ -1,0 +1,48 @@
+{
+  "projects": [
+    {
+      "id": "5cf829ba-0b66-4168-b67b-48254bbb9873",
+      "name": "Project tlysentinelios-contract94c7f81b",
+      "description": "tlysentinelios-contract94c7f81b",
+      "status": "planned",
+      "iconUrl": null,
+      "teamKey": null,
+      "startDate": null,
+      "targetDate": null,
+      "createdAt": "2026-11-04T09:56:40.390Z",
+      "counts": {
+        "triage": 0,
+        "backlog": 0,
+        "todo": 1,
+        "in_progress": 1,
+        "in_review": 0,
+        "done": 2,
+        "canceled": 0,
+        "duplicate": 0
+      },
+      "progress": {
+        "total": 4,
+        "done": 2,
+        "percent": 50
+      },
+      "milestones": {
+        "total": 0,
+        "completed": 0,
+        "items": []
+      },
+      "repos": [],
+      "liveRuns": 2,
+      "waitingRuns": 1,
+      "recent": [],
+      "lastActivityAt": "2026-11-04T10:00:00.000Z",
+      "errors": {
+        "mapped": false,
+        "status": null,
+        "openCount": 0,
+        "openCapped": false,
+        "stale": false,
+        "lastSyncedAt": null
+      }
+    }
+  ]
+}

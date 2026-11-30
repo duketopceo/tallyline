@@ -1,0 +1,254 @@
+{
+  "project": {
+    "id": "0e4bab41-1851-4eb1-960b-1c51f401f0f8",
+    "name": "Harbor Ledger"
+  },
+  "plans": [
+    {
+      "path": "docs/plans/ledger-export-plan.md",
+      "title": "Ledger export",
+      "repo": "acme-labs/harbor-ledger",
+      "latestImport": {
+        "sha": "abc1234def5678",
+        "importedAt": "2026-11-29T15:02:00.000Z"
+      },
+      "units": [
+        {
+          "id": "U1",
+          "title": "Export schema",
+          "state": "done",
+          "issueKey": "IOS-2",
+          "phase": null,
+          "liveRunId": null,
+          "movedTo": null
+        },
+        {
+          "id": "U2",
+          "title": "CSV writer",
+          "state": "running",
+          "issueKey": "IOS-3",
+          "phase": null,
+          "liveRunId": "95e33c82-feda-48c2-b861-80b2313e0a82",
+          "movedTo": null
+        },
+        {
+          "id": "U3",
+          "title": "Reconciliation job",
+          "state": "running",
+          "issueKey": "IOS-4",
+          "phase": null,
+          "liveRunId": "b8972598-4abb-49b9-8e32-d033220f9658",
+          "movedTo": null
+        },
+        {
+          "id": "U4",
+          "title": "Audit trail",
+          "state": "queued",
+          "issueKey": "IOS-5",
+          "phase": null,
+          "liveRunId": null,
+          "movedTo": null
+        },
+        {
+          "id": "U5",
+          "title": "Webhook retries",
+          "state": "not_imported",
+          "issueKey": null,
+          "phase": null,
+          "liveRunId": null,
+          "movedTo": null
+        },
+        {
+          "id": "U6",
+          "title": "Retention settings",
+          "state": "removed_from_plan",
+          "issueKey": "IOS-6",
+          "phase": null,
+          "liveRunId": null,
+          "movedTo": null
+        }
+      ]
+    },
+    {
+      "path": "docs/plans/statement-import-plan.md",
+      "title": "Statement import",
+      "repo": "acme-labs/harbor-ledger",
+      "latestImport": {
+        "sha": "9f8e7d6c5b4a",
+        "importedAt": "2026-11-28T10:30:00.000Z"
+      },
+      "units": [
+        {
+          "id": "U1",
+          "title": "Parser",
+          "state": "in_review",
+          "issueKey": "IOS-9",
+          "phase": null,
+          "liveRunId": "4f1c0a52-7d0e-4b8e-9d55-0c6e4f7a1b31",
+          "movedTo": null
+        },
+        {
+          "id": "U2",
+          "title": "Dedupe pass",
+          "state": "dropped",
+          "issueKey": "IOS-10",
+          "phase": null,
+          "liveRunId": null,
+          "movedTo": null
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "id": "b8972598-4abb-49b9-8e32-d033220f9658",
+      "status": "awaitingInput",
+      "agentName": "builder",
+      "issueKey": "IOS-4",
+      "issueTitle": "[FL-U3] Reconciliation job",
+      "planPath": "docs/plans/ledger-export-plan.md",
+      "unitId": "U3",
+      "startedAt": "2026-11-29T16:40:00.000Z",
+      "lastActivityAt": "2026-11-29T17:15:00.000Z",
+      "endedAt": null,
+      "group": "pinned",
+      "stuck": false,
+      "question": "Keep failed rows for 7 or 30 days?"
+    },
+    {
+      "id": "95e33c82-feda-48c2-b861-80b2313e0a82",
+      "status": "active",
+      "agentName": "builder",
+      "issueKey": "IOS-3",
+      "issueTitle": "[FL-U2] CSV writer",
+      "planPath": "docs/plans/ledger-export-plan.md",
+      "unitId": "U2",
+      "startedAt": "2026-11-29T16:55:00.000Z",
+      "lastActivityAt": "2026-11-29T17:19:30.000Z",
+      "endedAt": null,
+      "group": "live",
+      "stuck": false,
+      "question": null
+    },
+    {
+      "id": "4f1c0a52-7d0e-4b8e-9d55-0c6e4f7a1b31",
+      "status": "pending",
+      "agentName": "reviewer",
+      "issueKey": "IOS-9",
+      "issueTitle": "[SI-U1] Parser",
+      "planPath": "docs/plans/statement-import-plan.md",
+      "unitId": "U1",
+      "startedAt": "2026-11-29T16:40:00.000Z",
+      "lastActivityAt": "2026-11-29T16:40:00.000Z",
+      "endedAt": null,
+      "group": "live",
+      "stuck": true,
+      "question": null
+    },
+    {
+      "id": "6a2e9c10-3b77-4c1f-8e2a-1d9f5b0c7e44",
+      "status": "complete",
+      "agentName": "builder",
+      "issueKey": "IOS-2",
+      "issueTitle": "[FL-U1] Export schema",
+      "planPath": "docs/plans/ledger-export-plan.md",
+      "unitId": "U1",
+      "startedAt": "2026-11-29T15:10:00.000Z",
+      "lastActivityAt": "2026-11-29T16:10:00.000Z",
+      "endedAt": "2026-11-29T16:10:00.000Z",
+      "group": "recent",
+      "stuck": false,
+      "question": null
+    },
+    {
+      "id": "c3d7e8f1-5a46-4f0b-9b12-2e8a6d1f9c05",
+      "status": "error",
+      "agentName": "builder",
+      "issueKey": "IOS-11",
+      "issueTitle": "Backfill the March statements",
+      "planPath": null,
+      "unitId": null,
+      "startedAt": "2026-11-29T14:00:00.000Z",
+      "lastActivityAt": "2026-11-29T14:20:00.000Z",
+      "endedAt": "2026-11-29T14:20:00.000Z",
+      "group": "recent",
+      "stuck": false,
+      "question": null
+    }
+  ],
+  "runsOutsidePlan": [
+    "c3d7e8f1-5a46-4f0b-9b12-2e8a6d1f9c05"
+  ],
+  "pullRequests": [
+    {
+      "repo": "acme-labs/harbor-ledger",
+      "number": 118,
+      "title": "feat(export): reconciliation job",
+      "state": "open",
+      "url": "https://github.com/acme-labs/harbor-ledger/pull/118",
+      "unitId": "U3",
+      "runIds": [
+        "b8972598-4abb-49b9-8e32-d033220f9658"
+      ]
+    },
+    {
+      "repo": "acme-labs/harbor-ledger",
+      "number": 117,
+      "title": "feat(export): export schema",
+      "state": "merged",
+      "url": "https://github.com/acme-labs/harbor-ledger/pull/117",
+      "unitId": "U1",
+      "runIds": [
+        "6a2e9c10-3b77-4c1f-8e2a-1d9f5b0c7e44"
+      ]
+    },
+    {
+      "repo": "acme-labs/harbor-ledger",
+      "number": 120,
+      "title": "feat(import): statement parser",
+      "state": "open",
+      "url": "https://github.com/acme-labs/harbor-ledger/pull/120",
+      "unitId": "U1",
+      "runIds": [
+        "4f1c0a52-7d0e-4b8e-9d55-0c6e4f7a1b31"
+      ]
+    }
+  ],
+  "milestones": [
+    {
+      "id": "m1",
+      "title": "Phase 1: foundations",
+      "targetDate": "2026-11-10",
+      "progress": {
+        "done": 4,
+        "total": 4
+      }
+    },
+    {
+      "id": "m2",
+      "title": "Phase 2: export",
+      "targetDate": "2026-12-05",
+      "progress": {
+        "done": 3,
+        "total": 8
+      }
+    },
+    {
+      "id": "m3",
+      "title": "Phase 3: launch",
+      "targetDate": "2026-12-20",
+      "progress": {
+        "done": 0,
+        "total": 5
+      }
+    }
+  ],
+  "currentMilestoneId": "m2",
+  "repos": [
+    {
+      "repo": "acme-labs/harbor-ledger",
+      "installationBound": true
+    }
+  ],
+  "generatedAt": "2026-11-29T17:20:00.000Z"
+}

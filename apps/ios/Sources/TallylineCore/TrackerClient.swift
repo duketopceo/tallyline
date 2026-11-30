@@ -234,6 +234,11 @@ extension APIClient {
         return list.queue
     }
 
+    /// Live and waiting run counts per project, for the Following list.
+    public func portfolioRuns(ws slug: String) async throws -> PortfolioRuns {
+        try await send(method: "GET", path: "\(ws(slug))/portfolio")
+    }
+
     // ── Follow ──────────────────────────────────────────────────────────
 
     /// The project's plans, runs, pull requests and milestones from the

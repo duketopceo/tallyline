@@ -109,8 +109,6 @@ final class SourceLintTests: XCTestCase {
     static let buttonStyleBaseline: [String: Int] = [
         "Sources/tallyline_ios/Compose/CreateIssueView.swift": 1,
         "Sources/tallyline_ios/Detail/IssueDetailView.swift": 2,
-        "Sources/tallyline_ios/Home/HomeView.swift": 2,
-        "Sources/tallyline_ios/Projects/ProjectListView.swift": 1,
         "Sources/tallyline_ios/Roadmap/RoadmapView.swift": 1,
         "Sources/tallyline_ios/SignInViews.swift": 4,
         "Sources/TallylineDesign/Components/PulseBar.swift": 1,
@@ -188,10 +186,6 @@ final class SourceLintTests: XCTestCase {
         "Sources/tallyline_ios/Compose/CreateIssueView.swift": 3,
         "Sources/tallyline_ios/Detail/IssueDetailView.swift": 17,
         "Sources/tallyline_ios/Detail/PropertySheet.swift": 2,
-        "Sources/tallyline_ios/Home/HomeView.swift": 8,
-        "Sources/tallyline_ios/Now/NowView.swift": 5,
-        "Sources/tallyline_ios/Projects/ProjectDetailView.swift": 2,
-        "Sources/tallyline_ios/Projects/ProjectListView.swift": 5,
         "Sources/tallyline_ios/PushViews.swift": 2,
         "Sources/tallyline_ios/Roadmap/RoadmapView.swift": 9,
         "Sources/tallyline_ios/Settings/AgentsView.swift": 2,
@@ -230,9 +224,7 @@ final class SourceLintTests: XCTestCase {
     /// System picker, toggle and menu styles (`.pickerStyle(.segmented)`) are allowed only through
     /// the kit's styles, which are named TL*. Shrink only.
     static let systemControlStylePattern = #"(?:menuStyle|pickerStyle|toggleStyle)\(\s*\."#
-    static let systemControlStyleBaseline: [String: Int] = [
-        "Sources/tallyline_ios/Projects/ProjectsTab.swift": 1,
-    ]
+    static let systemControlStyleBaseline: [String: Int] = [:]
 
     func testSystemControlStylesStayWithinTheBaseline() {
         let problems = ratchetProblems(counts(of: Self.systemControlStylePattern, in: appFiles), baseline: Self.systemControlStyleBaseline, hint: "Use TLPickerStyle, TLToggleStyle or TLMenu")
@@ -275,6 +267,38 @@ final class SourceLintTests: XCTestCase {
         for name in ["TLButtonStyle", "TLIconButton", "TLField", "TLRow", "TLSection", "TLMenu", "TLToggleStyle", "TLPickerStyle", "TLSkeleton", "TLEmptyState", "TLErrorState", "TLFont"] {
             XCTAssertTrue(kit.contains("\(name).swift"), "Kit/\(name).swift is missing")
         }
+    }
+
+    // ── Follow screens (U11: R14, R15, R20) ──────────────────────────────
+
+    /// The Follow and Following views are built on the kit alone: no system button style, no raw `Button`
+    /// (`TLButton`, `TLIconButton` and `TLRow(action:)` carry the 44 pt hit region), no spacing literal,
+    /// no `Font.custom`, no system control style. They carry no baseline entry and may not gain one.
+    private var followFiles: [(path: String, text: String)] {
+        appFiles.filter { $0.path.contains("tallyline_ios/Follow/") || $0.path.hasSuffix("tallyline_ios/Following/FollowingView.swift") }
+    }
+
+    func testFollowViewsUseOnlyKitControls() {
+        XCTAssertGreaterThanOrEqual(followFiles.count, 9, "The Follow views must be part of the scanned tree")
+        XCTAssertEqual(offenders(["buttonStyle(", " Button(", "{Button(", ".borderedProminent", ".bordered)", "ProgressView(", "ContentUnavailableView("], allowedPathContains: [], in: followFiles), [],
+                       "Follow uses TLButton, TLIconButton, TLRow(action:), TLSkeleton, TLEmptyState and TLErrorState")
+        XCTAssertEqual(counts(of: Self.spacingPattern, in: followFiles), [:], "Use Theme.spacing*")
+        XCTAssertEqual(counts(of: Self.systemControlStylePattern, in: followFiles), [:], "Use the kit's picker, toggle and menu styles")
+        XCTAssertEqual(offenders([".font(.body", ".font(.caption", ".font(.footnote", ".font(.headline", ".font(.title", ".font(.system("], allowedPathContains: [], in: followFiles), [],
+                       "Follow text is .font(.tl(style))")
+    }
+
+    func testFollowFilesDoNotHideInsideTheBaselines() {
+        for path in Array(Self.buttonStyleBaseline.keys) + Array(Self.spacingLiteralBaseline.keys) + Array(Self.systemControlStyleBaseline.keys) {
+            XCTAssertFalse(path.contains("tallyline_ios/Follow"), "\(path): Follow files carry no baseline entry")
+        }
+    }
+
+    func testFollowRuleCatchesFixtures() {
+        let files = [(path: "Sources/tallyline_ios/Follow/X.swift", text: "    Button(\"x\") {}.buttonStyle(.plain)")]
+        XCTAssertEqual(offenders(["buttonStyle(", " Button("], allowedPathContains: [], in: files).count, 1)
+        let kit = [(path: "Sources/tallyline_ios/Follow/Y.swift", text: "    TLButton(\"x\", action: {})")]
+        XCTAssertEqual(offenders(["buttonStyle(", " Button("], allowedPathContains: [], in: kit), [])
     }
 
     func testFixtureModeIsDebugOnly() throws {

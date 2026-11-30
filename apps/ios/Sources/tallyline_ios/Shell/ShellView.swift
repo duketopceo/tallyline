@@ -5,15 +5,13 @@ import TallylineDesign
 
 /// The tabs. Settings is not one: it opens from the profile button.
 enum AppTab: String, CaseIterable, Identifiable, Hashable {
-    case home, now, issues, projects, review, search
+    case following, issues, review, search
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .home: "Home"
-        case .now: "Now"
+        case .following: "Following"
         case .issues: "Issues"
-        case .projects: "Projects"
         case .review: "Review"
         case .search: "Search"
         }
@@ -21,33 +19,29 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
 
     var symbol: String {
         switch self {
-        case .home: "house"
-        case .now: "sparkles"
+        case .following: "binoculars"
         case .issues: "list.bullet"
-        case .projects: "square.stack.3d.up"
         case .review: "checkmark.circle"
         case .search: "magnifyingglass"
         }
     }
 
-    /// Command-number shortcut. Search has none of its own (Command-F is the
-    /// system's).
-    var shortcut: KeyEquivalent? {
+    /// Command-1 to Command-4 select the tabs in order.
+    var shortcut: KeyEquivalent {
         switch self {
-        case .home: "1"
-        case .now: "2"
-        case .issues: "3"
-        case .projects: "4"
-        case .review: "5"
-        case .search: nil
+        case .following: "1"
+        case .issues: "2"
+        case .review: "3"
+        case .search: "4"
         }
     }
 
+    /// A push or link lands on the tab that now holds what it named. Old
+    /// destinations (Now, Projects, Roadmap) open Following.
     init(_ destination: PushDestination) {
         switch destination {
-        case .now: self = .now
+        case .now, .projects, .roadmap: self = .following
         case .myIssues, .settings: self = .issues
-        case .projects, .roadmap: self = .projects
         case .review: self = .review
         }
     }
@@ -57,7 +51,7 @@ enum AppTab: String, CaseIterable, Identifiable, Hashable {
 /// toolbar through the environment.
 @MainActor @Observable
 final class ShellState {
-    var tab: AppTab = .home
+    var tab: AppTab = .following
     var showSettings = false
     var showOutbox = false
 }
@@ -86,17 +80,11 @@ struct ShellView: View {
 
     var body: some View {
         TabView(selection: $shell.tab) {
-            Tab(AppTab.home.title, systemImage: AppTab.home.symbol, value: AppTab.home) {
-                HomeView(session: session, credential: credential).modifier(PulseInset(pulse: pulse, onTap: openPulse))
-            }
-            Tab(AppTab.now.title, systemImage: AppTab.now.symbol, value: AppTab.now) {
-                NowView(session: session, credential: credential).modifier(PulseInset(pulse: pulse, onTap: openPulse))
+            Tab(AppTab.following.title, systemImage: AppTab.following.symbol, value: AppTab.following) {
+                FollowingView(session: session, credential: credential).modifier(PulseInset(pulse: pulse, onTap: openPulse))
             }
             Tab(AppTab.issues.title, systemImage: AppTab.issues.symbol, value: AppTab.issues) {
                 IssueListView(session: session, credential: credential, state: nil).modifier(PulseInset(pulse: pulse, onTap: openPulse))
-            }
-            Tab(AppTab.projects.title, systemImage: AppTab.projects.symbol, value: AppTab.projects) {
-                ProjectsTab(session: session, credential: credential).modifier(PulseInset(pulse: pulse, onTap: openPulse))
             }
             Tab(AppTab.review.title, systemImage: AppTab.review.symbol, value: AppTab.review) {
                 ReviewQueueView(session: session, credential: credential).modifier(PulseInset(pulse: pulse, onTap: openPulse))
@@ -165,10 +153,8 @@ struct ShellView: View {
     private var shortcuts: some View {
         ZStack {
             ForEach(AppTab.allCases) { tab in
-                if let key = tab.shortcut {
-                    Button(tab.title) { shell.tab = tab }
-                        .keyboardShortcut(key, modifiers: .command)
-                }
+                Button(tab.title) { shell.tab = tab }
+                    .keyboardShortcut(tab.shortcut, modifiers: .command)
             }
             Button("Settings") { shell.showSettings = true }
                 .keyboardShortcut(",", modifiers: .command)
