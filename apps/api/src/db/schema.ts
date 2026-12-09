@@ -67,6 +67,11 @@ export const workspaces = pgTable("workspaces", {
   name: text("name").notNull(),
   // declared email domains for SSO JIT workspace matching (R17)
   allowedDomains: text("allowed_domains").array(),
+  // GitHub owners whose repos may be sync-enabled (repo roadmap sync, KTD11)
+  repoSyncAllowedOwners: text("repo_sync_allowed_owners")
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`),
   // soft delete: set when an owner schedules deletion; the purge job hard
   // deletes every tenant row once purge_after passes (restore clears both)
   deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -222,6 +227,12 @@ export const projectMilestones = pgTable(
     targetDate: timestamp("target_date", { withTimezone: true }),
     sortOrder: real("sort_order").notNull().default(0),
     done: boolean("done").notNull().default(false),
+    // repo roadmap sync (KTD5): the plan file this milestone mirrors; both null
+    // for hand-made milestones. Set null if the repo row is deleted.
+    sourceRepoId: uuid("source_repo_id").references(() => githubRepos.id, {
+      onDelete: "set null",
+    }),
+    sourcePath: text("source_path"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -230,6 +241,9 @@ export const projectMilestones = pgTable(
     index().on(t.workspaceId),
     index().on(t.projectId),
     unique().on(t.projectId, t.title),
+    uniqueIndex("project_milestones_source_unique")
+      .on(t.projectId, t.sourceRepoId, t.sourcePath)
+      .where(sql`${t.sourcePath} is not null`),
   ],
 );
 
@@ -815,11 +829,62 @@ export const githubRepos = pgTable(
       onDelete: "set null",
     }),
     enabled: boolean("enabled").notNull().default(false),
+    // repo roadmap sync state (KTD7). sync_enabled survives disconnect so a
+    // reconnect restores sync; sync_status is one of disabled | never_synced |
+    // syncing | ok | no_sources | failed | rate_limited
+    syncEnabled: boolean("sync_enabled").notNull().default(false),
+    pendingSha: text("pending_sha"),
+    lastSyncedSha: text("last_synced_sha"),
+    syncStatus: text("sync_status").notNull().default("disabled"),
+    syncErrorCode: text("sync_error_code"),
+    syncedAt: timestamp("synced_at", { withTimezone: true }),
+    syncAttempts: integer("sync_attempts").notNull().default(0),
+    nextSyncAt: timestamp("next_sync_at", { withTimezone: true }),
+    lastResyncAt: timestamp("last_resync_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
   },
   (t) => [unique().on(t.workspaceId, t.fullName), index().on(t.workspaceId)],
+);
+
+// One row per synced plan file or ROADMAP.md (KTD4, KTD12). scope is assigned
+// once and reused so retitled plans keep their issue identity; removed_at marks
+// a deleted file while keeping its done history.
+export const repoPlanSources = pgTable(
+  "repo_plan_sources",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    repoId: uuid("repo_id")
+      .notNull()
+      .references(() => githubRepos.id, { onDelete: "cascade" }),
+    path: text("path").notNull(),
+    kind: text("kind", { enum: ["plan", "roadmap"] }).notNull(),
+    scope: text("scope").notNull(),
+    blobSha: text("blob_sha"),
+    title: text("title"),
+    status: text("status"),
+    milestoneId: uuid("milestone_id").references(() => projectMilestones.id, {
+      onDelete: "set null",
+    }),
+    warnings: jsonb("warnings").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    removedAt: timestamp("removed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (t) => [
+    unique().on(t.workspaceId, t.repoId, t.path),
+    unique().on(t.workspaceId, t.repoId, t.scope),
+    index().on(t.workspaceId),
+    index().on(t.repoId),
+  ],
 );
 
 // durable delivery log — unique delivery_id is the dedupe/replay guard
