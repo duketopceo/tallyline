@@ -136,7 +136,12 @@ The server is `apps/mcp-server` (`@tallyline/mcp-server`, stdio by default,
 Tool surface: `whoami · list_issues · ready · get_issue · create_issue ·
 update_issue · triage_issue · comment · claim · list_agents · list_members ·
 list_teams · create_team · list_labels · list_projects · create_project · update_project ·
-import_plan · list_cycles · create_cycle · assign_cycle · list_events`.
+import_plan · list_repos · get_repo_status · enable_repo_sync · link_repo_project · resync_repo · list_cycles · create_cycle · assign_cycle · list_events`.
+
+Issues synced from a repo are one-way (see [repo-sync.md](repo-sync.md)): edits to
+their state, title, description or milestone fail with `REPO_OWNED`. Change the
+repo file instead. `enable_repo_sync` defaults to a dry run and agent keys cannot
+apply it.
 
 Then point the harness at [`SKILL.md`](../SKILL.md) — it carries the board
 rules (claim etiquette, lifecycle, branch conventions).

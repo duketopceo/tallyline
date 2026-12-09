@@ -91,6 +91,11 @@ curl -X POST $API/v1/workspaces/$WS/agents/$AGENT_ID/keys \
 | `create_project` / `update_project` | yes | Create or patch a project. Names are unique case-insensitively (`DUPLICATE_NAME`), because plan import finds its project by name |
 | `list_project_errors` / `get_project_error` | — | A project's production errors from its mapped GlitchTip project, read from Tallyline's cache: open count, sync status, staleness, and the errors (list), or one error with its latest event (detail). Needs the GlitchTip connection and the project mapping; see [glitchtip.md](glitchtip.md) |
 | `import_plan` | yes | Import a ce-plan markdown file as issues. `mode` defaults to `dry_run` (returns the diff and a `diffHash`, writes nothing); `apply` needs that hash. `STALE_DIFF` carries the new diff. No `evidence` or `historical` input: agents cannot write done or in-progress state. See [import.md](import.md) |
+| `list_repos` | — | Connected GitHub repos with sync state: `id`, `fullName`, `projectId`, `syncEnabled`, `syncStatus`, `lastSyncedSha`, `stale`, `warningCount`, `ownerAllowed`. See [repo-sync.md](repo-sync.md) |
+| `get_repo_status` | — | One repo's sync status by `fullName` or `repoId`. `detail` is `summary` (default, per-plan done counts and warnings) or `items` (each item with its issue, state and evidence) |
+| `enable_repo_sync` | yes | Enable or disable (`enabled: false`) one-way roadmap sync. `mode` defaults to `dry_run`; `apply` is owner/admin human only (`FORBIDDEN_ROLE` for agent keys), and the owner must be allowed (`OWNER_NOT_ALLOWED`) |
+| `link_repo_project` | yes | Bind a repo to a project (`projectId`, or `null` to unbind). Admin only |
+| `resync_repo` | yes | Queue a sync on the next sweep tick. Coalesces within 60 seconds; `SYNC_DISABLED` when sync is off |
 | `create_cycle` | yes | Create a dated cycle for a team (inactive unless `isActive`); teams with the weekly auto-schedule get theirs created for them |
 | `assign_cycle` | yes | Put issues (by key) into a cycle, or `cycleId: null` to clear; cross-team and cross-workspace cycles are refused |
 | `list_events` | — | Workspace activity feed, cursor-paginated |
@@ -98,6 +103,10 @@ curl -X POST $API/v1/workspaces/$WS/agents/$AGENT_ID/keys \
 Tool outputs are compact JSON (both `content` text and `structuredContent`),
 carrying only fields an agent needs — key, title, state, priority, assignee —
 never full row dumps.
+
+Repo-synced issues are one-way: the repo file is the source of truth. State, title,
+description and milestone edits on them are refused with `REPO_OWNED` (409);
+edit the repo file instead. Comments, labels and assignees stay editable.
 
 ## Errors
 

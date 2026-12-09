@@ -35,6 +35,7 @@ import {
   slimIssue,
 } from "./format.js";
 import { importPlanCmd } from "./import-plan.js";
+import { reposCmd } from "./repos.js";
 import { transitionTo } from "./transition.js";
 import { branchName, buildWorkPrompt, harnessBin } from "./work.js";
 
@@ -1152,6 +1153,7 @@ export const commands: Record<string, Command> = {
   session: sessionCmd,
   work: workCmd,
   "import-plan": importPlanCmd,
+  repos: reposCmd,
   init: initCmd,
   agent: agentCmd,
   connect: connectCmd,

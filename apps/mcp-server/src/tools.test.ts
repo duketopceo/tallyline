@@ -19,6 +19,7 @@ import {
   events,
   glitchtipConnections,
   glitchtipIssues,
+  githubRepos,
   glitchtipProjectLinks,
   invites,
   issueLabels,
@@ -55,6 +56,7 @@ vi.hoisted(() => {
 const SLUG = `mcp-${Date.now()}`;
 
 const WIPE_ORDER = [
+  githubRepos,
   agentActivities,
   agentSessions,
   dispatches,
@@ -878,6 +880,107 @@ describe("projects and plan import", () => {
   });
 });
 
+describe("repo sync tools", () => {
+  const OWN = "duketopceo/kate";
+  const OTHER = "Bartlett-Roofs/yam";
+  let ownId = "";
+  let projectId = "";
+
+  beforeAll(async () => {
+    // the suite wipes the database first, so the test workspace is the only row
+    await db.update(workspaces).set({ repoSyncAllowedOwners: ["duketopceo"] });
+    const rows = await db
+      .insert(githubRepos)
+      .values([
+        { workspaceId: wsId, fullName: OWN, enabled: true },
+        { workspaceId: wsId, fullName: OTHER, enabled: true },
+      ])
+      .returning();
+    ownId = rows.find((r) => r.fullName === OWN)!.id;
+    const made = await call("create_project", { name: `Repo target ${Date.now()}` });
+    projectId = made.data.id as string;
+  });
+
+  it("annotates read tools readOnly and write tools not", () => {
+    expect(toolsByName.get("list_repos")!.readOnly).toBe(true);
+    expect(toolsByName.get("get_repo_status")!.readOnly).toBe(true);
+    for (const n of ["enable_repo_sync", "link_repo_project", "resync_repo"]) {
+      expect(toolsByName.get(n)!.readOnly).toBeFalsy();
+    }
+  });
+
+  it("list_repos returns slim rows scoped to the workspace", async () => {
+    const r = await call("list_repos", {}, roClient);
+    expect(r.res.isError).toBeFalsy();
+    const repos = r.data.repos as { id: string; fullName: string; ownerAllowed: boolean; syncEnabled: boolean }[];
+    expect(repos.map((x) => x.fullName).sort()).toEqual([OTHER, OWN].sort());
+    expect(repos.find((x) => x.fullName === OWN)).toMatchObject({ id: ownId, ownerAllowed: true, syncEnabled: false });
+    expect(repos.find((x) => x.fullName === OTHER)!.ownerAllowed).toBe(false);
+    expect(Object.keys(repos[0]!)).not.toContain("installationId");
+  });
+
+  it("get_repo_status accepts fullName or repoId and defaults to summary", async () => {
+    const byName = await call("get_repo_status", { fullName: OWN }, roClient);
+    const byId = await call("get_repo_status", { repoId: ownId }, roClient);
+    expect(byName.data).toMatchObject({ repo: OWN, status: "disabled" });
+    expect(byId.data).toEqual(byName.data);
+    const items = await call("get_repo_status", { fullName: OWN, detail: "items" }, roClient);
+    expect(items.res.isError).toBeFalsy();
+    const both = await call("get_repo_status", { fullName: OWN, repoId: ownId }, roClient);
+    expect(both.data.error!.code).toBe("BAD_INPUT");
+    const missing = await call("get_repo_status", { fullName: "duketopceo/nope" }, roClient);
+    expect(missing.data.error!.code).toBe("NOT_FOUND");
+  });
+
+  it("enable_repo_sync defaults to a dry run that writes nothing", async () => {
+    const r = await call("enable_repo_sync", { fullName: OWN });
+    expect(r.res.isError).toBeFalsy();
+    expect(r.data).toMatchObject({ applied: false, ownerAllowed: true });
+    expect((r.data.next as { syncEnabled: boolean }).syncEnabled).toBe(true);
+    const row = (await db.select().from(githubRepos)).find((r) => r.id === ownId);
+    expect(row!.syncEnabled).toBe(false);
+  });
+
+  it("apply is refused for an agent key and for a disallowed owner", async () => {
+    const agent = await call("enable_repo_sync", { fullName: OWN, mode: "apply" });
+    expect(agent.res.isError).toBe(true);
+    expect(agent.data.error!.code).toBe("FORBIDDEN_ROLE");
+    const bad = await call("enable_repo_sync", { fullName: OTHER, mode: "apply" }, patClient);
+    expect(bad.data.error!.code).toBe("OWNER_NOT_ALLOWED");
+    const row = (await db.select().from(githubRepos)).find((r) => r.id === ownId);
+    expect(row!.syncEnabled).toBe(false);
+  });
+
+  it("a human apply enables sync, then resync queues and coalesces", async () => {
+    const early = await call("resync_repo", { fullName: OWN });
+    expect(early.data.error!.code).toBe("SYNC_DISABLED");
+    const on = await call("enable_repo_sync", { fullName: OWN, mode: "apply" }, patClient);
+    expect(on.data).toMatchObject({ applied: true });
+    const first = await call("resync_repo", { fullName: OWN });
+    expect(first.res.isError).toBeFalsy();
+    expect(first.data.queued).toBe(true);
+    const second = await call("resync_repo", { fullName: OWN });
+    expect(second.data.queued).toBe(false);
+    const ro = await call("resync_repo", { fullName: OWN }, roClient);
+    expect(ro.data.error!.code).toBe("FORBIDDEN_SCOPE");
+    const off = await call("enable_repo_sync", { fullName: OWN, enabled: false, mode: "apply" }, patClient);
+    expect(off.data.applied).toBe(true);
+  });
+
+  it("link_repo_project binds and unbinds a project, admin only", async () => {
+    const denied = await call("link_repo_project", { fullName: OWN, projectId });
+    expect(denied.data.error!.code).toBe("FORBIDDEN_ROLE");
+    const bound = await call("link_repo_project", { fullName: OWN, projectId }, patClient);
+    expect(bound.data).toMatchObject({ fullName: OWN, projectId });
+    const listed = await call("list_repos", {});
+    expect((listed.data.repos as { fullName: string; projectId: string | null }[]).find((r) => r.fullName === OWN)!.projectId).toBe(projectId);
+    const unbound = await call("link_repo_project", { fullName: OWN, projectId: null }, patClient);
+    expect(unbound.data.projectId).toBeNull();
+    const missing = await call("link_repo_project", { fullName: "duketopceo/nope", projectId: null }, patClient);
+    expect(missing.data.error!.code).toBe("NOT_FOUND");
+  });
+});
+
 describe("MCP protocol end-to-end (InMemoryTransport)", () => {
   it("lists tools and calls list_issues through a real MCP client", async () => {
     const server = createMcpServer(rwClient);
@@ -923,6 +1026,11 @@ describe("MCP protocol end-to-end (InMemoryTransport)", () => {
       "get_project_error",
       "post_project_update",
       "import_plan",
+      "list_repos",
+      "get_repo_status",
+      "enable_repo_sync",
+      "link_repo_project",
+      "resync_repo",
       "suggest_sub_issues",
       "draft_pr_brief",
     ]) {

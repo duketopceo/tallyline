@@ -216,6 +216,40 @@ function slimProject(p: ProjectFull) {
   };
 }
 
+const repoFullName = z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/);
+
+interface RepoRow {
+  id: string;
+  fullName: string;
+  projectId: string | null;
+  enabled?: boolean;
+  syncEnabled?: boolean;
+  syncStatus?: string;
+  lastSyncedSha?: string | null;
+  syncedAt?: string | null;
+  stale?: boolean;
+  pendingShaPresent?: boolean;
+  warningCount?: number;
+  ownerAllowed?: boolean;
+}
+
+function slimRepo(r: RepoRow) {
+  return {
+    id: r.id,
+    fullName: r.fullName,
+    projectId: r.projectId,
+    connected: r.enabled,
+    syncEnabled: r.syncEnabled,
+    syncStatus: r.syncStatus,
+    lastSyncedSha: r.lastSyncedSha,
+    syncedAt: r.syncedAt,
+    stale: r.stale,
+    pendingShaPresent: r.pendingShaPresent,
+    warningCount: r.warningCount,
+    ownerAllowed: r.ownerAllowed,
+  };
+}
+
 // Import resolves its project by exact name, so two projects with one name
 // make an import ambiguous. The API doesn't enforce it; the tools do.
 async function assertProjectNameFree(
@@ -980,6 +1014,94 @@ export const toolDefs: ToolDef[] = [
         resolutions: args.resolutions,
         mode: args.mode,
         diffHash: args.diffHash,
+      }),
+  }),
+
+  defineTool({
+    name: "list_repos",
+    description:
+      "List GitHub repos connected to the workspace with their roadmap sync state: id (the repoId for get_repo_status), fullName, projectId, syncEnabled, syncStatus, lastSyncedSha, syncedAt, stale, pendingShaPresent, warningCount, ownerAllowed (only allowed owners can be synced). Read-only.",
+    inputSchema: {},
+    readOnly: true,
+    handler: async (_args, client) => {
+      const res = await client.apiGet<{ repos: RepoRow[] }>("/github/repos");
+      return { repos: res.repos.map(slimRepo) };
+    },
+  }),
+
+  defineTool({
+    name: "get_repo_status",
+    description:
+      "Roadmap sync status of one repo, by fullName ('owner/repo') or repoId (from list_repos): state, last synced sha, stale, error code, bound project, and per-plan done/total for units and requirements with parse warnings. detail 'summary' (default) is compact; 'items' adds every item with its issue key, state and evidence (plan_status, checkbox, merged_pr, none). Read-only.",
+    inputSchema: {
+      fullName: repoFullName.optional(),
+      repoId: uuid.optional(),
+      detail: z.enum(["summary", "items"]).default("summary"),
+    },
+    readOnly: true,
+    handler: async (args, client) => {
+      if (!args.fullName === !args.repoId) {
+        throw new ToolError("BAD_INPUT", "pass exactly one of fullName or repoId");
+      }
+      let id = args.repoId;
+      if (!id) {
+        const res = await client.apiGet<{ repos: RepoRow[] }>("/github/repos");
+        const want = args.fullName!.toLowerCase();
+        const hit = res.repos.find((r) => r.fullName.toLowerCase() === want);
+        if (!hit) {
+          throw new ToolError("NOT_FOUND", `repo '${args.fullName}' not linked`);
+        }
+        id = hit.id;
+      }
+      return client.apiGet<Record<string, unknown>>(
+        `/github/repos/${encodeURIComponent(id)}/status`,
+        { detail: args.detail },
+      );
+    },
+  }),
+
+  defineTool({
+    name: "enable_repo_sync",
+    description:
+      "Enable (or disable with enabled=false) one-way roadmap sync from a repo's docs/plans/*.md and ROADMAP.md into Tallyline. mode defaults to 'dry_run': nothing is written and the result previews the change. mode 'apply' is owner/admin human only and refused for agent keys with FORBIDDEN_ROLE; the repo owner must be on the workspace allowed-owner list (OWNER_NOT_ALLOWED). Synced issues are repo-owned: state, title, description and milestone edits are refused with REPO_OWNED, so edit the repo file instead.",
+    inputSchema: {
+      fullName: repoFullName,
+      enabled: z.boolean().default(true),
+      mode: z.enum(["dry_run", "apply"]).default("dry_run"),
+    },
+    handler: (args, client) =>
+      client.apiPost<Record<string, unknown>>("/github/repos/sync", {
+        fullName: args.fullName,
+        enabled: args.enabled,
+        mode: args.mode,
+      }),
+  }),
+
+  defineTool({
+    name: "link_repo_project",
+    description:
+      "Bind a connected repo to a project so its synced issues land there, or pass projectId null to unbind. Owner/admin only (FORBIDDEN_ROLE otherwise).",
+    inputSchema: {
+      fullName: repoFullName,
+      projectId: uuid.nullable(),
+    },
+    handler: async (args, client) =>
+      slimRepo(
+        await client.apiPost<RepoRow>("/github/repos/project", {
+          fullName: args.fullName,
+          projectId: args.projectId,
+        }),
+      ),
+  }),
+
+  defineTool({
+    name: "resync_repo",
+    description:
+      "Queue a sync of a sync-enabled repo on the next sweep tick (within about a minute). Coalesces with a run in flight and with a request in the last 60 seconds: the result says queued true or false and coalesced in_flight, recent or null. SYNC_DISABLED when sync is not enabled. Needs write scope.",
+    inputSchema: { fullName: repoFullName },
+    handler: (args, client) =>
+      client.apiPost<Record<string, unknown>>("/github/repos/resync", {
+        fullName: args.fullName,
       }),
   }),
 

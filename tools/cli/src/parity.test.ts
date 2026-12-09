@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { run } from "./cli.js";
 import type { CliIo } from "./commands.js";
@@ -147,5 +148,28 @@ describe("tallyline link", () => {
     expect(await run(["link", "ENG-7"], h.io)).toBe(1);
     expect(h.out).toEqual([]);
     expect(h.err.join("\n")).toContain("did not return a link");
+  });
+});
+
+describe("repos CLI and MCP name parity", () => {
+  // each CLI subcommand maps to one MCP tool; the MCP source is read as text
+  // because the two packages ship separately
+  const PAIRS: Record<string, string> = {
+    list: "list_repos",
+    status: "get_repo_status",
+    enable: "enable_repo_sync",
+    link: "link_repo_project",
+    resync: "resync_repo",
+  };
+  const mcpSource = readFileSync(new URL("../../../apps/mcp-server/src/tools.ts", import.meta.url), "utf8");
+
+  it("every repos subcommand has an MCP tool and shows in help", async () => {
+    const out: string[] = [];
+    const io: CliIo = { out: (l) => out.push(l), err: () => {}, env: {}, cwd: "/x", fetch: async () => Response.json({}), isTTY: false };
+    expect(await run(["help", "repos"], io)).toBe(0);
+    for (const [sub, tool] of Object.entries(PAIRS)) {
+      expect(out.join("\n")).toContain(sub);
+      expect(mcpSource).toContain(`name: "${tool}"`);
+    }
   });
 });

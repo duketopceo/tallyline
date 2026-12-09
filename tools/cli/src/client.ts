@@ -205,6 +205,62 @@ export interface AiTestResult {
   ms: number;
 }
 
+export interface RepoSyncRow {
+  id: string;
+  fullName: string;
+  projectId: string | null;
+  enabled: boolean;
+  syncEnabled: boolean;
+  syncStatus: string;
+  lastSyncedSha: string | null;
+  syncedAt: string | null;
+  stale: boolean;
+  pendingShaPresent: boolean;
+  warningCount: number;
+  ownerAllowed: boolean;
+}
+
+export interface RepoSyncPreview {
+  applied: boolean;
+  fullName: string;
+  ownerAllowed: boolean;
+  current: { syncEnabled?: boolean; syncStatus?: string };
+  next?: { syncEnabled: boolean; syncStatus: string; willSync: boolean };
+}
+
+export interface RepoPlanStatus {
+  path: string;
+  kind: string;
+  scope: string;
+  title: string | null;
+  warnings: string[];
+  units: { done: number; total: number };
+  requirements: { done: number; total: number };
+  items?: {
+    id: string;
+    issueKey: string;
+    title: string;
+    state: string;
+    evidence: { source: string; prNumber?: number };
+  }[];
+}
+
+export interface RepoStatusView {
+  repo: string;
+  status: string;
+  lastSyncedSha: string | null;
+  syncedAt: string | null;
+  errorCode: string | null;
+  stale: boolean;
+  projectId: string | null;
+  plans: RepoPlanStatus[];
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+}
+
 export class ApiClient {
   readonly apiUrl: string;
   readonly workspace: string;
@@ -447,6 +503,36 @@ export class ApiClient {
 
   listSessions(key: string): Promise<{ sessions: Session[] }> {
     return this.req("GET", `/issues/${encodeURIComponent(key)}/sessions`);
+  }
+
+  listRepos(): Promise<{ repos: RepoSyncRow[] }> {
+    return this.req("GET", "/github/repos");
+  }
+
+  repoStatus(repoId: string, detail: "summary" | "items"): Promise<RepoStatusView> {
+    return this.req("GET", `/github/repos/${encodeURIComponent(repoId)}/status`, {
+      query: { detail },
+    });
+  }
+
+  syncRepo(body: {
+    fullName: string;
+    enabled: boolean;
+    mode: "dry_run" | "apply";
+  }): Promise<RepoSyncPreview> {
+    return this.req("POST", "/github/repos/sync", { body });
+  }
+
+  linkRepoProject(fullName: string, projectId: string | null): Promise<RepoSyncRow> {
+    return this.req("POST", "/github/repos/project", { body: { fullName, projectId } });
+  }
+
+  resyncRepo(fullName: string): Promise<Record<string, unknown>> {
+    return this.req("POST", "/github/repos/resync", { body: { fullName } });
+  }
+
+  listProjects(): Promise<{ projects: ProjectSummary[] }> {
+    return this.req("GET", "/projects");
   }
 
   importPlan(body: PlanImportRequest): Promise<PlanImportDiff> {
