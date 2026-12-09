@@ -4,35 +4,19 @@ import {
   type RepoStatusView,
   type RepoSyncRow,
 } from "./client.js";
-import { fail, usage, type CmdCtx, type Command, type FlagValues } from "./commands.js";
+import { emit, fail, isUuid, REPO_RE, strFlag, usage, type CmdCtx, type Command } from "./commands.js";
 
-const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const NEVER_ONBOARD_OWNER = "bartlett-roofs";
 
 export const ONBOARD_LIMITATION =
   "the API does not report whether a repo has docs/plans/*.md or ROADMAP.md before sync is enabled; " +
   "candidates are every connected, allowed-owner repo, and a repo with neither ends as no_sources after its first sync";
 
-function str(flags: FlagValues, name: string): string | undefined {
-  const v = flags[name];
-  if (typeof v === "string") return v;
-  if (Array.isArray(v)) {
-    const last = v.at(-1);
-    return typeof last === "string" ? last : undefined;
-  }
-  return undefined;
-}
-
 function repoArg(ctx: CmdCtx): string {
   const arg = ctx.args[1];
   if (arg === undefined) throw usage("missing repo (owner/repo)");
   if (!REPO_RE.test(arg)) throw usage(`invalid repo '${arg}' - expected owner/repo`);
   return arg;
-}
-
-function emit(ctx: CmdCtx, value: unknown): void {
-  ctx.io.out(JSON.stringify(value));
 }
 
 function ownerOf(fullName: string): string {
@@ -92,7 +76,7 @@ function renderStatus(ctx: CmdCtx, s: RepoStatusView): void {
 }
 
 async function resolveProject(client: ApiClient, ref: string): Promise<string> {
-  if (UUID_RE.test(ref)) return ref;
+  if (isUuid(ref)) return ref;
   const { projects } = await client.listProjects();
   const want = ref.trim().toLowerCase();
   const hits = projects.filter((p) => p.name.trim().toLowerCase() === want);
@@ -158,7 +142,7 @@ async function applyOnboard(client: ApiClient, rows: OnboardRow[]): Promise<void
 }
 
 async function onboard(ctx: CmdCtx): Promise<void> {
-  const owner = str(ctx.flags, "owner");
+  const owner = strFlag(ctx.flags, "owner");
   if (!owner) throw usage("--owner <github-login> is required");
   if (owner.toLowerCase() === NEVER_ONBOARD_OWNER) {
     throw usage("Bartlett-Roofs repos stay out of this workspace and are never onboarded");
@@ -259,7 +243,7 @@ export const reposCmd: Command = {
       }
       case "link": {
         const fullName = repoArg(ctx);
-        const ref = str(ctx.flags, "project");
+        const ref = strFlag(ctx.flags, "project");
         if (!ref) throw usage("--project <name|id> is required");
         const projectId = await resolveProject(ctx.client, ref);
         const row = await ctx.client.linkRepoProject(fullName, projectId);

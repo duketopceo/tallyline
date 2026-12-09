@@ -984,7 +984,7 @@ export const toolDefs: ToolDef[] = [
     inputSchema: {
       project: z.string().min(1).max(200),
       scope: z.string().regex(/^[A-Z][A-Z0-9]{0,7}$/),
-      repo: z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/),
+      repo: repoFullName,
       path: z.string().min(1).max(300),
       sha: z.string().regex(/^[0-9a-f]{7,40}$/i),
       url: z.url().max(500).optional(),

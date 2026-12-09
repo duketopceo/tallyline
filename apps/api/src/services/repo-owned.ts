@@ -4,6 +4,7 @@ import { issueExternalRefs, issues } from "../db/schema.js";
 import { isRepoSyncActor } from "../lib/actor.js";
 import { HttpError } from "../lib/errors.js";
 import type { Actor } from "./issues.js";
+import { parsePlanRefId } from "./plan-ref.js";
 
 // REPO_OWNED guard (KTD1, R12). An issue is repo-owned when it carries a `plan`
 // external ref the repo sync wrote (meta.via = "repo_sync"). The sync owns its
@@ -21,13 +22,9 @@ export interface RepoOwnedSource {
   path: string;
 }
 
-// externalId is `<repo>:<path>:<unitId>`: the repo has no colon and neither
-// has the unit id, the path may
 function sourceOf(externalId: string): { repo: string; path: string } {
-  const first = externalId.indexOf(":");
-  const last = externalId.lastIndexOf(":");
-  if (first <= 0 || last <= first) return { repo: "", path: externalId };
-  return { repo: externalId.slice(0, first), path: externalId.slice(first + 1, last) };
+  const p = parsePlanRefId(externalId);
+  return p ? { repo: p.repo, path: p.path } : { repo: "", path: externalId };
 }
 
 export async function repoOwnedSources(
@@ -68,7 +65,11 @@ export async function assertNotRepoOwned(
   const owned = await repoOwnedSources(executor, workspaceId, issueIds);
   const first = owned.values().next().value as RepoOwnedSource | undefined;
   if (!first) return;
-  throw new HttpError(
+  throw repoOwnedError(first, fields);
+}
+
+export function repoOwnedError(first: RepoOwnedSource, fields: OwnedField[]): HttpError {
+  return new HttpError(
     409,
     "REPO_OWNED",
     `issue ${first.key} is mirrored from ${first.path}${first.repo ? ` in ${first.repo}` : ""}; ${fields.join(", ")} can only change by editing that file`,

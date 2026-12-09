@@ -136,18 +136,27 @@ async function syncClaimed(deps: RepoSyncDeps, c: Claimed): Promise<boolean> {
   const pinned = c.pendingSha && SHA.test(c.pendingSha) ? c.pendingSha : undefined;
   try {
     const result = await syncRepo(deps, { workspaceId: c.workspaceId, repoId: c.id, ...(pinned ? { sha: pinned } : {}) });
-    if (c.pendingSha === PENDING_RESYNC) {
-      // only the marker this run consumed: a push recorded meanwhile survives
-      await db
-        .update(githubRepos)
-        .set({ pendingSha: null })
-        .where(and(eq(githubRepos.id, c.id), eq(githubRepos.workspaceId, c.workspaceId), eq(githubRepos.pendingSha, PENDING_RESYNC)));
-    }
-    // a run that bailed before writing state must not leave the lease behind
+    // one statement: clear only the marker this run consumed (a push recorded
+    // meanwhile survives), and a run that bailed before writing state must not
+    // leave the lease behind
+    const consumed = c.pendingSha === PENDING_RESYNC;
+    const syncing = eq(githubRepos.syncStatus, "syncing");
     await db
       .update(githubRepos)
-      .set({ syncStatus: sql`case when ${githubRepos.syncEnabled} then 'failed' else 'disabled' end`, nextSyncAt: null })
-      .where(and(eq(githubRepos.id, c.id), eq(githubRepos.workspaceId, c.workspaceId), eq(githubRepos.syncStatus, "syncing")));
+      .set({
+        syncStatus: sql`case when ${githubRepos.syncStatus} = 'syncing' then (case when ${githubRepos.syncEnabled} then 'failed' else 'disabled' end) else ${githubRepos.syncStatus} end`,
+        nextSyncAt: sql`case when ${githubRepos.syncStatus} = 'syncing' then null else ${githubRepos.nextSyncAt} end`,
+        ...(consumed
+          ? { pendingSha: sql`case when ${githubRepos.pendingSha} = ${PENDING_RESYNC} then null else ${githubRepos.pendingSha} end` }
+          : {}),
+      })
+      .where(
+        and(
+          eq(githubRepos.id, c.id),
+          eq(githubRepos.workspaceId, c.workspaceId),
+          consumed ? or(eq(githubRepos.pendingSha, PENDING_RESYNC), syncing) : syncing,
+        ),
+      );
     return result.status === "ok" || result.status === "no_sources";
   } catch (err) {
     logger.error("sweep.repo_sync_failed", { repo_id: c.id, error_name: err instanceof Error ? err.name : "error" });

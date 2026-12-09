@@ -56,7 +56,10 @@ export interface UnitRefResult {
 
 const BARE_RE = /(?<![A-Za-z0-9_\-/.=#:@])U(\d+)(?![A-Za-z0-9_\-/])/gi;
 const REVERT_RE = /This reverts commit ([0-9a-f]{7,40})\b/gi;
-const CLOSED_STATUSES = new Set(["landed", "superseded"]);
+export const CLOSED_STATUSES = new Set(["landed", "superseded"]);
+
+/** Plan status as compared against CLOSED_STATUSES: trimmed, lower-case, "" when absent. */
+export const normStatus = (s: string | null | undefined): string => (s ?? "").trim().toLowerCase();
 
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const unitKey = (n: string) => `U${Number(n)}`;
@@ -67,20 +70,20 @@ function bareUnits(text: string): string[] {
   return [...out];
 }
 
-function scopedUnits(text: string, scope: string): string[] {
-  if (!scope) return [];
-  const re = new RegExp(String.raw`(?<![A-Za-z0-9])${escapeRe(scope)}[-\s]U(\d+)(?![A-Za-z0-9])`, "gi");
+const scopedRegex = (scope: string) =>
+  new RegExp(String.raw`(?<![A-Za-z0-9])${escapeRe(scope)}[-\s]U(\d+)(?![A-Za-z0-9])`, "gi");
+
+function scopedUnits(text: string, re: RegExp | null): string[] {
+  if (!re) return [];
   const out = new Set<string>();
   for (const m of text.matchAll(re)) out.add(unitKey(m[1]!));
   return [...out];
 }
 
-function citesPath(body: string, path: string): boolean {
-  const re = new RegExp(String.raw`(?<![A-Za-z0-9_.\-/])${escapeRe(path)}(?![A-Za-z0-9_\-])`);
-  return re.test(body);
-}
+const pathRegex = (path: string) =>
+  new RegExp(String.raw`(?<![A-Za-z0-9_.\-/])${escapeRe(path)}(?![A-Za-z0-9_\-])`);
 
-function revertedShas(body: string): string[] {
+export function revertedShas(body: string): string[] {
   return [...body.matchAll(REVERT_RE)].map((m) => m[1]!.toLowerCase());
 }
 
@@ -91,6 +94,16 @@ interface Entry extends UnitEvidence {
 
 export function resolveUnitRefs(prs: UnitRefPr[], plans: UnitRefPlan[]): UnitRefResult {
   const unitsByPlan = new Map(plans.map((p) => [p.path, new Set(p.unitIds.map((u) => unitKey(u.slice(1))))]));
+  const scopedRes = new Map(plans.map((p) => [p, p.scope ? scopedRegex(p.scope) : null]));
+  const pathRes = new Map<string, RegExp>();
+  const citesPath = (body: string, path: string): boolean => {
+    let re = pathRes.get(path);
+    if (!re) {
+      re = pathRegex(path);
+      pathRes.set(path, re);
+    }
+    return re.test(body);
+  };
   const warnings: UnitRefWarning[] = [];
   const needsChangedFiles: number[] = [];
   const entries: Entry[] = [];
@@ -130,9 +143,10 @@ export function resolveUnitRefs(prs: UnitRefPr[], plans: UnitRefPlan[]): UnitRef
       });
     };
 
+    const hasUnitText = /U\d/i.test(text);
     const scopedHandled = new Set<string>();
-    for (const plan of plans) {
-      for (const unit of scopedUnits(text, plan.scope)) {
+    for (const plan of hasUnitText ? plans : []) {
+      for (const unit of scopedUnits(text, scopedRes.get(plan)!)) {
         if (unitsByPlan.get(plan.path)!.has(unit)) {
           add(plan.path, unit, "scoped");
           scopedHandled.add(`${plan.path}\u0000${unit}`);
@@ -143,7 +157,7 @@ export function resolveUnitRefs(prs: UnitRefPr[], plans: UnitRefPlan[]): UnitRef
     }
 
     let pendingFiles = false;
-    for (const unit of bareUnits(text)) {
+    for (const unit of hasUnitText ? bareUnits(text) : []) {
       const candidates = plans.filter((p) => unitsByPlan.get(p.path)!.has(unit));
       if (candidates.length === 0) {
         warn({ code: "unknown_unit_ref", prNumber: pr.number, unit });
@@ -170,7 +184,7 @@ export function resolveUnitRefs(prs: UnitRefPr[], plans: UnitRefPlan[]): UnitRef
         add(touched[0]!.path, unit, "files");
         continue;
       }
-      const active = candidates.filter((c) => !CLOSED_STATUSES.has((c.status ?? "").trim().toLowerCase()));
+      const active = candidates.filter((c) => !CLOSED_STATUSES.has(normStatus(c.status)));
       if (active.length === 1) {
         add(active[0]!.path, unit, "active_plan");
         continue;

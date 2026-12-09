@@ -393,11 +393,14 @@ export const githubRoutes = new Hono()
       }
       const [row] = await db
         .update(githubRepos)
-        .set(
-          enabled
-            ? { syncEnabled: true, syncStatus: "never_synced", syncErrorCode: null, syncAttempts: 0, nextSyncAt: null, pendingSha: PENDING_RESYNC }
-            : { syncEnabled: false, syncStatus: "disabled", syncErrorCode: null, syncAttempts: 0, nextSyncAt: null, pendingSha: null },
-        )
+        .set({
+          syncEnabled: enabled,
+          syncStatus: enabled ? "never_synced" : "disabled",
+          syncErrorCode: null,
+          syncAttempts: 0,
+          nextSyncAt: null,
+          pendingSha: enabled ? PENDING_RESYNC : null,
+        })
         .where(and(eq(githubRepos.id, repo.id), eq(githubRepos.workspaceId, ws.id)))
         .returning();
       return c.json({ applied: true, fullName: repo.fullName, ownerAllowed: allowed, current: syncState(row!) });

@@ -4,6 +4,7 @@
 // the import so the CLI and MCP server share them.
 
 import type { IssueState } from "./index.js";
+import { type Line, SEPARATOR_CELL, scan, tableCells } from "./md-lines.js";
 
 export interface GithubIssueRef {
   repo: string;
@@ -96,8 +97,6 @@ const REQ_PLAIN = /^\s*[-*+]\s+(?:\[([ xX])\]\s+)?R(\d+[a-z]?)[.:]\s+(.*)$/;
 const REQ_BOLD = /^\s*[-*+]\s+(?:\[([ xX])\]\s+)?\*\*R(\d+[a-z]?)\b[.:]?([^*]*)\*\*[.:]?(.*)$/;
 const LEADING_CHECK = /^\[([ xX])\]\s*/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
-const MAX_LINE = 2_000;
-const MAX_LINES = 100_000;
 
 function cleanHeading(t: string): string {
   let out = t.trim();
@@ -109,29 +108,6 @@ function cleanHeading(t: string): string {
 const LABEL_LINE = /^\s*(?:[-*+]\s+)?\*\*([^*\n]+?)\*\*:?\s*(.*)$/;
 const PHASE_HEADING = /^Phase\s+(?:[A-Z]|\d+[a-z]?)(?![\w])/;
 
-interface Line {
-  text: string;
-  n: number;
-  fenced: boolean;
-}
-
-function scan(markdown: string): Line[] {
-  const out: Line[] = [];
-  let fence: string | null = null;
-  markdown.split("\n", MAX_LINES).forEach((raw, i) => {
-    const text = (raw.endsWith("\r") ? raw.slice(0, -1) : raw).slice(0, MAX_LINE);
-    const m = /^\s*(```+|~~~+)/.exec(text);
-    if (m) {
-      if (fence === null) fence = m[1]![0]!;
-      else if (m[1]![0] === fence) fence = null;
-      out.push({ text, n: i + 1, fenced: true });
-      return;
-    }
-    out.push({ text, n: i + 1, fenced: fence !== null });
-  });
-  return out;
-}
-
 function expandIds(text: string): string[] {
   const ids = new Set<number>();
   for (const m of text.matchAll(/\bU(\d+)(?:\s*[–—-]\s*U(\d+))?/g)) {
@@ -141,16 +117,6 @@ function expandIds(text: string): string[] {
     else ids.add(a);
   }
   return [...ids].sort((x, y) => x - y).map((n) => `U${n}`);
-}
-
-function tableCells(line: string): string[] | null {
-  const t = line.trim();
-  if (!t.startsWith("|")) return null;
-  return t
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((c) => c.trim());
 }
 
 function parseGithubRefs(text: string): GithubIssueRef[] {
@@ -228,6 +194,24 @@ function filesFrom(content: string): string[] {
   return [...new Set(out)];
 }
 
+/** Frontmatter value for `key`, quotes stripped and trimmed; "" when absent. */
+export function frontmatterField(markdown: string, key: string): string {
+  const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown);
+  if (!fm) return "";
+  const m = new RegExp(`^${key}:\\s*(.+?)\\s*$`, "m").exec(fm[1]!);
+  return m ? m[1]!.replace(/^["']|["']$/g, "").trim() : "";
+}
+
+/** True for a plan unit id such as `U3`. */
+export function isUnitId(id: string): boolean {
+  return /^U\d+$/.test(id);
+}
+
+/** True for a requirement id such as `R3` (no letter suffix). */
+export function isRequirementId(id: string): boolean {
+  return /^R\d+$/.test(id);
+}
+
 export function parsePlan(markdown: string): ParsedPlan {
   const lines = scan(markdown);
   let title: string | null = null;
@@ -236,8 +220,7 @@ export function parsePlan(markdown: string): ParsedPlan {
   if (fm) {
     const t = /^title:\s*(.+?)\s*$/m.exec(fm[1]!);
     if (t) title = t[1]!.replace(/^["']|["']$/g, "");
-    const st = /^status:\s*(.+?)\s*$/m.exec(fm[1]!);
-    const sv = st ? st[1]!.replace(/^["']|["']$/g, "").trim() : "";
+    const sv = frontmatterField(markdown, "status");
     if (sv) status = sv;
   }
 
@@ -429,7 +412,6 @@ function phaseLookup(heads: HeadRef[]): (lineIdx: number) => string | null {
 }
 
 const UNIT_ID_CELL = /^U(\d+)$/;
-const SEPARATOR_CELL = /^:?-{2,}:?$/;
 
 function plainCell(cell: string): string {
   return cell.replace(/[*`]/g, "").trim();
@@ -584,8 +566,7 @@ function scanBulletAndTableUnits(
   }
 
   problems.push(...dupes);
-  const bulletIds = new Set(bulletSeen);
-  return [...bullets, ...tables.filter((u) => !bulletIds.has(u.id))];
+  return [...bullets, ...tables.filter((u) => !bulletSeen.has(u.id))];
 }
 
 // `R<N>` requirement bullets. First occurrence of an id wins; fenced lines are skipped.

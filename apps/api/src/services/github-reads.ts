@@ -44,6 +44,9 @@ export type SyncReadFailure =
 
 export type SyncRead<T> = ({ ok: true } & T) | SyncReadFailure;
 
+const MALFORMED: SyncReadFailure = { ok: false, reason: "error", status: 200 };
+const clampPerPage = (n?: number): number => Math.min(Math.max(Math.trunc(n ?? 100), 1), 100);
+
 export interface SyncWarning {
   code: "file_too_large" | "too_many_plan_files" | "too_many_prs" | "tree_truncated";
   /** human-readable; never contains a token */
@@ -90,7 +93,7 @@ export interface MergedPrs {
 
 const SHA_RE = /^[0-9a-f]{7,64}$/i;
 const PLAN_PATH_RE = /^(?:docs\/plans|plans)\/[^/]+\.md$/;
-const ROADMAP_PATH = "ROADMAP.md";
+export const ROADMAP_PATH = "ROADMAP.md";
 const MAX_BLOB_BYTES = 1024 * 1024;
 const BLOB_CACHE_MAX_BYTES = 256 * 1024;
 const MAX_PLAN_FILES = 300;
@@ -488,12 +491,12 @@ export function createGithubReads(deps: GithubReadDeps) {
     const meta = await request(scope, repo, `/repos/${repo.fullName}`);
     if (!meta.ok) return meta;
     const branch = (meta.json as { default_branch?: unknown } | null)?.default_branch;
-    if (typeof branch !== "string" || branch === "") return { ok: false, reason: "error", status: 200 };
+    if (typeof branch !== "string" || branch === "") return MALFORMED;
 
     const head = await request(scope, repo, `/repos/${repo.fullName}/branches/${pathSegments(branch)}`);
     if (!head.ok) return head;
     const sha = (head.json as { commit?: { sha?: unknown } } | null)?.commit?.sha;
-    if (typeof sha !== "string" || !SHA_RE.test(sha)) return { ok: false, reason: "error", status: 200 };
+    if (typeof sha !== "string" || !SHA_RE.test(sha)) return MALFORMED;
 
     remember<DefaultBranchHead>(cacheKey, { branch, sha }, PENDING_TTL_MS);
     return { ok: true, branch, sha };
@@ -509,7 +512,7 @@ export function createGithubReads(deps: GithubReadDeps) {
     const res = await request(scope, repo, `/repos/${repo.fullName}/git/trees/${sha}?recursive=1`);
     if (!res.ok) return res;
     const json = res.json as { tree?: unknown; truncated?: unknown } | null;
-    if (!json || !Array.isArray(json.tree)) return { ok: false, reason: "error", status: 200 };
+    if (!json || !Array.isArray(json.tree)) return MALFORMED;
 
     const warnings: SyncWarning[] = [];
     if (json.truncated === true) {
@@ -559,7 +562,7 @@ export function createGithubReads(deps: GithubReadDeps) {
     const json = res.json as { encoding?: unknown; size?: unknown; content?: unknown } | null;
     const reported = typeof json?.size === "number" ? json.size : size;
     if (reported > MAX_BLOB_BYTES) return tooLarge(reported);
-    if (!json || json.encoding !== "base64" || typeof json.content !== "string") return { ok: false, reason: "error", status: 200 };
+    if (!json || json.encoding !== "base64" || typeof json.content !== "string") return MALFORMED;
 
     const value: BlobRead = {
       content: Buffer.from(json.content, "base64").toString("utf8"),
@@ -579,7 +582,7 @@ export function createGithubReads(deps: GithubReadDeps) {
     if (!validRepo(repo)) return { ok: false, reason: "invalid_repo" };
     const sinceMs = Date.parse(sinceIso);
     if (Number.isNaN(sinceMs)) return { ok: false, reason: "invalid_since" };
-    const perPage = Math.min(Math.max(Math.trunc(opts.perPage ?? 100), 1), 100);
+    const perPage = clampPerPage(opts.perPage);
 
     const prs: MergedPr[] = [];
     const warnings: SyncWarning[] = [];
@@ -591,7 +594,7 @@ export function createGithubReads(deps: GithubReadDeps) {
         `/repos/${repo.fullName}/pulls?state=closed&sort=updated&direction=desc&per_page=${perPage}&page=${page}`,
       );
       if (!res.ok) return res;
-      if (!Array.isArray(res.json)) return { ok: false, reason: "error", status: 200 };
+      if (!Array.isArray(res.json)) return MALFORMED;
       const items = res.json as Record<string, unknown>[];
       let reachedOlder = false;
       for (const p of items) {
@@ -639,12 +642,12 @@ export function createGithubReads(deps: GithubReadDeps) {
   ): Promise<SyncRead<{ files: string[] }>> {
     if (!validRepo(repo)) return { ok: false, reason: "invalid_repo" };
     if (!Number.isSafeInteger(number) || number < 1) return { ok: false, reason: "invalid_number" };
-    const perPage = Math.min(Math.max(Math.trunc(opts.perPage ?? 100), 1), 100);
+    const perPage = clampPerPage(opts.perPage);
     const files: string[] = [];
     for (let page = 1; page <= MAX_PR_FILE_PAGES; page++) {
       const res = await request(scope, repo, `/repos/${repo.fullName}/pulls/${number}/files?per_page=${perPage}&page=${page}`);
       if (!res.ok) return res;
-      if (!Array.isArray(res.json)) return { ok: false, reason: "error", status: 200 };
+      if (!Array.isArray(res.json)) return MALFORMED;
       const items = res.json as { filename?: unknown }[];
       for (const f of items) if (typeof f?.filename === "string") files.push(f.filename);
       if (items.length < perPage) break;

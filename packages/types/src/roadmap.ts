@@ -2,6 +2,8 @@
 // status column; anything else is reported as a problem, never thrown. No I/O,
 // so the API sync and the MIT CLI share it.
 
+import { SEPARATOR_CELL, scan, tableCells } from "./md-lines.js";
+
 export interface RoadmapItem {
   title: string;
   /** text of the nearest heading above the item, "" before the first heading */
@@ -29,12 +31,8 @@ export interface ParsedRoadmap {
   problems: RoadmapProblem[];
 }
 
-const MAX_LINE = 2_000;
-const MAX_LINES = 100_000;
 const CHECKBOX = /^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/;
 const HEADING = /^#{1,6}\s+(.*)$/;
-const FENCE = /^\s*(```+|~~~+)/;
-const SEPARATOR_CELL = /^:?-{2,}:?$/;
 const STATUS_HEADERS = ["status", "state", "done"];
 const ITEM_HEADERS = ["item", "title", "name", "feature", "slice", "work", "task"];
 const DONE_STATUS = /^(?:done|shipped|complete|completed|landed|merged|released|yes|x|✅|✔)\b/i;
@@ -48,16 +46,6 @@ function looksBinary(text: string): boolean {
     if (c < 32 && c !== 9 && c !== 10 && c !== 13) control++;
   }
   return head.length > 0 && control / head.length > 0.1;
-}
-
-function tableCells(line: string): string[] | null {
-  const t = line.trim();
-  if (!t.startsWith("|")) return null;
-  return t
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((c) => c.trim());
 }
 
 function cleanText(t: string): string {
@@ -82,8 +70,6 @@ export function parseRoadmap(markdown: string): ParsedRoadmap {
     };
   }
 
-  const raw = markdown.split("\n", MAX_LINES);
-  let fence: string | null = null;
   let section = "";
   let hasHeader = false;
   let prevRow: string[] | null = null;
@@ -96,21 +82,14 @@ export function parseRoadmap(markdown: string): ParsedRoadmap {
     items.push({ title, section, done, status, line, ordinal: items.length });
   };
 
-  for (let i = 0; i < raw.length; i++) {
-    const r = raw[i]!;
-    const text = (r.endsWith("\r") ? r.slice(0, -1) : r).slice(0, MAX_LINE);
-    const n = i + 1;
-
-    const f = FENCE.exec(text);
-    if (f) {
-      if (fence === null) fence = f[1]![0]!;
-      else if (f[1]![0] === fence) fence = null;
+  for (const l of scan(markdown)) {
+    const { text, n } = l;
+    if (l.fenced) {
       hasHeader = false;
       prevRow = null;
       statusCol = -1;
       continue;
     }
-    if (fence !== null) continue;
 
     const cells = tableCells(text);
     if (cells) {

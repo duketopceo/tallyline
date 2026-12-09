@@ -1,7 +1,10 @@
 import { and, eq, sql } from "drizzle-orm";
+import { isRequirementId, isUnitId } from "@tallyline/types";
 import { db } from "../db/client.js";
 import { githubRepos, repoPlanSources } from "../db/schema.js";
 import { parsePlanRefId } from "./plan-import.js";
+import { byMergedAt, loadMirroredPrs, mirroredPrMeta } from "./repo-sync-evidence.js";
+import { normStatus } from "./unit-refs.js";
 import { ownerAllowed } from "./repo-sync-sweep.js";
 
 // Read side of repo roadmap sync (R14). Every function here is workspace
@@ -61,8 +64,6 @@ type RepoRow = typeof githubRepos.$inferSelect;
 type SourceRow = typeof repoPlanSources.$inferSelect;
 
 const STATES = new Set<string>(["never_synced", "syncing", "ok", "no_sources", "failed", "rate_limited"]);
-const UNIT_ID = /^U\d+$/;
-const REQ_ID = /^R\d+$/;
 
 export function repoSyncState(repo: Pick<RepoRow, "syncEnabled" | "syncStatus">): RepoSyncState {
   if (!repo.syncEnabled) return "disabled";
@@ -91,11 +92,6 @@ interface ItemRow {
   state: string;
 }
 
-interface PrRow {
-  issue_id: string;
-  meta: Record<string, unknown> | null;
-}
-
 interface Pr {
   number: number;
   mergeSha: string | null;
@@ -119,12 +115,12 @@ interface Collected {
  * be told apart once both exist, so a stored PR is reported (it carries more).
  */
 function evidenceOf(planStatus: string | null, item: Collected): ItemEvidence {
-  const status = (planStatus ?? "").trim().toLowerCase();
+  const status = normStatus(planStatus);
   if ((status === "landed" && item.state === "done") || (status === "superseded" && item.state === "canceled")) {
     return { source: "plan_status" };
   }
   if (item.state !== "done") return { source: "none" };
-  const pr = [...item.prs].sort((a, b) => Date.parse(b.mergedAt) - Date.parse(a.mergedAt) || b.number - a.number)[0];
+  const pr = [...item.prs].sort((a, b) => byMergedAt(b, a))[0];
   if (pr) {
     return {
       source: "merged_pr",
@@ -138,8 +134,8 @@ function evidenceOf(planStatus: string | null, item: Collected): ItemEvidence {
 
 const rank = (id: string) => {
   const n = Number(id.slice(1));
-  if (UNIT_ID.test(id)) return [0, n] as const;
-  if (REQ_ID.test(id)) return [1, n] as const;
+  if (isUnitId(id)) return [0, n] as const;
+  if (isRequirementId(id)) return [1, n] as const;
   return [2, 0] as const;
 };
 
@@ -162,7 +158,7 @@ const planOrder = (a: SourceRow, b: SourceRow) =>
 /** Mirrored items of one repo, grouped by plan path, in two queries. */
 async function loadItems(workspaceId: string, repoFullName: string): Promise<Map<string, Collected[]>> {
   const prefix = `${repoFullName}:`;
-  const [itemRes, prRes] = await Promise.all([
+  const [itemRes, prRows] = await Promise.all([
     db.execute(sql`
       select r.external_id, i.id as issue_id, i.key, i.title, i.state
       from issue_external_refs r
@@ -171,27 +167,19 @@ async function loadItems(workspaceId: string, repoFullName: string): Promise<Map
         and r.meta->>'via' = 'repo_sync'
         and starts_with(r.external_id, ${prefix})
     `),
-    db.execute(sql`
-      select pr.issue_id, pr.meta
-      from issue_external_refs pr
-      where pr.workspace_id = ${workspaceId} and pr.system = 'github_pr'
-        and pr.meta->>'via' = 'repo_sync'
-        and pr.issue_id in (
-          select p.issue_id from issue_external_refs p
-          where p.workspace_id = ${workspaceId} and p.system = 'plan'
-            and p.meta->>'via' = 'repo_sync'
-            and starts_with(p.external_id, ${prefix})
-        )
-    `),
+    loadMirroredPrs(workspaceId, repoFullName, true),
   ]);
 
   const prsOf = new Map<string, Pr[]>();
-  for (const row of prRes.rows as unknown as PrRow[]) {
-    const m = row.meta;
-    if (!m || typeof m.number !== "number" || typeof m.mergedAt !== "string") continue;
-    const list = prsOf.get(row.issue_id) ?? [];
-    list.push({ number: m.number, mergeSha: typeof m.mergeSha === "string" ? m.mergeSha : null, mergedAt: m.mergedAt });
-    prsOf.set(row.issue_id, list);
+  const seenPrRefs = new Set<string>();
+  for (const row of prRows) {
+    if (seenPrRefs.has(row.prRefId)) continue;
+    seenPrRefs.add(row.prRefId);
+    const m = mirroredPrMeta(row.meta);
+    if (!m) continue;
+    const list = prsOf.get(row.issueId) ?? [];
+    list.push({ number: m.number, mergeSha: m.mergeSha, mergedAt: m.mergedAt });
+    prsOf.set(row.issueId, list);
   }
 
   const out = new Map<string, Collected[]>();
@@ -237,7 +225,7 @@ export async function repoSyncStatus(
   const plans: StatusPlan[] = [...sources].sort(planOrder).map((s) => {
     const items = byPath.get(s.path) ?? [];
     // a roadmap has one kind of item; they are reported as its units
-    const isUnit = (c: Collected) => (s.kind === "roadmap" ? !REQ_ID.test(c.id) : UNIT_ID.test(c.id));
+    const isUnit = (c: Collected) => (s.kind === "roadmap" ? !isRequirementId(c.id) : isUnitId(c.id));
     const plan: StatusPlan = {
       path: s.path,
       kind: s.kind,
@@ -248,7 +236,7 @@ export async function repoSyncStatus(
       removedAt: s.removedAt,
       warnings: s.warnings,
       units: progress(items, isUnit),
-      requirements: progress(items, (c) => s.kind === "plan" && REQ_ID.test(c.id)),
+      requirements: progress(items, (c) => s.kind === "plan" && isRequirementId(c.id)),
     };
     if (detail === "items") {
       plan.items = [...items].sort(sortItems).map((c) => ({

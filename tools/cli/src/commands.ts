@@ -94,11 +94,13 @@ export interface Command {
   run: (ctx: CmdCtx) => Promise<void>;
 }
 
+export const REPO_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const isUuid = (v: string) => UUID_RE.test(v);
+export const isUuid = (v: string) => UUID_RE.test(v);
 
-function strFlag(flags: FlagValues, name: string): string | undefined {
+export function strFlag(flags: FlagValues, name: string): string | undefined {
   const v = flags[name];
   if (typeof v === "string") return v;
   if (Array.isArray(v)) {
@@ -151,7 +153,7 @@ function stateList(raw: string | undefined, dflt: string): IssueState[] {
   return states as IssueState[];
 }
 
-function emit(ctx: CmdCtx, value: unknown): void {
+export function emit(ctx: CmdCtx, value: unknown): void {
   ctx.io.out(JSON.stringify(value));
 }
 

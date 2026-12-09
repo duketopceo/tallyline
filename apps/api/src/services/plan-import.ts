@@ -29,7 +29,8 @@ import {
   teams,
 } from "../db/schema.js";
 import { isRepoSyncActor } from "../lib/actor.js";
-import { assertNotRepoOwned, type OwnedField } from "./repo-owned.js";
+import { planRefId, planRefPrefix } from "./plan-ref.js";
+import { repoOwnedError, repoOwnedSources, type OwnedField } from "./repo-owned.js";
 import { HttpError } from "../lib/errors.js";
 import { track } from "./background.js";
 import { clock } from "./clock.js";
@@ -110,20 +111,44 @@ const HISTORICAL_STATES: readonly IssueState[] = ["in_progress", "done"];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The external id a plan import stores for one unit: `repo:path:unit`. */
-export function planRefId(repo: string, path: string, unitId: string): string {
-  return `${repo}:${path}:${unitId}`;
+export { parsePlanRefId, planRefId, planRefPrefix } from "./plan-ref.js";
+
+/** Plan imports in one workspace run one at a time; `file` adds the per-plan-file lock. */
+export async function lockPlanImport(
+  tx: Pick<Tx, "execute">,
+  workspaceId: string,
+  file?: { repo: string; path: string },
+): Promise<void> {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`plan-import:${workspaceId}`}))`);
+  if (file) {
+    await tx.execute(
+      sql`select pg_advisory_xact_lock(hashtext(${`plan-import:${workspaceId}:${file.repo}:${file.path}`}))`,
+    );
+  }
 }
 
-/** Prefix shared by every unit ref of one plan file. */
-export const planRefPrefix = (repo: string, path: string) => `${repo}:${path}:`;
-
-/** Inverse of planRefId: the repo has no colon and neither has a unit id, the path may. */
-export function parsePlanRefId(externalId: string): { repo: string; path: string; unitId: string } | null {
-  const first = externalId.indexOf(":");
-  const last = externalId.lastIndexOf(":");
-  if (first <= 0 || last <= first) return null;
-  return { repo: externalId.slice(0, first), path: externalId.slice(first + 1, last), unitId: externalId.slice(last + 1) };
+/** Cancels an open mirrored issue and audits it; false when it was already done or canceled. */
+export async function cancelMirroredIssue(
+  tx: Tx,
+  workspaceId: string,
+  issue: { id: string; state: IssueState },
+  actor: Actor,
+  now: Date,
+  extraAfter: Record<string, unknown>,
+): Promise<boolean> {
+  if (issue.state === "done" || issue.state === "canceled") return false;
+  await tx.update(issues).set({ state: "canceled", updatedAt: now }).where(eq(issues.id, issue.id));
+  await tx.insert(events).values({
+    workspaceId,
+    entityType: "issue",
+    entityId: issue.id,
+    action: "imported",
+    actorType: actor.type,
+    actorId: actor.id,
+    before: { state: issue.state },
+    after: { state: "canceled", via: "repo_sync", ...extraAfter },
+  });
+  return true;
 }
 
 function refId(req: PlanImportRequest, unitId: string): string {
@@ -629,14 +654,14 @@ function hashOf(
 async function writeDependencyEdges(
   tx: Exec,
   ctx: ImportContext,
-  units: { unit: { id: string; dependencies: string[] } }[],
+  units: { id: string; dependencies: string[] }[],
   issueOfUnit: Map<string, string>,
 ): Promise<number> {
   const wanted: { source: string; target: string }[] = [];
   for (const u of units) {
-    const target = issueOfUnit.get(u.unit.id);
+    const target = issueOfUnit.get(u.id);
     if (!target) continue;
-    for (const dep of u.unit.dependencies) {
+    for (const dep of u.dependencies) {
       const source = issueOfUnit.get(dep);
       if (source && source !== target) wanted.push({ source, target });
     }
@@ -746,15 +771,13 @@ export async function importPlan(ctx: ImportContext, req: PlanImportRequest): Pr
     // Imports in one workspace run one at a time (matching reads what other
     // imports write), and one apply per plan file; the diff is recomputed
     // under the locks.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`plan-import:${ctx.workspaceId}`}))`);
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${`plan-import:${ctx.workspaceId}:${req.plan.source.repo}:${req.plan.source.path}`}))`,
-    );
+    await lockPlanImport(tx, ctx.workspaceId, req.plan.source);
     const c = await compute(tx, ctx, req, parsed, project.id);
     const hash = hashOf(req, ids, c);
     if (hash !== req.diffHash) return { kind: "stale" as const, diff: toDiff("dry_run", c, hash) };
 
     // repo-owned issues (KTD1) are never overwritten by a manual import
+    const guardedUnits: { id: string; fields: OwnedField[] }[] = [];
     for (const u of c.units) {
       if (u.action !== "update" || !u.existing) continue;
       const guarded: OwnedField[] = [];
@@ -762,7 +785,14 @@ export async function importPlan(ctx: ImportContext, req: PlanImportRequest): Pr
       if (u.changes.includes("description")) guarded.push("description");
       if (u.changes.includes("milestone")) guarded.push("milestone");
       if (u.changes.includes("state") && u.writeState) guarded.push("state");
-      await assertNotRepoOwned(tx, ctx.workspaceId, [u.existing.id], guarded, ctx.actor);
+      if (guarded.length > 0) guardedUnits.push({ id: u.existing.id, fields: guarded });
+    }
+    if (guardedUnits.length > 0 && !isRepoSyncActor(ctx.actor)) {
+      const owned = await repoOwnedSources(tx, ctx.workspaceId, guardedUnits.map((g) => g.id));
+      for (const g of guardedUnits) {
+        const src = owned.get(g.id);
+        if (src) throw repoOwnedError(src, g.fields);
+      }
     }
 
     const applied: NonNullable<PlanImportDiff["applied"]> = { created: [], updated: [] };
@@ -915,7 +945,7 @@ export async function importPlan(ctx: ImportContext, req: PlanImportRequest): Pr
         applied.updated.push({ unitId: u.unit.id, key: e.key });
       }
     }
-    applied.blocksAdded = await writeDependencyEdges(tx, ctx, c.units, issueOfUnit);
+    applied.blocksAdded = await writeDependencyEdges(tx, ctx, c.units.map((u) => u.unit), issueOfUnit);
     await tx.insert(planImports).values({
       workspaceId: ctx.workspaceId,
       projectId: project.id,
@@ -1031,8 +1061,7 @@ export async function applySyncedPlan(
   const prefix = planRefPrefix(repo, path);
 
   const result = await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`plan-import:${ws}`}))`);
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`plan-import:${ws}:${repo}:${path}`}))`);
+    await lockPlanImport(tx, ws, { repo, path });
 
     // the project and repo must belong to this workspace
     const [project] = await tx
@@ -1154,6 +1183,11 @@ export async function applySyncedPlan(
           .where(inArray(issueLabels.issueId, issueIds))
       : [];
 
+    const prsByIssue = new Map<string, (typeof prRows)[number][]>();
+    for (const r of prRows) prsByIssue.set(r.issueId, [...(prsByIssue.get(r.issueId) ?? []), r]);
+    const labelsByIssue = new Map<string, (typeof labelRows)[number][]>();
+    for (const l of labelRows) labelsByIssue.set(l.issueId, [...(labelsByIssue.get(l.issueId) ?? []), l]);
+
     const labelIds = new Map<string, string>();
     const labelId = async (name: string) => {
       const hit = labelIds.get(name);
@@ -1184,7 +1218,7 @@ export async function applySyncedPlan(
 
     const nextState = (cur: IssueState | null, want: SyncedDesired): IssueState => {
       if (want === "done") return "done";
-      if (want === "cancel_if_open") return cur === null ? "canceled" : cur === "done" || cur === "canceled" ? cur : "canceled";
+      if (want === "cancel_if_open") return cur === "done" || cur === "canceled" ? cur : "canceled";
       if (cur === null) return "backlog";
       return cur === "done" || cur === "canceled" ? "backlog" : cur;
     };
@@ -1300,7 +1334,7 @@ export async function applySyncedPlan(
 
       // PR evidence: add what is missing, drop sync-owned refs the evidence no longer supports
       if (item.kind === "unit") {
-        const have = prRows.filter((r) => r.issueId === issueId);
+        const have = prsByIssue.get(issueId) ?? [];
         const wantIds = new Map(item.prs.map((p) => [`${p.repo}#${p.number}:${issueKey}`, p]));
         for (const [externalId, p] of wantIds) {
           const row = have.find((r) => r.externalId === externalId);
@@ -1329,7 +1363,7 @@ export async function applySyncedPlan(
       }
 
       // labels: add the wanted ones, keep everything users added, swap stale phase labels
-      const mine = labelRows.filter((l) => l.issueId === issueId);
+      const mine = labelsByIssue.get(issueId) ?? [];
       for (const name of wantedLabels) {
         if (mine.some((l) => l.name === name)) continue;
         await tx.insert(issueLabels).values({ issueId, labelId: await labelId(name) }).onConflictDoNothing();
@@ -1346,25 +1380,18 @@ export async function applySyncedPlan(
     // mirrored issues whose item left the file: cancel the open ones, keep done ones
     for (const o of orphans) {
       if (adoptedRefIds.has(o.refId)) continue;
-      if (o.issue.state === "done" || o.issue.state === "canceled") continue;
-      await tx.update(issues).set({ state: "canceled", updatedAt: now }).where(eq(issues.id, o.issue.id));
-      await tx.insert(events).values({
-        workspaceId: ws,
-        entityType: "issue",
-        entityId: o.issue.id,
-        action: "imported",
-        actorType: ctx.actor.type,
-        actorId: ctx.actor.id,
-        before: { state: o.issue.state },
-        after: { state: "canceled", via: "repo_sync", reason: "item_removed", plan: source },
-      });
-      canceled++;
+      if (await cancelMirroredIssue(tx, ws, o.issue, ctx.actor, now, { reason: "item_removed", plan: source })) {
+        canceled++;
+      }
     }
 
-    const units = input.items
-      .filter((i) => i.kind === "unit")
-      .map((i) => ({ unit: { id: i.refId, dependencies: i.dependsOn } }));
-    await writeDependencyEdges(tx, ctx, units, issueOfRef);
+    const unitItems = input.items.filter((i) => i.kind === "unit");
+    await writeDependencyEdges(
+      tx,
+      ctx,
+      unitItems.map((i) => ({ id: i.refId, dependencies: i.dependsOn })),
+      issueOfRef,
+    );
 
     await tx
       .insert(repoPlanSources)
@@ -1403,8 +1430,7 @@ export async function applySyncedPlan(
         path,
         sha: input.sha,
         title: input.planTitle,
-        units: input.items
-          .filter((i) => i.kind === "unit")
+        units: unitItems
           .map((i) => ({ id: i.refId.slice(prefix.length), title: i.title, phase: i.phaseLabel?.slice(PHASE_LABEL_PREFIX.length) ?? null })),
         importedAt: now,
       });

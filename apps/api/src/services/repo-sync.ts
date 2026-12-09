@@ -1,5 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import {
+  frontmatterField,
+  isUnitId,
   parsePlan,
   parseRoadmap,
   type ParsedPlan,
@@ -8,7 +10,6 @@ import {
 } from "@tallyline/types";
 import { db } from "../db/client.js";
 import {
-  events,
   githubRepos,
   issueExternalRefs,
   issues,
@@ -18,6 +19,8 @@ import {
   teams,
 } from "../db/schema.js";
 import { REPO_SYNC_ACTOR } from "../lib/actor.js";
+import { ROADMAP_PATH } from "./github-reads.js";
+import { byMergedAt, loadMirroredPrs, mirroredPrMeta } from "./repo-sync-evidence.js";
 import type {
   BoundRepo,
   GithubReads,
@@ -28,6 +31,8 @@ import type {
 } from "./github-reads.js";
 import {
   applySyncedPlan,
+  cancelMirroredIssue,
+  lockPlanImport,
   parsePlanRefId,
   PHASE_LABEL_PREFIX,
   planRefId,
@@ -35,7 +40,14 @@ import {
   type SyncedItem,
   type SyncedPr,
 } from "./plan-import.js";
-import { resolveUnitRefs, type UnitRefPlan, type UnitRefPr } from "./unit-refs.js";
+import {
+  CLOSED_STATUSES,
+  normStatus,
+  resolveUnitRefs,
+  revertedShas,
+  type UnitRefPlan,
+  type UnitRefPr,
+} from "./unit-refs.js";
 
 // Repo sync engine (KTD1-KTD14): turns one repo at one commit into mirrored
 // issues, milestones and state. Every GitHub read happens before the first
@@ -48,9 +60,7 @@ export const MAX_ITEMS_PER_REPO = 5000;
 const PR_OVERLAP_MS = 60 * 60_000;
 const MAX_PR_FILE_LOOKUPS = 100;
 const MAX_PR_WARNINGS = 20;
-const ROADMAP_PATH = "ROADMAP.md";
 const ROADMAP_SCOPE = "ROADMAP";
-const CLOSED = new Set(["landed", "superseded"]);
 
 export interface RepoSyncDeps {
   reads: Pick<
@@ -126,10 +136,7 @@ export function slugScope(path: string): string {
 }
 
 export function frontmatterScope(markdown: string): string | null {
-  const fm = markdown.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-  if (!fm) return null;
-  const m = fm[1]!.match(/^scope:\s*(.+?)\s*$/m);
-  const v = m ? m[1]!.replace(/^["']|["']$/g, "").trim() : "";
+  const v = frontmatterField(markdown, "scope");
   return /^[A-Za-z][A-Za-z0-9]{0,11}$/.test(v) ? v.toUpperCase() : null;
 }
 
@@ -185,6 +192,9 @@ function describeUnit(unit: PlanUnit, scope: string, inPlan: Set<string>, repo: 
   return parts.join("\n\n").slice(0, 50_000);
 }
 
+const desiredOf = (status: string, checked: boolean): SyncedItem["desired"] =>
+  status === "superseded" ? "cancel_if_open" : status === "landed" || checked ? "done" : "open";
+
 function planItems(
   parsed: ParsedPlan,
   scope: string,
@@ -193,17 +203,12 @@ function planItems(
   prsOf: (unitId: string) => SyncedPr[],
   warnings: string[],
 ): SyncedItem[] {
-  const status = (parsed.status ?? "").trim().toLowerCase();
+  const status = normStatus(parsed.status);
   const inPlan = new Set(parsed.units.map((u) => u.id));
   const items: SyncedItem[] = [];
   for (const u of parsed.units) {
     const prs = prsOf(u.id);
-    const desired: SyncedItem["desired"] =
-      status === "superseded"
-        ? "cancel_if_open"
-        : status === "landed" || u.checked || prs.length > 0
-          ? "done"
-          : "open";
+    const desired = desiredOf(status, u.checked || prs.length > 0);
     items.push({
       refId: planRefId(repo, path, u.id),
       kind: "unit",
@@ -229,7 +234,7 @@ function planItems(
       kind: "requirement",
       title: `[${scope}-${r.id}] ${r.text}`.slice(0, 500),
       description: `Requirement ${r.id} of ${repo} ${path}.\n\n---\nMirrored from the plan. Edit the plan, not this issue.`,
-      desired: status === "superseded" ? "cancel_if_open" : status === "landed" || r.checked ? "done" : "open",
+      desired: desiredOf(status, r.checked),
       labels: ["requirement"],
       phaseLabel: null,
       dependsOn: [],
@@ -267,8 +272,6 @@ function roadmapItems(parsed: ParsedRoadmap, repo: string): SyncedItem[] {
 }
 
 const prKey = (p: { number: number; mergeSha: string | null }) => `${p.number}:${p.mergeSha ?? ""}`;
-const revertedBy = (body: string) =>
-  [...body.matchAll(/This reverts commit ([0-9a-f]{7,40})\b/gi)].map((m) => m[1]!.toLowerCase());
 
 async function recordFailure(
   deps: RepoSyncDeps,
@@ -333,7 +336,7 @@ async function movePlanSource(repo: RepoRow, row: SourceRow, newPath: string, no
   const oldPrefix = planRefPrefix(repo.fullName, row.path);
   const newPrefix = planRefPrefix(repo.fullName, newPath);
   await db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`plan-import:${ws}`}))`);
+    await lockPlanImport(tx, ws);
     await tx
       .delete(repoPlanSources)
       .where(
@@ -375,7 +378,7 @@ async function removePlanSource(repo: RepoRow, row: SourceRow, now: Date): Promi
   const ws = repo.workspaceId;
   const prefix = planRefPrefix(repo.fullName, row.path);
   return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`plan-import:${ws}`}))`);
+    await lockPlanImport(tx, ws);
     const open = await tx
       .select({ id: issues.id, state: issues.state })
       .from(issueExternalRefs)
@@ -389,19 +392,9 @@ async function removePlanSource(repo: RepoRow, row: SourceRow, now: Date): Promi
       );
     let canceled = 0;
     for (const i of open) {
-      if (i.state === "done" || i.state === "canceled") continue;
-      await tx.update(issues).set({ state: "canceled", updatedAt: now }).where(eq(issues.id, i.id));
-      await tx.insert(events).values({
-        workspaceId: ws,
-        entityType: "issue",
-        entityId: i.id,
-        action: "imported",
-        actorType: REPO_SYNC_ACTOR.type,
-        actorId: REPO_SYNC_ACTOR.id,
-        before: { state: i.state },
-        after: { state: "canceled", via: "repo_sync", reason: "plan_removed", path: row.path },
-      });
-      canceled++;
+      if (await cancelMirroredIssue(tx, ws, i, REPO_SYNC_ACTOR, now, { reason: "plan_removed", path: row.path })) {
+        canceled++;
+      }
     }
     if (row.milestoneId) {
       await tx
@@ -443,30 +436,15 @@ interface StoredPr {
 }
 
 async function loadStoredEvidence(repo: RepoRow): Promise<Map<string, Map<string, StoredPr[]>>> {
-  const ws = repo.workspaceId;
-  const res = await db.execute(sql`
-    select p.external_id as "planRef", r.meta as meta
-    from issue_external_refs p
-    join issue_external_refs r
-      on r.issue_id = p.issue_id and r.workspace_id = p.workspace_id
-     and r.system = 'github_pr' and r.meta->>'via' = 'repo_sync'
-    where p.workspace_id = ${ws} and p.system = 'plan'
-      and starts_with(p.external_id, ${`${repo.fullName}:`})
-  `);
+  const rows = await loadMirroredPrs(repo.workspaceId, repo.fullName, false);
   const out = new Map<string, Map<string, StoredPr[]>>();
-  for (const row of res.rows as unknown as { planRef: string; meta: Record<string, unknown> | null }[]) {
+  for (const row of rows) {
     const ref = parsePlanRefId(row.planRef);
-    const m = row.meta;
-    if (!ref || !/^U\d+$/.test(ref.unitId) || !m) continue;
-    if (typeof m.number !== "number" || typeof m.mergedAt !== "string") continue;
+    const pr = mirroredPrMeta(row.meta);
+    if (!ref || !isUnitId(ref.unitId) || !pr) continue;
     const byUnit = out.get(ref.path) ?? new Map<string, StoredPr[]>();
     const list = byUnit.get(ref.unitId) ?? [];
-    list.push({
-      repo: typeof m.repo === "string" ? m.repo : repo.fullName,
-      number: m.number,
-      mergeSha: typeof m.mergeSha === "string" ? m.mergeSha : null,
-      mergedAt: m.mergedAt,
-    });
+    list.push({ repo: pr.repo ?? repo.fullName, number: pr.number, mergeSha: pr.mergeSha, mergedAt: pr.mergedAt });
     byUnit.set(ref.unitId, list);
     out.set(ref.path, byUnit);
   }
@@ -487,7 +465,7 @@ async function storedUnitIds(repo: RepoRow): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   for (const r of rows) {
     const ref = parsePlanRefId(r.externalId);
-    if (!ref || !/^U\d+$/.test(ref.unitId)) continue;
+    if (!ref || !isUnitId(ref.unitId)) continue;
     out.set(ref.path, [...(out.get(ref.path) ?? []), ref.unitId]);
   }
   return out;
@@ -599,8 +577,7 @@ export async function syncRepo(
       return null;
     }
     totalItems += items;
-    if (parsed) for (const p of parsed.problems) noteFile(file.path, `parse: line ${p.line}: ${p.message}`);
-    if (roadmap) for (const p of roadmap.problems) noteFile(file.path, `parse: line ${p.line}: ${p.message}`);
+    for (const p of (parsed ?? roadmap)?.problems ?? []) noteFile(file.path, `parse: line ${p.line}: ${p.message}`);
     work.set(file.path, { file, kind, content: blob.content, parsed, roadmap, contentChanged });
     return null;
   };
@@ -632,7 +609,10 @@ export async function syncRepo(
   }
 
   // plans the matcher sees: every live plan with a known scope and unit list
-  const storedIds = await storedUnitIds(repo);
+  const needStoredIds = tree.files.some(
+    (f) => f.path !== ROADMAP_PATH && !skipped.has(f.path) && !work.get(f.path)?.parsed,
+  );
+  const storedIds = needStoredIds ? await storedUnitIds(repo) : new Map<string, string[]>();
   const matcherPlans: UnitRefPlan[] = [];
   for (const file of tree.files) {
     if (file.path === ROADMAP_PATH || skipped.has(file.path)) continue;
@@ -645,7 +625,7 @@ export async function syncRepo(
   }
 
   // PR evidence (KTD3): window, bare-ref tie-break lookups, reverts
-  const openPlans = matcherPlans.filter((p) => !CLOSED.has((p.status ?? "").trim().toLowerCase()));
+  const openPlans = matcherPlans.filter((p) => !CLOSED_STATUSES.has(normStatus(p.status)));
   const prWarnings = new Map<string, string[]>();
   const repoPrWarnings: string[] = [];
   let windowPrs: MergedPr[] = [];
@@ -662,7 +642,7 @@ export async function syncRepo(
     const listed = await deps.reads.listMergedPrsSince(scope, bound, sinceIso, { defaultBranch: head.branch });
     if (!listed.ok) return fail(listed);
     for (const w of listed.warnings) warnings.push(warnText(w));
-    windowPrs = [...listed.prs].sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt) || a.number - b.number);
+    windowPrs = [...listed.prs].sort(byMergedAt);
     const toRef = (p: MergedPr): UnitRefPr => ({
       number: p.number,
       title: p.title,
@@ -696,7 +676,7 @@ export async function syncRepo(
 
   // surviving evidence per plan unit = stored evidence minus reverts, plus this window's
   const stored = await loadStoredEvidence(repo);
-  const revertShas = windowPrs.flatMap((p) => revertedBy(p.body));
+  const revertShas = windowPrs.flatMap((p) => revertedShas(p.body));
   const finalPrs = new Map<string, Map<string, SyncedPr[]>>();
   const dirtyPaths = new Set<string>();
   for (const plan of matcherPlans) {
@@ -710,7 +690,7 @@ export async function syncRepo(
       if (fresh) {
         merged.set(fresh.prNumber, { repo: repo.fullName, number: fresh.prNumber, mergeSha: fresh.mergeSha, mergedAt: fresh.mergedAt });
       }
-      const list = [...merged.values()].sort((a, b) => Date.parse(a.mergedAt) - Date.parse(b.mergedAt) || a.number - b.number);
+      const list = [...merged.values()].sort(byMergedAt);
       unitMap.set(unitId, list);
       const before = prior.map(prKey).sort().join(",");
       const after = list.map(prKey).sort().join(",");
