@@ -54,5 +54,6 @@ export {
 } from "./state-machine.js";
 export * from "./compat.js";
 export * from "./plan.js";
+export * from "./roadmap.js";
 export * from "./agent-session.js";
 export * from "./follow.js";

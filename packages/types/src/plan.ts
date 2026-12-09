@@ -10,6 +10,8 @@ export interface GithubIssueRef {
   number: number;
 }
 
+export type PlanUnitForm = "heading" | "bullet" | "table";
+
 export interface PlanUnit {
   /** bare id as written in the plan, e.g. "U12" */
   id: string;
@@ -22,7 +24,20 @@ export interface PlanUnit {
   githubIssues: GithubIssueRef[];
   /** name of the phase the unit sits under, when the plan has phases */
   phase: string | null;
-  /** 1-based line of the unit heading */
+  /** 1-based line of the unit heading, bullet or table row */
+  line: number;
+  /** true when a checked box (`- [x] U2 ...`) marks the unit done in the plan text */
+  checked: boolean;
+  /** which markup the unit was written in */
+  form: PlanUnitForm;
+}
+
+export interface PlanRequirement {
+  /** id as written, e.g. "R12" or "R15a" */
+  id: string;
+  text: string;
+  checked: boolean;
+  /** 1-based line */
   line: number;
 }
 
@@ -49,6 +64,9 @@ export interface PlanProblem {
 
 export interface ParsedPlan {
   title: string | null;
+  /** frontmatter `status:` value, e.g. "landed" or "superseded"; undefined when absent */
+  status?: string | undefined;
+  requirements: PlanRequirement[];
   units: PlanUnit[];
   phases: PlanPhase[];
   lukeActions: LukeAction[];
@@ -69,6 +87,14 @@ const LABELS = new Set([
 // no trailing `\s*#*\s*$` patterns: they backtrack quadratically on a long
 // run of spaces. Match loosely, then trim in code.
 const UNIT_HEADING = /^(#{3,4})\s+U(\d+)\b[.:]?(.*)$/;
+// bullet units: `- **U1 Title** rest`, `- **U1.** Title`, `- [x] **U1 Title**`
+const BULLET_UNIT = /^\s*[-*+]\s+(?:\[([ xX])\]\s+)?\*\*U(\d+)\b[.:]?([^*]*)\*\*(.*)$/;
+// `- [x] U2 Title`: a checkbox line that names a unit without bold
+const CHECK_UNIT = /^\s*[-*+]\s+\[([ xX])\]\s+\**U(\d+)\b[.:]?(.*)$/;
+// requirements: `- R1. text`, `- **R1 Title**`, `- **R1.** text`; ids may carry a letter (R15a)
+const REQ_PLAIN = /^\s*[-*+]\s+(?:\[([ xX])\]\s+)?R(\d+[a-z]?)[.:]\s+(.*)$/;
+const REQ_BOLD = /^\s*[-*+]\s+(?:\[([ xX])\]\s+)?\*\*R(\d+[a-z]?)\b[.:]?([^*]*)\*\*[.:]?(.*)$/;
+const LEADING_CHECK = /^\[([ xX])\]\s*/;
 const HEADING = /^(#{1,6})\s+(.*)$/;
 const MAX_LINE = 2_000;
 const MAX_LINES = 100_000;
@@ -205,10 +231,24 @@ function filesFrom(content: string): string[] {
 export function parsePlan(markdown: string): ParsedPlan {
   const lines = scan(markdown);
   let title: string | null = null;
+  let status: string | undefined;
   const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown);
   if (fm) {
     const t = /^title:\s*(.+?)\s*$/m.exec(fm[1]!);
     if (t) title = t[1]!.replace(/^["']|["']$/g, "");
+    const st = /^status:\s*(.+?)\s*$/m.exec(fm[1]!);
+    const sv = st ? st[1]!.replace(/^["']|["']$/g, "").trim() : "";
+    if (sv) status = sv;
+  }
+
+  // `- [x] U2 ...` lines: unit id -> checked. Any checked line for an id wins.
+  const checkedIds = new Map<string, boolean>();
+  for (const l of lines) {
+    if (l.fenced) continue;
+    const m = CHECK_UNIT.exec(l.text) ?? BULLET_UNIT.exec(l.text);
+    if (!m || m[1] === undefined) continue;
+    const id = `U${Number(m[2])}`;
+    checkedIds.set(id, (checkedIds.get(id) ?? false) || m[1] !== " ");
   }
 
   interface Head {
@@ -277,7 +317,12 @@ export function parsePlan(markdown: string): ParsedPlan {
     const um = UNIT_HEADING.exec(lines[head.idx]!.text);
     if (!um) continue;
     const id = `U${Number(um[2])}`;
-    const unitTitle = cleanHeading(um[3]!);
+    let unitTitle = cleanHeading(um[3]!);
+    const headingCheck = LEADING_CHECK.exec(unitTitle);
+    if (headingCheck) {
+      unitTitle = unitTitle.slice(headingCheck[0].length).trim();
+      if (headingCheck[1] !== " ") checkedIds.set(id, true);
+    }
     const line = lines[head.idx]!.n;
     if (!unitTitle) {
       problems.push({ unitId: id, code: "MISSING_TITLE", message: `${id} has no title`, line });
@@ -318,9 +363,20 @@ export function parsePlan(markdown: string): ParsedPlan {
       githubIssues: parseGithubRefs(block.text),
       phase: activePhase?.name ?? null,
       line,
+      checked: checkedIds.get(id) ?? false,
+      form: "heading",
     });
     if (activePhase) headingPhases.get(activePhase.name)!.push(id);
   }
+
+  const headingIds = new Set(seen);
+  const extra = scanBulletAndTableUnits(lines, heads, headingIds, checkedIds, tableDeps, problems);
+  for (const u of extra) {
+    units.push(u);
+    if (u.phase !== null) headingPhases.get(u.phase)?.push(u.id);
+  }
+  units.sort((a, b) => a.line - b.line);
+  problems.sort((a, b) => a.line - b.line);
 
   const phases: PlanPhase[] = [
     ...[...headingPhases].map(([name, unitIds]) => ({ name, unitIds })),
@@ -330,7 +386,228 @@ export function parsePlan(markdown: string): ParsedPlan {
     for (const u of units) if (u.phase === null && p.unitIds.includes(u.id)) u.phase = p.name;
   }
 
-  return { title, units, phases, lukeActions: parseLukeActions(lines, heads), problems };
+  return {
+    title,
+    status,
+    requirements: parseRequirements(lines),
+    units,
+    phases,
+    lukeActions: parseLukeActions(lines, heads),
+    problems,
+  };
+}
+
+interface HeadRef {
+  idx: number;
+  level: number;
+  text: string;
+}
+
+// Active phase name at each heading, so a bullet or table row can find the
+// phase it sits under with a binary search instead of a rescan.
+function phaseLookup(heads: HeadRef[]): (lineIdx: number) => string | null {
+  const names: (string | null)[] = [];
+  let active: { name: string; level: number } | null = null;
+  for (const h of heads) {
+    if (active && h.level <= active.level) active = null;
+    if (PHASE_HEADING.test(h.text)) active = { name: h.text, level: h.level };
+    names.push(active?.name ?? null);
+  }
+  return (lineIdx) => {
+    let lo = 0;
+    let hi = heads.length - 1;
+    let found = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (heads[mid]!.idx < lineIdx) {
+        found = mid;
+        lo = mid + 1;
+      } else hi = mid - 1;
+    }
+    return found >= 0 ? names[found]! : null;
+  };
+}
+
+const UNIT_ID_CELL = /^U(\d+)$/;
+const SEPARATOR_CELL = /^:?-{2,}:?$/;
+
+function plainCell(cell: string): string {
+  return cell.replace(/[*`]/g, "").trim();
+}
+
+function continuation(lines: Line[], from: number): string {
+  const parts: string[] = [];
+  for (let k = from + 1; k < lines.length; k++) {
+    const l = lines[k]!;
+    if (l.fenced || !/^\s{2,}\S/.test(l.text) || /^\s*(?:[-*+]|\d+\.)\s/.test(l.text)) break;
+    parts.push(l.text.trim());
+  }
+  return parts.join(" ");
+}
+
+// Units written as `- **U1 Title**` bullets or `| U1 | Title | ... |` table
+// rows. A `### U<N>` heading wins for its id, then bullets, then table rows;
+// a repeat inside one form is a DUPLICATE_ID problem, across forms it is
+// silently ignored (an overview table restating the headings is normal).
+function scanBulletAndTableUnits(
+  lines: Line[],
+  heads: HeadRef[],
+  headingIds: Set<string>,
+  checkedIds: Map<string, boolean>,
+  tableDeps: Map<string, string[]>,
+  problems: PlanProblem[],
+): PlanUnit[] {
+  const phaseAt = phaseLookup(heads);
+  const bullets: PlanUnit[] = [];
+  const tables: PlanUnit[] = [];
+  const dupes: PlanProblem[] = [];
+  const bulletSeen = new Set<string>();
+  const tableSeen = new Set<string>();
+
+  let header: string[] | null = null;
+  let prevRow: string[] | null = null;
+
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]!;
+    if (l.fenced) {
+      header = prevRow = null;
+      continue;
+    }
+
+    const cells = tableCells(l.text);
+    if (cells) {
+      if (cells.length > 0 && cells.every((c) => SEPARATOR_CELL.test(c) || c === "")) {
+        header = prevRow;
+        continue;
+      }
+      prevRow = cells;
+      const lc = (header ?? []).map((c) => c.toLowerCase());
+      const idCol = Math.max(
+        0,
+        lc.findIndex((c) => c === "u-id" || c === "id" || c === "unit" || c === "#"),
+      );
+      const idm = UNIT_ID_CELL.exec(plainCell(cells[idCol] ?? ""));
+      if (!idm) continue;
+      const id = `U${Number(idm[1])}`;
+      const titleCol = lc.findIndex((c) =>
+        ["title", "work", "name", "unit title", "what", "summary", "description"].includes(c),
+      );
+      const rawTitle = (cells[titleCol >= 0 ? titleCol : idCol + 1] ?? "").trim();
+      const lead = LEADING_CHECK.exec(rawTitle);
+      const rowChecked =
+        (lead !== null && lead[1] !== " ") || cells.some((c) => /^\[[xX]\]$/.test(c));
+      const unitTitle = (lead ? rawTitle.slice(lead[0].length) : rawTitle).replace(/\*\*/g, "").trim();
+      const line = l.n;
+      if (headingIds.has(id)) continue;
+      if (!unitTitle) {
+        problems.push({ unitId: id, code: "MISSING_TITLE", message: `${id} has no title`, line });
+        continue;
+      }
+      if (tableSeen.has(id)) {
+        dupes.push({
+          unitId: id,
+          code: "DUPLICATE_ID",
+          message: `${id} appears more than once; only the first is used`,
+          line,
+        });
+        continue;
+      }
+      tableSeen.add(id);
+      const depCol = lc.findIndex((c) => c === "depends on");
+      const filesCol = lc.findIndex((c) => c.includes("files"));
+      const deps =
+        depCol >= 0 ? expandIds(cells[depCol] ?? "") : (tableDeps.get(id) ?? []);
+      tables.push({
+        id,
+        title: unitTitle,
+        goal: null,
+        verification: null,
+        files: filesCol >= 0 ? filesFrom(cells[filesCol] ?? "") : [],
+        dependencies: deps.filter((d) => d !== id),
+        githubIssues: parseGithubRefs(cells.join(" ")),
+        phase: phaseAt(i),
+        line,
+        checked: rowChecked || (checkedIds.get(id) ?? false),
+        form: "table",
+      });
+      continue;
+    }
+    header = prevRow = null;
+
+    const bm = BULLET_UNIT.exec(l.text);
+    const cm = bm ? null : CHECK_UNIT.exec(l.text);
+    if (!bm && !cm) continue;
+    const id = `U${Number((bm ?? cm)![2])}`;
+    let unitTitle: string;
+    let rest: string;
+    if (bm) {
+      const inner = bm[3]!.trim();
+      unitTitle = inner || bm[4]!.trim();
+      rest = inner ? bm[4]! : "";
+    } else {
+      unitTitle = cm![3]!.trim();
+      rest = "";
+    }
+    unitTitle = cleanHeading(unitTitle.replace(/^[\s:.\-–—]+/, ""));
+    const line = l.n;
+    if (headingIds.has(id)) continue;
+    if (!unitTitle) {
+      problems.push({ unitId: id, code: "MISSING_TITLE", message: `${id} has no title`, line });
+      continue;
+    }
+    if (bulletSeen.has(id)) {
+      dupes.push({
+        unitId: id,
+        code: "DUPLICATE_ID",
+        message: `${id} appears more than once; only the first is used`,
+        line,
+      });
+      continue;
+    }
+    bulletSeen.add(id);
+    const body = `${rest.replace(/^[\s:.\-–—]+/, "")} ${continuation(lines, i)}`
+      .replace(/\s+/g, " ")
+      .trim();
+    bullets.push({
+      id,
+      title: unitTitle,
+      goal: body || null,
+      verification: null,
+      files: [],
+      dependencies: (tableDeps.get(id) ?? []).filter((d) => d !== id),
+      githubIssues: parseGithubRefs(body),
+      phase: phaseAt(i),
+      line,
+      checked: checkedIds.get(id) ?? false,
+      form: "bullet",
+    });
+  }
+
+  problems.push(...dupes);
+  const bulletIds = new Set(bulletSeen);
+  return [...bullets, ...tables.filter((u) => !bulletIds.has(u.id))];
+}
+
+// `R<N>` requirement bullets. First occurrence of an id wins; fenced lines are skipped.
+function parseRequirements(lines: Line[]): PlanRequirement[] {
+  const out: PlanRequirement[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i]!;
+    if (l.fenced) continue;
+    const pm = REQ_PLAIN.exec(l.text);
+    const bm = pm ? null : REQ_BOLD.exec(l.text);
+    if (!pm && !bm) continue;
+    const id = `R${(pm ?? bm)![2]}`;
+    if (seen.has(id)) continue;
+    const checkChar = (pm ?? bm)![1];
+    const head = pm ? pm[3]! : `${bm![3]!.trim()} ${bm![4]!.trim()}`;
+    const text = `${head.trim()} ${continuation(lines, i)}`.replace(/\s+/g, " ").trim();
+    if (!text) continue;
+    seen.add(id);
+    out.push({ id, text, checked: checkChar !== undefined && checkChar !== " ", line: l.n });
+  }
+  return out;
 }
 
 function parseLukeActions(
