@@ -24,8 +24,15 @@ otherwise backlog.
 ## Allowed owners
 
 Only repos whose GitHub owner is on the workspace allowed-owner list can be
-enabled (seeded with `duketopceo`). Anything else is refused with
-`OWNER_NOT_ALLOWED` (403). Company repos under `Bartlett-Roofs` stay out of the
+enabled. The list is empty by default and no migration seeds it, so a workspace
+never gains an owner because of an installation binding. The deployment owner
+seeds it for the designated workspace with one statement:
+
+```sql
+UPDATE workspaces SET repo_sync_allowed_owners = '{duketopceo}'::text[] WHERE slug = '<workspace-slug>';
+```
+
+Anything else is refused with `OWNER_NOT_ALLOWED` (403). Company repos under `Bartlett-Roofs` stay out of the
 personal workspace and are never onboarded.
 
 ## Enabling
@@ -56,8 +63,9 @@ connected repos of that owner whose owner is allowed and that are not yet
 enabled. Not-connected, disallowed and already-enabled repos are listed with the
 reason. The API cannot say whether a repo has plans or a roadmap before sync
 runs, so onboarding does not filter on it: a repo with neither finishes as
-`no_sources`. `--apply` stops at the first `FORBIDDEN_ROLE` with nothing
-enabled; other per-repo failures are reported and the rest continue.
+`no_sources`. `--apply` stops at the first `FORBIDDEN_ROLE`; repos enabled
+before it stay enabled (the error says how many, or that nothing was enabled);
+other per-repo failures are reported and the rest continue.
 
 ## Status and resync
 

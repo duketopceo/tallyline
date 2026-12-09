@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import {
   frontmatterField,
   isUnitId,
@@ -31,12 +31,15 @@ import type {
 } from "./github-reads.js";
 import {
   applySyncedPlan,
+  assertClaimCurrent,
   cancelMirroredIssue,
   lockPlanImport,
+  isPlanRefOfPath,
   parsePlanRefId,
   PHASE_LABEL_PREFIX,
   planRefId,
   planRefPrefix,
+  StaleClaimError,
   type SyncedItem,
   type SyncedPr,
 } from "./plan-import.js";
@@ -61,12 +64,13 @@ export const MAX_ITEMS_PER_REPO = 5000;
 const PR_OVERLAP_MS = 60 * 60_000;
 const MAX_PR_FILE_LOOKUPS = 100;
 const MAX_PR_WARNINGS = 20;
+const MAX_FILE_DIAGNOSTICS = 50;
 const ROADMAP_SCOPE = "ROADMAP";
 
 export interface RepoSyncDeps {
   reads: Pick<
     GithubReads,
-    "getDefaultBranchHead" | "getPlanTree" | "getBlob" | "listMergedPrsSince" | "listPrFiles"
+    "getDefaultBranchHead" | "getPlanTree" | "getBlob" | "listMergedPrsSince" | "listPrFiles" | "getCommitDate"
   >;
   clock: { ms: () => number; now: () => Date };
 }
@@ -143,7 +147,7 @@ export function frontmatterScope(markdown: string): string | null {
 
 async function priorImportScope(ws: string, repo: string, path: string): Promise<string | null> {
   const rows = await db
-    .select({ title: issues.title })
+    .select({ title: issues.title, externalId: issueExternalRefs.externalId })
     .from(issueExternalRefs)
     .innerJoin(issues, and(eq(issues.id, issueExternalRefs.issueId), eq(issues.workspaceId, ws)))
     .where(
@@ -152,9 +156,8 @@ async function priorImportScope(ws: string, repo: string, path: string): Promise
         eq(issueExternalRefs.system, "plan"),
         sql`starts_with(${issueExternalRefs.externalId}, ${planRefPrefix(repo, path)})`,
       ),
-    )
-    .limit(5);
-  for (const r of rows) {
+    );
+  for (const r of rows.filter((x) => isPlanRefOfPath(x.externalId, repo, path))) {
     const m = r.title.match(/^\[([A-Za-z][A-Za-z0-9]*)-U\d+\]/);
     if (m) return m[1]!.toUpperCase();
   }
@@ -266,7 +269,7 @@ function roadmapItems(parsed: ParsedRoadmap, repo: string): SyncedItem[] {
       labels: [],
       phaseLabel: null,
       dependsOn: [],
-      fallbackKey: `${section}#${it.ordinal}`,
+      fallbackKey: `${section}#${it.sectionOrdinal}`,
       prs: [],
     };
   });
@@ -277,6 +280,7 @@ const prKey = (p: { number: number; mergeSha: string | null }) => `${p.number}:$
 async function recordFailure(
   deps: RepoSyncDeps,
   repo: RepoRow,
+  gen: number,
   status: "failed" | "rate_limited",
   code: string,
   resetAt?: string,
@@ -287,13 +291,21 @@ async function recordFailure(
   await db
     .update(githubRepos)
     .set({ syncStatus: status, syncErrorCode: code, syncAttempts: attempts, nextSyncAt: next })
-    .where(and(eq(githubRepos.id, repo.id), eq(githubRepos.workspaceId, repo.workspaceId)));
+    .where(
+      and(
+        eq(githubRepos.id, repo.id),
+        eq(githubRepos.workspaceId, repo.workspaceId),
+        eq(githubRepos.syncClaimGen, gen),
+        eq(githubRepos.syncEnabled, true),
+      ),
+    );
 }
 
-async function ensureProject(repo: RepoRow): Promise<{ projectId: string; teamId: string } | null> {
+async function ensureProject(repo: RepoRow, gen: number): Promise<{ projectId: string; teamId: string } | null> {
   const ws = repo.workspaceId;
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`repo-sync-project:${repo.id}`}))`);
+    await assertClaimCurrent(tx, ws, repo.id, gen);
     const [fresh] = await tx
       .select()
       .from(githubRepos)
@@ -332,12 +344,13 @@ async function ensureProject(repo: RepoRow): Promise<{ projectId: string; teamId
 }
 
 /** KTD8: a removed path whose blob sha reappears under a new path is a rename */
-async function movePlanSource(repo: RepoRow, row: SourceRow, newPath: string, now: Date): Promise<void> {
+async function movePlanSource(repo: RepoRow, gen: number, row: SourceRow, newPath: string, now: Date): Promise<void> {
   const ws = repo.workspaceId;
   const oldPrefix = planRefPrefix(repo.fullName, row.path);
   const newPrefix = planRefPrefix(repo.fullName, newPath);
   await db.transaction(async (tx) => {
     await lockPlanImport(tx, ws);
+    await assertClaimCurrent(tx, ws, repo.id, gen);
     await tx
       .delete(repoPlanSources)
       .where(
@@ -372,37 +385,45 @@ async function movePlanSource(repo: RepoRow, row: SourceRow, newPath: string, no
         ),
       );
     const archivedPrefix = planRefPrefix(repo.fullName, `${newPath}@removed-${now.getTime()}`);
-    await tx
-      .update(issueExternalRefs)
-      .set({ externalId: sql`${archivedPrefix} || substr(${issueExternalRefs.externalId}, ${newPrefix.length + 1})` })
-      .where(
-        and(
-          eq(issueExternalRefs.workspaceId, ws),
-          eq(issueExternalRefs.system, "plan"),
-          sql`starts_with(${issueExternalRefs.externalId}, ${newPrefix})`,
-        ),
-      );
-    await tx
-      .update(issueExternalRefs)
-      .set({ externalId: sql`${newPrefix} || substr(${issueExternalRefs.externalId}, ${oldPrefix.length + 1})` })
-      .where(
-        and(
-          eq(issueExternalRefs.workspaceId, ws),
-          eq(issueExternalRefs.system, "plan"),
-          sql`starts_with(${issueExternalRefs.externalId}, ${oldPrefix})`,
-        ),
-      );
+    const exactRefIds = async (prefix: string, path: string): Promise<string[]> => {
+      const rows = await tx
+        .select({ id: issueExternalRefs.id, externalId: issueExternalRefs.externalId })
+        .from(issueExternalRefs)
+        .where(
+          and(
+            eq(issueExternalRefs.workspaceId, ws),
+            eq(issueExternalRefs.system, "plan"),
+            sql`starts_with(${issueExternalRefs.externalId}, ${prefix})`,
+          ),
+        );
+      return rows.filter((r) => isPlanRefOfPath(r.externalId, repo.fullName, path)).map((r) => r.id);
+    };
+    const archiveIds = await exactRefIds(newPrefix, newPath);
+    if (archiveIds.length > 0) {
+      await tx
+        .update(issueExternalRefs)
+        .set({ externalId: sql`${archivedPrefix} || substr(${issueExternalRefs.externalId}, ${newPrefix.length + 1})` })
+        .where(inArray(issueExternalRefs.id, archiveIds));
+    }
+    const moveIds = await exactRefIds(oldPrefix, row.path);
+    if (moveIds.length > 0) {
+      await tx
+        .update(issueExternalRefs)
+        .set({ externalId: sql`${newPrefix} || substr(${issueExternalRefs.externalId}, ${oldPrefix.length + 1})` })
+        .where(inArray(issueExternalRefs.id, moveIds));
+    }
   });
 }
 
 /** KTD12: cancel open items, mark the milestone done (the archive state), set removed_at */
-async function removePlanSource(repo: RepoRow, row: SourceRow, now: Date): Promise<number> {
+async function removePlanSource(repo: RepoRow, gen: number, row: SourceRow, now: Date): Promise<number> {
   const ws = repo.workspaceId;
   const prefix = planRefPrefix(repo.fullName, row.path);
   return db.transaction(async (tx) => {
     await lockPlanImport(tx, ws);
+    await assertClaimCurrent(tx, ws, repo.id, gen);
     const open = await tx
-      .select({ id: issues.id, state: issues.state })
+      .select({ id: issues.id, state: issues.state, externalId: issueExternalRefs.externalId })
       .from(issueExternalRefs)
       .innerJoin(issues, and(eq(issues.id, issueExternalRefs.issueId), eq(issues.workspaceId, ws)))
       .where(
@@ -413,7 +434,7 @@ async function removePlanSource(repo: RepoRow, row: SourceRow, now: Date): Promi
         ),
       );
     let canceled = 0;
-    for (const i of open) {
+    for (const i of open.filter((o) => isPlanRefOfPath(o.externalId, repo.fullName, row.path))) {
       if (await cancelMirroredIssue(tx, ws, i, REPO_SYNC_ACTOR, now, { reason: "plan_removed", path: row.path })) {
         canceled++;
       }
@@ -434,6 +455,7 @@ async function removePlanSource(repo: RepoRow, row: SourceRow, now: Date): Promi
 
 async function upsertSkipped(
   repo: RepoRow,
+  gen: number,
   path: string,
   kind: "plan" | "roadmap",
   scope: string,
@@ -441,13 +463,16 @@ async function upsertSkipped(
   warnings: string[],
   now: Date,
 ): Promise<void> {
-  await db
-    .insert(repoPlanSources)
-    .values({ workspaceId: repo.workspaceId, repoId: repo.id, path, kind, scope, blobSha, warnings, removedAt: null })
-    .onConflictDoUpdate({
-      target: [repoPlanSources.workspaceId, repoPlanSources.repoId, repoPlanSources.path],
-      set: { blobSha, warnings, removedAt: null, updatedAt: now },
-    });
+  await db.transaction(async (tx) => {
+    await assertClaimCurrent(tx, repo.workspaceId, repo.id, gen);
+    await tx
+      .insert(repoPlanSources)
+      .values({ workspaceId: repo.workspaceId, repoId: repo.id, path, kind, scope, blobSha, warnings, removedAt: null })
+      .onConflictDoUpdate({
+        target: [repoPlanSources.workspaceId, repoPlanSources.repoId, repoPlanSources.path],
+        set: { blobSha, warnings, removedAt: null, updatedAt: now },
+      });
+  });
 }
 
 interface StoredPr {
@@ -473,29 +498,9 @@ async function loadStoredEvidence(repo: RepoRow): Promise<Map<string, Map<string
   return out;
 }
 
-async function storedUnitIds(repo: RepoRow): Promise<Map<string, string[]>> {
-  const rows = await db
-    .select({ externalId: issueExternalRefs.externalId })
-    .from(issueExternalRefs)
-    .where(
-      and(
-        eq(issueExternalRefs.workspaceId, repo.workspaceId),
-        eq(issueExternalRefs.system, "plan"),
-        sql`starts_with(${issueExternalRefs.externalId}, ${`${repo.fullName}:`})`,
-      ),
-    );
-  const out = new Map<string, string[]>();
-  for (const r of rows) {
-    const ref = parsePlanRefId(r.externalId);
-    if (!ref || !isUnitId(ref.unitId)) continue;
-    out.set(ref.path, [...(out.get(ref.path) ?? []), ref.unitId]);
-  }
-  return out;
-}
-
 export async function syncRepo(
   deps: RepoSyncDeps,
-  args: { workspaceId: string; repoId: string; sha?: string },
+  args: { workspaceId: string; repoId: string; sha?: string; claimGen?: number },
 ): Promise<RepoSyncResult> {
   const startedAt = deps.clock.now();
   const counts = empty();
@@ -513,8 +518,10 @@ export async function syncRepo(
     .where(and(eq(githubRepos.id, args.repoId), eq(githubRepos.workspaceId, args.workspaceId)));
   if (!repo) return result("failed", null, "repo_not_found");
   if (!repo.syncEnabled) return result("failed", null, "sync_disabled");
+  const gen = args.claimGen ?? repo.syncClaimGen;
+  if (gen !== repo.syncClaimGen) return result("failed", null, "stale_claim");
   if (repo.installationId === null) {
-    await recordFailure(deps, repo, "failed", "no_installation");
+    await recordFailure(deps, repo, gen, "failed", "no_installation");
     return result("failed", null, "no_installation");
   }
   const bound: BoundRepo = { fullName: repo.fullName, installationId: repo.installationId };
@@ -522,10 +529,10 @@ export async function syncRepo(
 
   const fail = async (f: SyncReadFailure): Promise<RepoSyncResult> => {
     if (f.reason === "rate_limited") {
-      await recordFailure(deps, repo, "rate_limited", "rate_limited", f.resetAt);
+      await recordFailure(deps, repo, gen, "rate_limited", "rate_limited", f.resetAt);
       return result("rate_limited", null, "rate_limited");
     }
-    await recordFailure(deps, repo, "failed", failureCode(f));
+    await recordFailure(deps, repo, gen, "failed", failureCode(f));
     return result("failed", null, failureCode(f));
   };
 
@@ -534,7 +541,24 @@ export async function syncRepo(
   if (!head.ok) return fail(head);
   const sha = args.sha ?? head.sha;
   const tree = await deps.reads.getPlanTree(scope, bound, sha);
-  if (!tree.ok) return fail(tree);
+  if (!tree.ok) {
+    if (args.sha && (tree.reason === "not_found" || tree.reason === "invalid_sha")) {
+      // an unreadable pin must not block recovery: drop it (only if it still
+      // names this commit) so the next tick falls back to the default branch head
+      await db
+        .update(githubRepos)
+        .set({ pendingSha: null })
+        .where(
+          and(
+            eq(githubRepos.id, repo.id),
+            eq(githubRepos.workspaceId, repo.workspaceId),
+            eq(githubRepos.pendingSha, args.sha),
+            eq(githubRepos.syncClaimGen, gen),
+          ),
+        );
+    }
+    return fail(tree);
+  }
 
   const sourceRows = await db
     .select()
@@ -568,9 +592,25 @@ export async function syncRepo(
   // fetch only changed blobs, within the repo byte budget
   const warnings: string[] = tree.warnings.map(warnText);
   const fileWarnings = new Map<string, string[]>();
-  const noteFile = (path: string, text: string) => fileWarnings.set(path, [...(fileWarnings.get(path) ?? []), text]);
+  const omittedDiagnostics = new Map<string, number>();
+  const noteFile = (path: string, text: string) => {
+    let list = fileWarnings.get(path);
+    if (!list) {
+      list = [];
+      fileWarnings.set(path, list);
+    }
+    if (list.length < MAX_FILE_DIAGNOSTICS) list.push(text);
+    else omittedDiagnostics.set(path, (omittedDiagnostics.get(path) ?? 0) + 1);
+  };
+  const fileDiagnostics = (path: string): string[] => {
+    const list = fileWarnings.get(path) ?? [];
+    const omitted = omittedDiagnostics.get(path) ?? 0;
+    return omitted > 0 ? [...list, `file: ${omitted} more diagnostics omitted`] : list;
+  };
   const work = new Map<string, FileWork>();
   const skipped = new Map<string, { kind: "plan" | "roadmap"; blobSha: string | null }>();
+  // skipped only because a per-sync budget ran out; the work must be replayed
+  const budgetDeferred = new Set<string>();
   let bytes = 0;
   let totalItems = 0;
 
@@ -578,6 +618,7 @@ export async function syncRepo(
     if (bytes + file.size > MAX_BYTES_PER_REPO) {
       noteFile(file.path, `file: skipped, the ${MAX_BYTES_PER_REPO / (1024 * 1024)} MB per-sync total would be exceeded; it is retried next sync`);
       skipped.set(file.path, { kind, blobSha: null });
+      budgetDeferred.add(file.path);
       return null;
     }
     const blob = await deps.reads.getBlob(scope, bound, file.blobSha, file.size);
@@ -590,6 +631,11 @@ export async function syncRepo(
     bytes += file.size;
     const parsed = kind === "plan" ? parsePlan(blob.content) : null;
     const roadmap = kind === "roadmap" ? parseRoadmap(blob.content) : null;
+    if ((parsed ?? roadmap)?.problems.some((p) => p.code === "TRUNCATED")) {
+      noteFile(file.path, "file: too long to scan completely; file skipped so existing issues stay intact");
+      skipped.set(file.path, { kind, blobSha: file.blobSha });
+      return null;
+    }
     const items = parsed ? parsed.units.length + parsed.requirements.length : (roadmap?.items.length ?? 0);
     if (items > MAX_ITEMS_PER_FILE) {
       noteFile(file.path, `file: ${items} items exceeds the ${MAX_ITEMS_PER_FILE} item limit; file skipped`);
@@ -599,6 +645,7 @@ export async function syncRepo(
     if (totalItems + items > MAX_ITEMS_PER_REPO) {
       noteFile(file.path, `file: the ${MAX_ITEMS_PER_REPO} item repo limit would be exceeded; file skipped`);
       skipped.set(file.path, { kind, blobSha: file.blobSha });
+      budgetDeferred.add(file.path);
       return null;
     }
     totalItems += items;
@@ -633,41 +680,53 @@ export async function syncRepo(
     if (!scopeOf.has(path)) scopeOf.set(path, uniqueScope(s.kind === "roadmap" ? ROADMAP_SCOPE : slugScope(path), takenScopes));
   }
 
-  // plans the matcher sees: every live plan with a known scope and unit list
-  const needStoredIds = tree.files.some(
-    (f) => f.path !== ROADMAP_PATH && !skipped.has(f.path) && !work.get(f.path)?.parsed,
-  );
-  const storedIds = needStoredIds ? await storedUnitIds(repo) : new Map<string, string[]>();
+  // plans the matcher sees: every live plan with a known scope and unit list.
+  // An unchanged file uses the unit ids its last apply mirrored, never the
+  // historical refs (those still name units a later edit dropped).
   const matcherPlans: UnitRefPlan[] = [];
   for (const file of tree.files) {
     if (file.path === ROADMAP_PATH || skipped.has(file.path)) continue;
     const w = work.get(file.path);
     const row = renamedTo.get(file.path) ?? rowByPath.get(file.path);
-    const oldPath = renamedTo.get(file.path)?.path ?? file.path;
-    const unitIds = w?.parsed ? w.parsed.units.map((u) => u.id) : [...new Set(storedIds.get(oldPath) ?? [])];
+    const unitIds = w?.parsed ? w.parsed.units.map((u) => u.id) : [...new Set(row?.appliedUnitIds ?? [])];
     const status = w?.parsed ? (w.parsed.status ?? null) : (row?.status ?? null);
     matcherPlans.push({ path: file.path, scope: scopeOf.get(file.path)!, status, unitIds });
   }
 
-  // PR evidence (KTD3): window, bare-ref tie-break lookups, reverts
+  // PR evidence (KTD3): window, bare-ref tie-break lookups, reverts. Reads
+  // continue while stored evidence exists, even when every plan is closed, so
+  // a revert merged in that period still clears it.
+  const stored = await loadStoredEvidence(repo);
+  const hasStoredEvidence = stored.size > 0;
   const openPlans = matcherPlans.filter((p) => !CLOSED_STATUSES.has(normStatus(p.status)));
+  const incremental = repo.syncedAt ? repo.syncedAt.getTime() - PR_OVERLAP_MS : null;
   const prWarnings = new Map<string, string[]>();
   const repoPrWarnings: string[] = [];
   let windowPrs: MergedPr[] = [];
-  let evidence: ReturnType<typeof resolveUnitRefs>["evidence"] = {};
-  if (openPlans.length > 0) {
+  let checkpointMs = startedAt.getTime();
+  let allEvidence: ReturnType<typeof resolveUnitRefs>["allEvidence"] = {};
+  if (openPlans.length > 0 || (hasStoredEvidence && incremental !== null)) {
     const brandNew = openPlans.filter((p) => {
       const row = rowByPath.get(p.path);
       return !row || row.removedAt !== null;
     });
-    const incremental = repo.syncedAt ? repo.syncedAt.getTime() - PR_OVERLAP_MS : null;
     const firstStart = Date.parse(windowStart((incremental === null ? openPlans : brandNew).map((p) => p.path)));
     const sinceMs = incremental === null ? firstStart : brandNew.length ? Math.min(incremental, firstStart) : incremental;
     const sinceIso = new Date(sinceMs).toISOString();
     const listed = await deps.reads.listMergedPrsSince(scope, bound, sinceIso, { defaultBranch: head.branch });
     if (!listed.ok) return fail(listed);
+    // evidence is bounded to the commit the tree was read at: a PR merged
+    // after it is picked up by the sync of the commit that contains it
+    const commit = await deps.reads.getCommitDate(scope, bound, sha);
+    if (!commit.ok) return fail(commit);
+    const cutoffMs = Date.parse(commit.date);
+    // the checkpoint cannot pass the commit the evidence was bounded to, or the
+    // PRs merged after it would fall outside the next window
+    checkpointMs = Math.min(checkpointMs, cutoffMs);
     for (const w of listed.warnings) warnings.push(warnText(w));
-    windowPrs = [...listed.prs].sort(byMergedAt);
+    windowPrs = listed.prs
+      .filter((p) => p.mergeCommitSha?.toLowerCase() === sha.toLowerCase() || Date.parse(p.mergedAt) <= cutoffMs)
+      .sort(byMergedAt);
     const toRef = (p: MergedPr): UnitRefPr => ({
       number: p.number,
       title: p.title,
@@ -678,20 +737,27 @@ export async function syncRepo(
     let refPrs = windowPrs.map(toRef);
     let resolved = resolveUnitRefs(refPrs, matcherPlans, repo.fullName);
     if (resolved.needsChangedFiles.length > 0) {
-      const files = new Map<number, string[]>();
+      const files = new Map<number, { files: string[]; complete: boolean }>();
       for (const n of resolved.needsChangedFiles.slice(0, MAX_PR_FILE_LOOKUPS)) {
         const pf = await deps.reads.listPrFiles(scope, bound, n);
         if (!pf.ok) return fail(pf);
-        files.set(n, pf.files);
+        files.set(n, { files: pf.files, complete: pf.complete });
       }
-      refPrs = refPrs.map((p) => (files.has(p.number) ? { ...p, changedFiles: files.get(p.number)! } : p));
+      refPrs = refPrs.map((p) => {
+        const pf = files.get(p.number);
+        return pf ? { ...p, changedFiles: pf.files, changedFilesComplete: pf.complete } : p;
+      });
       resolved = resolveUnitRefs(refPrs, matcherPlans, repo.fullName);
     }
-    evidence = resolved.evidence;
+    allEvidence = resolved.allEvidence;
     for (const w of resolved.warnings) {
       if (w.code === "ambiguous_unit_ref") {
         const text = `pr: ambiguous_unit_ref: PR #${w.prNumber} names ${w.unit}; candidates ${(w.candidates ?? []).join(", ")}`;
         for (const c of w.candidates ?? []) prWarnings.set(c, [...(prWarnings.get(c) ?? []), text]);
+      } else if (w.code === "incomplete_changed_files") {
+        repoPrWarnings.push(
+          `repo: incomplete_changed_files: PR #${w.prNumber} names ${w.unit}, but its changed-file list was truncated, so it was not matched to a plan`,
+        );
       } else {
         repoPrWarnings.push(`repo: unknown_unit_ref: PR #${w.prNumber} names ${w.unit}, which no plan defines`);
       }
@@ -700,7 +766,6 @@ export async function syncRepo(
   warnings.push(...repoPrWarnings);
 
   // surviving evidence per plan unit = stored evidence minus reverts, plus this window's
-  const stored = await loadStoredEvidence(repo);
   const revertShas = windowPrs.flatMap((p) => revertedShas(p.body));
   const revertedPrs = new Set(windowPrs.flatMap((p) => revertedPrNumbers(p.body, repo.fullName)));
   const finalPrs = new Map<string, Map<string, SyncedPr[]>>();
@@ -715,10 +780,9 @@ export async function syncRepo(
           !(p.mergeSha && revertShas.some((s) => p.mergeSha!.toLowerCase().startsWith(s))) &&
           !(p.repo.toLowerCase() === repo.fullName.toLowerCase() && revertedPrs.has(p.number)),
       );
-      const fresh = evidence[plan.path]?.[unitId];
       const merged = new Map<number, SyncedPr>(keep.map((p) => [p.number, p]));
-      if (fresh) {
-        merged.set(fresh.prNumber, { repo: repo.fullName, number: fresh.prNumber, mergeSha: fresh.mergeSha, mergedAt: fresh.mergedAt });
+      for (const ev of allEvidence[plan.path]?.[unitId] ?? []) {
+        merged.set(ev.prNumber, { repo: repo.fullName, number: ev.prNumber, mergeSha: ev.mergeSha, mergedAt: ev.mergedAt });
       }
       const list = [...merged.values()].sort(byMergedAt);
       unitMap.set(unitId, list);
@@ -746,7 +810,7 @@ export async function syncRepo(
     const path = file.path;
     const row = renamedTo.get(path) ?? rowByPath.get(path);
     const keptFile = (row?.warnings ?? []).filter((w) => w.startsWith("file:") || w.startsWith("parse:"));
-    const fileLevel = work.has(path) || skipped.has(path) ? (fileWarnings.get(path) ?? []) : keptFile;
+    const fileLevel = work.has(path) || skipped.has(path) ? fileDiagnostics(path) : keptFile;
     const prLevel =
       windowPrs.length > 0
         ? (prWarnings.get(path) ?? [])
@@ -756,20 +820,30 @@ export async function syncRepo(
 
   try {
     for (const r of renames) {
-      await movePlanSource(repo, r.row, r.to, startedAt);
+      await movePlanSource(repo, gen, r.row, r.to, startedAt);
       counts.renamed++;
     }
     for (const [path, s] of skipped) {
-      await upsertSkipped(repo, path, s.kind, scopeOf.get(path)!, s.blobSha, desiredWarnings.get(path) ?? [], startedAt);
+      await upsertSkipped(repo, gen, path, s.kind, scopeOf.get(path)!, s.blobSha, desiredWarnings.get(path) ?? [], startedAt);
       counts.skipped++;
     }
 
     let proj: { projectId: string; teamId: string } | null = null;
-    const needProject = [...work.values()].some((w) => (w.kind === "roadmap" ? (w.roadmap?.items.length ?? 0) > 0 : true));
+    // a roadmap whose checklist is now validly empty still reconciles an existing mirror
+    const emptiedRoadmap = (w: FileWork): boolean =>
+      w.kind === "roadmap" &&
+      (w.roadmap?.items.length ?? 0) === 0 &&
+      w.roadmap?.problems.length === 1 &&
+      w.roadmap.problems[0]!.code === "NO_ITEMS" &&
+      rowByPath.get(w.file.path)?.milestoneId != null &&
+      rowByPath.get(w.file.path)?.removedAt === null;
+    const needProject = [...work.values()].some((w) =>
+      w.kind === "roadmap" ? (w.roadmap?.items.length ?? 0) > 0 || emptiedRoadmap(w) : true,
+    );
     if (needProject) {
-      proj = await ensureProject(repo);
+      proj = await ensureProject(repo, gen);
       if (!proj) {
-        await recordFailure(deps, repo, "failed", "no_project");
+        await recordFailure(deps, repo, gen, "failed", "no_project");
         return result("failed", sha, "no_project", warnings);
       }
     }
@@ -787,8 +861,8 @@ export async function syncRepo(
       const fileWarn = desiredWarnings.get(path) ?? [];
       if (w.kind === "roadmap") {
         const items = w.roadmap ? roadmapItems(w.roadmap, repo.fullName) : [];
-        if (items.length === 0) {
-          await upsertSkipped(repo, path, "roadmap", rowScope, w.file.blobSha, fileWarn, startedAt);
+        if (items.length === 0 && !emptiedRoadmap(w)) {
+          await upsertSkipped(repo, gen, path, "roadmap", rowScope, w.file.blobSha, fileWarn, startedAt);
           continue;
         }
         tally(
@@ -808,6 +882,7 @@ export async function syncRepo(
             warnings: fileWarn,
             items,
             recordImport: false,
+            claimGen: gen,
           }),
         );
         continue;
@@ -818,7 +893,7 @@ export async function syncRepo(
       const unitPrs = finalPrs.get(path);
       const items = planItems(parsed, rowScope, repo.fullName, path, (id) => unitPrs?.get(id) ?? [], itemWarn);
       if (items.length === 0) {
-        await upsertSkipped(repo, path, "plan", rowScope, w.file.blobSha, [...fileWarn, "parse: no units or requirements found"], startedAt);
+        await upsertSkipped(repo, gen, path, "plan", rowScope, w.file.blobSha, [...fileWarn, "parse: no units or requirements found"], startedAt);
         continue;
       }
       tally(
@@ -838,12 +913,13 @@ export async function syncRepo(
           warnings: [...fileWarn, ...itemWarn],
           items,
           recordImport: w.contentChanged,
+          claimGen: gen,
         }),
       );
     }
 
     for (const row of removals) {
-      counts.canceled += await removePlanSource(repo, row, startedAt);
+      counts.canceled += await removePlanSource(repo, gen, row, startedAt);
       counts.removed++;
     }
 
@@ -856,32 +932,47 @@ export async function syncRepo(
       const want = desiredWarnings.get(row.path);
       if (!want || row.removedAt !== null) continue;
       if (JSON.stringify(row.warnings) !== JSON.stringify(want)) {
-        await db
-          .update(repoPlanSources)
-          .set({ warnings: want, updatedAt: startedAt })
-          .where(and(eq(repoPlanSources.id, row.id), eq(repoPlanSources.workspaceId, repo.workspaceId)));
+        await db.transaction(async (tx) => {
+          await assertClaimCurrent(tx, repo.workspaceId, repo.id, gen);
+          await tx
+            .update(repoPlanSources)
+            .set({ warnings: want, updatedAt: startedAt })
+            .where(and(eq(repoPlanSources.id, row.id), eq(repoPlanSources.workspaceId, repo.workspaceId)));
+        });
       }
     }
 
     const live = current.filter((s) => s.removedAt === null && s.milestoneId !== null);
     const status: RepoSyncStatus = live.length > 0 || applied ? "ok" : "no_sources";
-    await db
+    // a deferred file (budget ran out) keeps the evidence checkpoint where it
+    // was, so the PR evidence that file needs is replayed on the next sync
+    const finished = await db
       .update(githubRepos)
       .set({
         lastSyncedSha: sha,
-        syncedAt: startedAt,
+        syncedAt: budgetDeferred.size > 0 ? repo.syncedAt : new Date(checkpointMs),
         syncStatus: status,
         syncErrorCode: null,
         syncAttempts: 0,
         nextSyncAt: null,
         pendingSha: sql`case when ${githubRepos.pendingSha} = ${sha} then null else ${githubRepos.pendingSha} end`,
       })
-      .where(and(eq(githubRepos.id, repo.id), eq(githubRepos.workspaceId, repo.workspaceId)));
+      .where(
+        and(
+          eq(githubRepos.id, repo.id),
+          eq(githubRepos.workspaceId, repo.workspaceId),
+          eq(githubRepos.syncClaimGen, gen),
+          eq(githubRepos.syncEnabled, true),
+        ),
+      )
+      .returning({ id: githubRepos.id });
+    if (finished.length === 0) return result("failed", sha, "stale_claim", warnings);
     return result(status, sha, null, warnings);
   } catch (err) {
+    if (err instanceof StaleClaimError) return result("failed", sha, "stale_claim", warnings);
     const raw = err instanceof Error && "code" in err && typeof err.code === "string" ? err.code : "apply_failed";
     const code = /^[A-Za-z0-9_]{1,40}$/.test(raw) ? raw : "apply_failed";
-    await recordFailure(deps, repo, "failed", code);
+    await recordFailure(deps, repo, gen, "failed", code);
     return result("failed", sha, code, warnings);
   }
 }

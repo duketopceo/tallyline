@@ -10,6 +10,7 @@ CREATE TABLE "repo_plan_sources" (
 	"status" text,
 	"milestone_id" uuid,
 	"warnings" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"applied_unit_ids" text[] DEFAULT '{}'::text[] NOT NULL,
 	"removed_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
@@ -26,6 +27,7 @@ ALTER TABLE "github_repos" ADD COLUMN "synced_at" timestamp with time zone;--> s
 ALTER TABLE "github_repos" ADD COLUMN "sync_attempts" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "github_repos" ADD COLUMN "next_sync_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "github_repos" ADD COLUMN "last_resync_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "github_repos" ADD COLUMN "sync_claim_gen" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
 ALTER TABLE "project_milestones" ADD COLUMN "source_repo_id" uuid;--> statement-breakpoint
 ALTER TABLE "project_milestones" ADD COLUMN "source_path" text;--> statement-breakpoint
 ALTER TABLE "workspaces" ADD COLUMN "repo_sync_allowed_owners" text[] DEFAULT '{}'::text[] NOT NULL;--> statement-breakpoint
@@ -35,5 +37,4 @@ ALTER TABLE "repo_plan_sources" ADD CONSTRAINT "repo_plan_sources_milestone_id_p
 CREATE INDEX "repo_plan_sources_workspace_id_index" ON "repo_plan_sources" USING btree ("workspace_id");--> statement-breakpoint
 CREATE INDEX "repo_plan_sources_repo_id_index" ON "repo_plan_sources" USING btree ("repo_id");--> statement-breakpoint
 ALTER TABLE "project_milestones" ADD CONSTRAINT "project_milestones_source_repo_id_github_repos_id_fk" FOREIGN KEY ("source_repo_id") REFERENCES "public"."github_repos"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
-CREATE UNIQUE INDEX "project_milestones_source_unique" ON "project_milestones" USING btree ("project_id","source_repo_id","source_path") WHERE "project_milestones"."source_path" is not null;--> statement-breakpoint
-UPDATE "workspaces" SET "repo_sync_allowed_owners" = '{duketopceo}'::text[] WHERE EXISTS (SELECT 1 FROM "github_installations" gi WHERE gi."workspace_id" = "workspaces"."id" AND lower(gi."account_login") = 'duketopceo');
+CREATE UNIQUE INDEX "project_milestones_source_unique" ON "project_milestones" USING btree ("project_id","source_repo_id","source_path") WHERE "project_milestones"."source_path" is not null;

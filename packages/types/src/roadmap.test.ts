@@ -89,4 +89,41 @@ describe("parseRoadmap", () => {
     expect(performance.now() - t0).toBeLessThan(500);
     expect(r.items).toHaveLength(20_000);
   });
+
+  it("recognizes symbol statuses, with or without a trailing word", () => {
+    const md = ["| Item | Status |", "|---|---|", "| A | ✅ |", "| B | ✔ |", "| C | ✅ Done |", "| D | Doner |", "| E | Planned |"].join("\n");
+    expect(parseRoadmap(md).items.map((i) => [i.title, i.done])).toEqual([
+      ["A", true],
+      ["B", true],
+      ["C", true],
+      ["D", false],
+      ["E", false],
+    ]);
+  });
+
+  it("keeps escaped pipes inside one table cell", () => {
+    const md = ["| Item | Status |", "|---|---|", "| A \\| B | done |"].join("\n");
+    const item = parseRoadmap(md).items[0]!;
+    expect(item.title).toBe("A | B");
+    expect(item.done).toBe(true);
+  });
+
+  it("numbers items per section so earlier sections do not shift later ordinals", () => {
+    const before = parseRoadmap("## A\n- [ ] one\n## B\n- [ ] two\n- [ ] three");
+    const after = parseRoadmap("## A\n- [ ] one\n- [ ] extra\n## B\n- [ ] two\n- [ ] three");
+    expect(before.items.map((i) => i.sectionOrdinal)).toEqual([0, 0, 1]);
+    expect(after.items.filter((i) => i.section === "B").map((i) => i.sectionOrdinal)).toEqual([0, 1]);
+  });
+
+  it("only closes a fence with the same marker, enough length and no trailing text", () => {
+    const md = ["````", "```", "- [x] inside long fence", "```` trailing", "- [ ] still inside", "````", "- [ ] outside"].join("\n");
+    expect(parseRoadmap(md).items.map((i) => i.title)).toEqual(["outside"]);
+  });
+
+  it("reports TRUNCATED when lines past the scan limit were dropped", () => {
+    const md = `- [ ] first\n${"\n".repeat(100_050)}- [ ] late`;
+    const r = parseRoadmap(md);
+    expect(r.problems.map((p) => p.code)).toContain("TRUNCATED");
+    expect(parseRoadmap("- [ ] first\n").problems).toEqual([]);
+  });
 });

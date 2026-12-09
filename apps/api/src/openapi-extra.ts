@@ -5,6 +5,42 @@
 
 type PathItem = Record<string, unknown>;
 
+const repoOwnedSchema = {
+  type: "object",
+  required: ["error"],
+  properties: {
+    error: {
+      type: "object",
+      required: ["code", "message"],
+      properties: { code: { type: "string", enum: ["REPO_OWNED"] }, message: { type: "string" } },
+    },
+  },
+} as const;
+const genericErrorSchema = {
+  type: "object",
+  required: ["error"],
+  properties: {
+    error: {
+      type: "object",
+      required: ["code", "message"],
+      properties: { code: { type: "string" }, message: { type: "string" } },
+    },
+  },
+} as const;
+const staleDiffSchema = {
+  type: "object",
+  required: ["error", "payload"],
+  properties: {
+    error: {
+      type: "object",
+      required: ["code", "message"],
+      properties: { code: { type: "string", enum: ["STALE_DIFF"] }, message: { type: "string" } },
+    },
+    payload: { type: "object", additionalProperties: true },
+  },
+} as const;
+const json409 = (schema: unknown) => ({ content: { "application/json": { schema } } });
+
 const wsParam = {
   name: "ws",
   in: "path",
@@ -680,7 +716,7 @@ export const extraPaths: Record<string, PathItem> = {
       responses: {
         "200": { description: "Number updated" },
         "404": { description: "An issue is not in the workspace" },
-        "409": { description: "REPO_OWNED: moving a repo-mirrored issue to another project would strand its milestone; edit the plan file in the repo instead (not a stale write, no retry). Nothing is changed" },
+        "409": { description: "REPO_OWNED: moving a repo-mirrored issue to another project would strand its milestone; edit the plan file in the repo instead (not a stale write, no retry). Nothing is changed", ...json409(repoOwnedSchema) },
         "422": { description: "Invalid project or labels" },
       },
     },
@@ -786,7 +822,7 @@ export const extraPaths: Record<string, PathItem> = {
         "413": { description: "Body over 2MB" },
         "403": { description: "Historical state from a non-owner/admin or agent credential" },
         "404": { description: "Project or team not found" },
-        "409": { description: "STALE_DIFF: the diff changed since the dry run; body carries the new diff. Or REPO_OWNED: the apply would change a repo-mirrored issue (not a stale diff, no retry)" },
+        "409": { description: "STALE_DIFF: the diff changed since the dry run; body carries the new diff. Or REPO_OWNED: the apply would change a repo-mirrored issue (not a stale diff, no retry)", ...json409({ oneOf: [staleDiffSchema, repoOwnedSchema] }) },
         "422": { description: "NO_UNITS, PLAN_TOO_LARGE, UNKNOWN_RESOLUTION, DUPLICATE_MATCH or INVALID_EVIDENCE" },
       },
     },
@@ -1288,7 +1324,7 @@ export const extraPaths: Record<string, PathItem> = {
       responses: {
         "200": { description: "Updated suggestion" },
         "404": { description: "Suggestion not found" },
-        "409": { description: "REPO_OWNED: a repo-mirrored issue's state, title, description or milestone cannot change here; edit the plan file in the repo (not a stale write, no retry); accepting a duplicate suggestion changes state" },
+        "409": { description: "REPO_OWNED: a repo-mirrored issue's state, title, description or milestone cannot change here; edit the plan file in the repo (not a stale write, no retry); accepting a duplicate suggestion changes state", ...json409({ oneOf: [repoOwnedSchema, genericErrorSchema] }) },
       },
     },
   },
@@ -1316,7 +1352,7 @@ export const extraPaths: Record<string, PathItem> = {
       }),
       responses: {
         "201": { description: "Relation created" },
-        "409": { description: "Self-relation, blocks cycle, or REPO_OWNED: a repo-mirrored issue's state, title, description or milestone cannot change here; edit the plan file in the repo (not a stale write, no retry); a duplicate relation changes state" },
+        "409": { description: "Self-relation, blocks cycle, or REPO_OWNED: a repo-mirrored issue's state, title, description or milestone cannot change here; edit the plan file in the repo (not a stale write, no retry); a duplicate relation changes state", ...json409({ oneOf: [repoOwnedSchema, genericErrorSchema] }) },
       },
     },
   },

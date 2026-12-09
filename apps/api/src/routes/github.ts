@@ -7,6 +7,7 @@ import {
   githubInstallations,
   githubRepos,
   githubWebhookEvents,
+  repoPlanSources,
   teams,
 } from "../db/schema.js";
 import { config_ } from "../env.js";
@@ -397,18 +398,32 @@ export const githubRoutes = new Hono()
       if (enabled === repo.syncEnabled) {
         return c.json({ applied: true, fullName: repo.fullName, ownerAllowed: allowed, current: syncState(repo) });
       }
-      const [row] = await db
-        .update(githubRepos)
-        .set({
-          syncEnabled: enabled,
-          syncStatus: enabled ? "never_synced" : "disabled",
-          syncErrorCode: null,
-          syncAttempts: 0,
-          nextSyncAt: null,
-          pendingSha: enabled ? PENDING_RESYNC : null,
-        })
-        .where(and(eq(githubRepos.id, repo.id), eq(githubRepos.workspaceId, ws.id)))
-        .returning();
+      // every enable or disable bumps the claim generation, so a run that
+      // started before it can no longer write. Re-enabling also forgets each
+      // source's blob sha: edits made to mirrored issues while sync was off
+      // are then reconciled instead of skipped as unchanged.
+      const row = await db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(githubRepos)
+          .set({
+            syncEnabled: enabled,
+            syncStatus: enabled ? "never_synced" : "disabled",
+            syncErrorCode: null,
+            syncAttempts: 0,
+            nextSyncAt: null,
+            pendingSha: enabled ? PENDING_RESYNC : null,
+            syncClaimGen: sql`${githubRepos.syncClaimGen} + 1`,
+          })
+          .where(and(eq(githubRepos.id, repo.id), eq(githubRepos.workspaceId, ws.id)))
+          .returning();
+        if (enabled) {
+          await tx
+            .update(repoPlanSources)
+            .set({ blobSha: null })
+            .where(and(eq(repoPlanSources.repoId, repo.id), eq(repoPlanSources.workspaceId, ws.id)));
+        }
+        return updated;
+      });
       return c.json({ applied: true, fullName: repo.fullName, ownerAllowed: allowed, current: syncState(row!) });
     },
   )

@@ -219,6 +219,52 @@ describe("sweep", () => {
     expect(row.pendingSha).toBe(NEWER);
   });
 
+  it("an unreadable pinned commit is dropped and the next tick syncs the default branch head", async () => {
+    const pinned = "c".repeat(40);
+    await push("refs/heads/main", pinned);
+    const reads = {
+      ...fake.reads,
+      getPlanTree: async (...a: Parameters<typeof fake.reads.getPlanTree>) =>
+        a[2] === pinned ? ({ ok: false, reason: "not_found" } as const) : fake.reads.getPlanTree(...a),
+    };
+    await runRepoSyncTick({ reads, clock: at(NOW) }, new Date(NOW), { reconcile: false, workspaceId: t.ws.id });
+    const failed = await repoRow();
+    expect(failed).toMatchObject({ syncStatus: "failed", syncErrorCode: "not_found", pendingSha: null, lastSyncedSha: null });
+
+    const later = NOW + 3 * 60 * 60_000;
+    const res = await runRepoSyncTick({ reads, clock: at(later) }, new Date(later), { reconcile: false, workspaceId: t.ws.id });
+    expect(res.synced).toBe(1);
+    expect((await repoRow()).lastSyncedSha).toBe(HEAD);
+  });
+
+  it("a sync disabled while its run is in flight stays disabled and writes nothing", async () => {
+    await push("refs/heads/main", HEAD);
+    const reads = {
+      ...fake.reads,
+      getBlob: async (...a: Parameters<typeof fake.reads.getBlob>) => {
+        expect((await call("/github/repos/sync", { fullName: REPO, enabled: false })).status).toBe(200);
+        return fake.reads.getBlob(...a);
+      },
+    };
+    const res = await runRepoSyncTick({ reads, clock: at(NOW) }, new Date(NOW), { reconcile: false, workspaceId: t.ws.id });
+    expect(res.synced).toBe(0);
+    expect(await repoRow()).toMatchObject({ syncEnabled: false, syncStatus: "disabled", lastSyncedSha: null, nextSyncAt: null });
+    expect(await tenantIssues()).toHaveLength(0);
+  });
+
+  it("re-enabling reconciles a mirrored issue edited while sync was off", async () => {
+    await setRepo({ syncEnabled: false, syncStatus: "disabled" });
+    expect((await call("/github/repos/sync", { fullName: REPO, enabled: true })).status).toBe(200);
+    expect((await tick()).synced).toBe(1);
+    const u1 = await byPrefix("[X-U1]");
+
+    expect((await call("/github/repos/sync", { fullName: REPO, enabled: false })).status).toBe(200);
+    await db.update(issues).set({ title: "edited while off" }).where(eq(issues.id, u1.id));
+    expect((await call("/github/repos/sync", { fullName: REPO, enabled: true })).status).toBe(200);
+    expect((await tick()).synced).toBe(1);
+    expect((await tenantIssues()).find((i) => i.id === u1.id)!.title).toBe("[X-U1] First unit");
+  });
+
   it("two overlapping ticks claim the repo once", async () => {
     await push("refs/heads/main", HEAD);
     const [a, b] = await Promise.all([tick(), tick()]);

@@ -23,6 +23,8 @@ export interface UnitRefPr {
   mergedAt: string;
   /** omit on the first pass; supply for the PRs listed in needsChangedFiles */
   changedFiles?: string[];
+  /** false when changedFiles is a truncated list; filename disambiguation is then skipped. Default true. */
+  changedFilesComplete?: boolean;
 }
 
 export interface UnitRefPlan {
@@ -40,7 +42,7 @@ export interface UnitEvidence {
 }
 
 export interface UnitRefWarning {
-  code: "ambiguous_unit_ref" | "unknown_unit_ref";
+  code: "ambiguous_unit_ref" | "unknown_unit_ref" | "incomplete_changed_files";
   prNumber: number;
   unit: string;
   candidates?: string[];
@@ -49,6 +51,8 @@ export interface UnitRefWarning {
 export interface UnitRefResult {
   /** plan path -> unit id (upper-case, `U3`) -> the latest surviving evidence */
   evidence: Record<string, Record<string, UnitEvidence>>;
+  /** plan path -> unit id -> every surviving matched PR, in merge order (last is `evidence`) */
+  allEvidence: Record<string, Record<string, UnitEvidence[]>>;
   /** PR numbers whose bare refs stay ambiguous until changed files are supplied */
   needsChangedFiles: number[];
   warnings: UnitRefWarning[];
@@ -82,7 +86,7 @@ function scopedUnits(text: string, re: RegExp | null): string[] {
 }
 
 const pathRegex = (path: string) =>
-  new RegExp(String.raw`(?<![A-Za-z0-9_.\-/])${escapeRe(path)}(?![A-Za-z0-9_\-])`);
+  new RegExp(String.raw`(?<![A-Za-z0-9_.\-/])${escapeRe(path)}(?![A-Za-z0-9_\-]|\.[A-Za-z0-9_\-])`);
 
 export function revertedShas(body: string): string[] {
   return [...body.matchAll(REVERT_RE)].map((m) => m[1]!.toLowerCase());
@@ -193,11 +197,15 @@ export function resolveUnitRefs(prs: UnitRefPr[], plans: UnitRefPlan[], repo?: s
         pendingFiles = true;
         continue;
       }
-      const files = new Set(pr.changedFiles);
-      const touched = candidates.filter((c) => files.has(c.path));
-      if (touched.length === 1) {
-        add(touched[0]!.path, unit, "files");
-        continue;
+      if (pr.changedFilesComplete === false) {
+        warn({ code: "incomplete_changed_files", prNumber: pr.number, unit });
+      } else {
+        const files = new Set(pr.changedFiles);
+        const touched = candidates.filter((c) => files.has(c.path));
+        if (touched.length === 1) {
+          add(touched[0]!.path, unit, "files");
+          continue;
+        }
       }
       const active = candidates.filter((c) => !CLOSED_STATUSES.has(normStatus(c.status)));
       if (active.length === 1) {
@@ -215,13 +223,11 @@ export function resolveUnitRefs(prs: UnitRefPr[], plans: UnitRefPlan[], repo?: s
   }
 
   const evidence: UnitRefResult["evidence"] = {};
+  const allEvidence: UnitRefResult["allEvidence"] = {};
   for (const e of entries) {
-    (evidence[e.plan] ??= {})[e.unit] = {
-      prNumber: e.prNumber,
-      mergeSha: e.mergeSha,
-      mergedAt: e.mergedAt,
-      via: e.via,
-    };
+    const ev: UnitEvidence = { prNumber: e.prNumber, mergeSha: e.mergeSha, mergedAt: e.mergedAt, via: e.via };
+    (evidence[e.plan] ??= {})[e.unit] = ev;
+    ((allEvidence[e.plan] ??= {})[e.unit] ??= []).push(ev);
   }
-  return { evidence, needsChangedFiles, warnings };
+  return { evidence, allEvidence, needsChangedFiles, warnings };
 }

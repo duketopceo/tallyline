@@ -547,13 +547,39 @@ describe("listPrFiles", () => {
       { match: /\/pulls\/30\/files\?.*page=2(&|$)/, body: fixture("pr_files_page2") },
     ]);
     const r = await reads.listPrFiles(scope, repo, 30, { perPage: 2 });
-    expect(r).toEqual({ ok: true, files: ["docs/plans/x.md", "apps/api/src/a.ts", "README.md"] });
+    expect(r).toEqual({ ok: true, files: ["docs/plans/x.md", "apps/api/src/a.ts", "README.md"], complete: true });
     expect(http.calls).toHaveLength(2);
+  });
+
+  it("reports complete: false when the page cap truncates the list", async () => {
+    const { reads, http } = setup([{ match: /\/pulls\/9\/files/, body: [{ filename: "a.ts" }, { filename: "b.ts" }] }]);
+    const r = await reads.listPrFiles(scope, repo, 9, { perPage: 2 });
+    expect(r).toMatchObject({ ok: true, complete: false });
+    expect(http.calls.length).toBeGreaterThan(1);
   });
 
   it("rejects a non-positive PR number", async () => {
     const { reads } = setup([]);
     expect(await reads.listPrFiles(scope, repo, 0)).toEqual({ ok: false, reason: "invalid_number" });
+  });
+});
+
+describe("getCommitDate", () => {
+  const SHA40 = "d".repeat(40);
+
+  it("returns the committer date and caches it", async () => {
+    const { reads, http } = setup([
+      { match: /\/commits\//, body: { sha: SHA40, commit: { committer: { date: "2026-01-04T09:30:00Z" } } } },
+    ]);
+    expect(await reads.getCommitDate(scope, repo, SHA40)).toEqual({ ok: true, date: "2026-01-04T09:30:00.000Z" });
+    await reads.getCommitDate(scope, repo, SHA40);
+    expect(http.calls).toHaveLength(1);
+  });
+
+  it("rejects a malformed sha and a response without a date", async () => {
+    const { reads } = setup([{ match: /\/commits\//, body: { commit: {} } }]);
+    expect(await reads.getCommitDate(scope, repo, "zz")).toEqual({ ok: false, reason: "invalid_sha" });
+    expect(await reads.getCommitDate(scope, repo, SHA40)).toMatchObject({ ok: false, reason: "error" });
   });
 });
 

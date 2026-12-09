@@ -30,7 +30,7 @@ export async function loadMirroredPrs(
     from issue_external_refs p
     join issue_external_refs r
       on r.issue_id = p.issue_id and r.workspace_id = p.workspace_id
-     and r.system = 'github_pr' and r.meta->>'via' = 'repo_sync'
+     and r.system = 'plan_pr' and r.meta->>'via' = 'repo_sync'
     where p.workspace_id = ${workspaceId} and p.system = 'plan'
       and starts_with(p.external_id, ${`${repoFullName}:`})
       ${planFilter}

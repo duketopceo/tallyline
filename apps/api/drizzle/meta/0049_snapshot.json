@@ -1,5 +1,5 @@
 {
-  "id": "9342aa4e-9516-4a8c-ba2d-b2fff645c84f",
+  "id": "009e37b1-40cf-4fc6-95ee-61423cf1beb4",
   "prevId": "605d6fce-3f67-4cba-8dad-55bbe69d5005",
   "version": "7",
   "dialect": "postgresql",
@@ -2720,6 +2720,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "sync_claim_gen": {
+          "name": "sync_claim_gen",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
         },
         "created_at": {
           "name": "created_at",
@@ -6703,6 +6710,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'[]'::jsonb"
+        },
+        "applied_unit_ids": {
+          "name": "applied_unit_ids",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
         },
         "removed_at": {
           "name": "removed_at",

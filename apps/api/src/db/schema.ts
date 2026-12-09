@@ -841,6 +841,9 @@ export const githubRepos = pgTable(
     syncAttempts: integer("sync_attempts").notNull().default(0),
     nextSyncAt: timestamp("next_sync_at", { withTimezone: true }),
     lastResyncAt: timestamp("last_resync_at", { withTimezone: true }),
+    // claim generation: bumped on every sweep claim and every sync enable or
+    // disable, so a stale worker or an in-flight run cannot write after it
+    syncClaimGen: integer("sync_claim_gen").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),
@@ -871,6 +874,9 @@ export const repoPlanSources = pgTable(
       onDelete: "set null",
     }),
     warnings: jsonb("warnings").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    // unit ids the last successful apply mirrored; the PR matcher uses these
+    // for unchanged files instead of the historical issue refs
+    appliedUnitIds: text("applied_unit_ids").array().notNull().default(sql`'{}'::text[]`),
     removedAt: timestamp("removed_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()

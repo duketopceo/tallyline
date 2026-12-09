@@ -132,6 +132,18 @@ describe("tallyline repos", () => {
     expect(off.seen.at(-1)?.body).toMatchObject({ enabled: false, mode: "apply" });
   });
 
+  it("enable, link and resync send the stored fullName for a mixed-case argument", async () => {
+    const e = harness(fixture());
+    expect(await run(["repos", "enable", "Duketopceo/Kate", "--apply"], e.io)).toBe(0);
+    expect(e.seen.at(-1)?.body).toMatchObject({ fullName: "duketopceo/kate" });
+    const l = harness(fixture());
+    expect(await run(["repos", "link", "Duketopceo/Kate", "--project", PROJECT_ID], l.io)).toBe(0);
+    expect(l.seen.at(-1)?.body).toMatchObject({ fullName: "duketopceo/kate" });
+    const r = harness(fixture());
+    expect(await run(["repos", "resync", "Duketopceo/Kate"], r.io)).toBe(0);
+    expect(r.seen.at(-1)?.body).toEqual({ fullName: "duketopceo/kate" });
+  });
+
   it("enable surfaces OWNER_NOT_ALLOWED with exit 3", async () => {
     const h = harness(fixture(), (s) =>
       s.path === "/github/repos/sync"
@@ -233,6 +245,18 @@ describe("tallyline repos onboard", () => {
     expect(writes(h.seen, "apply")).toHaveLength(1);
     expect(h.err.join("\n")).toContain("FORBIDDEN_ROLE");
     expect(h.err.join("\n")).toContain("nothing was enabled");
+  });
+
+  it("a role failure after a success says earlier repos stay enabled", async () => {
+    const h = harness(fixture(), (s) =>
+      s.path === "/github/repos/sync" && s.body?.mode === "apply" && s.body.fullName === "duketopceo/pace"
+        ? Response.json({ error: { code: "FORBIDDEN_ROLE", message: "admin required" } }, { status: 403 })
+        : undefined,
+    );
+    expect(await run(["repos", "onboard", "--owner", "duketopceo", "--apply"], h.io)).toBe(3);
+    const err = h.err.join("\n");
+    expect(err).toContain("1 repo(s) enabled before the failure remain enabled");
+    expect(err).not.toContain("nothing was enabled");
   });
 
   it("a non-role failure on one repo does not stop the rest and exits 1", async () => {

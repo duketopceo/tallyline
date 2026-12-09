@@ -29,7 +29,7 @@ import {
   teams,
 } from "../db/schema.js";
 import { isRepoSyncActor } from "../lib/actor.js";
-import { planRefId, planRefPrefix } from "./plan-ref.js";
+import { isPlanRefOfPath, planRefId, planRefPrefix } from "./plan-ref.js";
 import { repoOwnedError, repoOwnedSources, type OwnedField } from "./repo-owned.js";
 import { HttpError } from "../lib/errors.js";
 import { track } from "./background.js";
@@ -111,7 +111,7 @@ const HISTORICAL_STATES: readonly IssueState[] = ["in_progress", "done"];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export { parsePlanRefId, planRefId, planRefPrefix } from "./plan-ref.js";
+export { isPlanRefOfPath, parsePlanRefId, planRefId, planRefPrefix } from "./plan-ref.js";
 
 /** Plan imports in one workspace run one at a time; `file` adds the per-plan-file lock. */
 export async function lockPlanImport(
@@ -283,9 +283,8 @@ async function compute(
   const byRef = new Map(refRows.map((r) => [r.externalId, r.issue as ExistingIssue]));
   const hashByRef = new Map(refRows.map((r) => [r.externalId, r.contentHash]));
 
-  // issues already owned by this plan file are excluded from fuzzy matching in
-  // SQL, so siblings never look like matches of each other
-  const prefix = `${source.repo}:${source.path}:`;
+  // issues already owned by any plan unit are excluded from fuzzy matching in
+  // SQL: an owned issue is never adopted by another unit, so it is no candidate
 
   // resolutions: existing issue by key, or NEW_ISSUE to create the unit even
   // when an unrelated issue elsewhere in the workspace looks like a match
@@ -313,6 +312,28 @@ async function compute(
   const titledRows = titled.rows as unknown as (Pick<ExistingIssue, "id" | "key" | "title" | "state" | "projectId"> & {
     mentionsSource: boolean;
   })[];
+  // plan refs already on titled issues: an issue another source unit owns is never a title-match candidate
+  const titledOwners = new Map<string, string[]>();
+  if (titledRows.length > 0) {
+    const ownerRows = await exec
+      .select({ issueId: issueExternalRefs.issueId, externalId: issueExternalRefs.externalId })
+      .from(issueExternalRefs)
+      .where(
+        and(
+          eq(issueExternalRefs.workspaceId, ws),
+          eq(issueExternalRefs.system, "plan"),
+          inArray(
+            issueExternalRefs.issueId,
+            titledRows.map((r) => r.id),
+          ),
+        ),
+      );
+    for (const o of ownerRows) {
+      const list = titledOwners.get(o.issueId);
+      if (list) list.push(o.externalId);
+      else titledOwners.set(o.issueId, [o.externalId]);
+    }
+  }
 
   // layer 3: github links
   const wanted = parsed.units.flatMap((u) => u.githubIssues);
@@ -384,8 +405,10 @@ async function compute(
     if (!existing && !forceNew) {
       const scopedRe = new RegExp(`(?<![A-Za-z0-9])${scopedId}(?![0-9])`);
       const bareRe = new RegExp(`(?<![A-Za-z0-9-])${unit.id}(?![0-9])`);
-      const scoped = titledRows.filter((r) => scopedRe.test(r.title));
-      const bare = titledRows.filter((r) => !scopedRe.test(r.title) && bareRe.test(r.title));
+      const ownRef = refId(req, unit.id);
+      const adoptable = titledRows.filter((r) => (titledOwners.get(r.id) ?? []).every((x) => x === ownRef));
+      const scoped = adoptable.filter((r) => scopedRe.test(r.title));
+      const bare = adoptable.filter((r) => !scopedRe.test(r.title) && bareRe.test(r.title));
       const agreeing = bare.filter((r) => r.mentionsSource);
       const toCandidate = (
         r: { key: string; title: string },
@@ -429,7 +452,6 @@ async function compute(
             and not exists (
               select 1 from issue_external_refs r
               where r.issue_id = issues.id and r.system = 'plan'
-                and starts_with(r.external_id, ${prefix})
             )
           order by score desc
           limit 3
@@ -446,6 +468,29 @@ async function compute(
             score: Number(Number(r.score).toFixed(2)),
           }));
         }
+      }
+    }
+
+    // an issue another source unit already owns is never shared: this unit gets its own issue
+    if (existing && matchedBy !== "ref") {
+      const ownRef = refId(req, unit.id);
+      const owners = await exec
+        .select({ externalId: issueExternalRefs.externalId })
+        .from(issueExternalRefs)
+        .where(
+          and(
+            eq(issueExternalRefs.workspaceId, ws),
+            eq(issueExternalRefs.system, "plan"),
+            eq(issueExternalRefs.issueId, existing.id),
+          ),
+        );
+      const other = owners.find((o) => o.externalId !== ownRef);
+      if (other) {
+        warnings.push(
+          `${existing.key} is already mirrored from ${other.externalId}; ${scopedId} was given its own issue`,
+        );
+        existing = undefined;
+        matchedBy = undefined;
       }
     }
 
@@ -1031,6 +1076,31 @@ export interface SyncedPlanInput {
   items: SyncedItem[];
   /** write a plan_imports row (the file content changed) */
   recordImport: boolean;
+  /** the claim generation this run holds; checked inside the apply transaction */
+  claimGen?: number;
+}
+
+/** The run lost its claim (reclaimed, or sync disabled or re-enabled): it must write nothing more. */
+export class StaleClaimError extends Error {
+  constructor() {
+    super("repo sync claim is no longer current");
+    this.name = "StaleClaimError";
+  }
+}
+
+/**
+ * Inside a write transaction: share-lock the repo row and require the run's
+ * generation to still be current and sync to still be enabled. A concurrent
+ * disable or reclaim waits for the lock, so a stale worker never writes after it.
+ */
+export async function assertClaimCurrent(tx: Tx, workspaceId: string, repoId: string, claimGen: number | undefined): Promise<void> {
+  if (claimGen === undefined) return;
+  const [row] = await tx
+    .select({ gen: githubRepos.syncClaimGen, enabled: githubRepos.syncEnabled })
+    .from(githubRepos)
+    .where(and(eq(githubRepos.id, repoId), eq(githubRepos.workspaceId, workspaceId)))
+    .for("share");
+  if (!row || !row.enabled || row.gen !== claimGen) throw new StaleClaimError();
 }
 
 export interface SyncedPlanResult {
@@ -1040,6 +1110,9 @@ export interface SyncedPlanResult {
   unchanged: number;
   canceled: number;
 }
+
+/** Sync PR evidence has its own ref system so it never shares an identity with ordinary `github_pr` links. */
+export const SYNC_PR_SYSTEM = "plan_pr";
 
 export const PHASE_LABEL_PREFIX = "phase: ";
 const LABEL_COLOR = "#6b7280";
@@ -1062,6 +1135,7 @@ export async function applySyncedPlan(
 
   const result = await db.transaction(async (tx) => {
     await lockPlanImport(tx, ws, { repo, path });
+    await assertClaimCurrent(tx, ws, input.repoId, input.claimGen);
 
     // the project and repo must belong to this workspace
     const [project] = await tx
@@ -1113,9 +1187,15 @@ export async function applySyncedPlan(
           .returning();
       }
     }
-    const wantTitle = (await titleTaken(input.milestoneTitle, milestone?.id ?? null))
-      ? `${input.milestoneTitle} (${input.scope})`.slice(0, 200)
-      : input.milestoneTitle;
+    let wantTitle = input.milestoneTitle;
+    if (await titleTaken(wantTitle, milestone?.id ?? null)) {
+      const suffix = ` (${input.scope})`;
+      wantTitle = `${input.milestoneTitle.slice(0, Math.max(0, 200 - suffix.length))}${suffix}`;
+      for (let n = 2; await titleTaken(wantTitle, milestone?.id ?? null); n++) {
+        const numbered = ` (${input.scope} ${n})`;
+        wantTitle = `${input.milestoneTitle.slice(0, Math.max(0, 200 - numbered.length))}${numbered}`;
+      }
+    }
     if (!milestone) {
       [milestone] = await tx
         .insert(projectMilestones)
@@ -1137,7 +1217,7 @@ export async function applySyncedPlan(
     const milestoneId = milestone!.id;
 
     // existing mirrored issues of this file, matched by plan ref only
-    const refRows = await tx
+    const allRefRows = await tx
       .select({
         refId: issueExternalRefs.id,
         externalId: issueExternalRefs.externalId,
@@ -1153,6 +1233,7 @@ export async function applySyncedPlan(
           sql`starts_with(${issueExternalRefs.externalId}, ${prefix})`,
         ),
       );
+    const refRows = allRefRows.filter((r) => isPlanRefOfPath(r.externalId, repo, path));
     const refByExternal = new Map(refRows.map((r) => [r.externalId, r]));
     const wanted = new Set(input.items.map((i) => i.refId));
     const orphans = refRows.filter((r) => !wanted.has(r.externalId));
@@ -1170,7 +1251,7 @@ export async function applySyncedPlan(
           .where(
             and(
               eq(issueExternalRefs.workspaceId, ws),
-              eq(issueExternalRefs.system, "github_pr"),
+              eq(issueExternalRefs.system, SYNC_PR_SYSTEM),
               inArray(issueExternalRefs.issueId, issueIds),
             ),
           )
@@ -1345,7 +1426,7 @@ export async function applySyncedPlan(
               .values({
                 workspaceId: ws,
                 issueId,
-                system: "github_pr",
+                system: SYNC_PR_SYSTEM,
                 externalId,
                 url: `https://github.com/${p.repo}/pull/${p.number}`,
                 meta: prMeta,
@@ -1393,6 +1474,7 @@ export async function applySyncedPlan(
       issueOfRef,
     );
 
+    const appliedUnitIds = unitItems.map((i) => i.refId.slice(prefix.length));
     await tx
       .insert(repoPlanSources)
       .values({
@@ -1406,6 +1488,7 @@ export async function applySyncedPlan(
         status: input.status,
         milestoneId,
         warnings: input.warnings,
+        appliedUnitIds,
         removedAt: null,
       })
       .onConflictDoUpdate({
@@ -1417,6 +1500,7 @@ export async function applySyncedPlan(
           status: input.status,
           milestoneId,
           warnings: input.warnings,
+          appliedUnitIds,
           removedAt: null,
           updatedAt: now,
         },

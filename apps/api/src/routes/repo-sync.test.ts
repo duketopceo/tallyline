@@ -133,7 +133,7 @@ describe("syncRepo", () => {
     const u3 = await byTitle("[X-U3]");
     expect(u3.state).toBe("done");
     expect((await byTitle("[X-U1]")).state).toBe("backlog");
-    const prRefs = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, u3.id), eq(issueExternalRefs.system, "github_pr")));
+    const prRefs = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, u3.id), eq(issueExternalRefs.system, "plan_pr")));
     expect(prRefs).toHaveLength(1);
     expect(prRefs[0]!.externalId).toBe(`${REPO}#40:${u3.key}`);
     expect((prRefs[0]!.meta as { mergeSha: string }).mergeSha).toBe("40".padEnd(40, "d"));
@@ -147,7 +147,7 @@ describe("syncRepo", () => {
     const second = await sync();
     expect(second.status).toBe("ok");
     expect((await byTitle("[X-U3]")).state).toBe("backlog");
-    const left = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, u3.id), eq(issueExternalRefs.system, "github_pr")));
+    const left = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, u3.id), eq(issueExternalRefs.system, "plan_pr")));
     expect(left).toHaveLength(0);
   });
 
@@ -168,7 +168,7 @@ describe("syncRepo", () => {
     expect(res.status).toBe("ok");
     const u3 = await byTitle("[X-U3]");
     expect(u3.state).toBe("backlog");
-    const prRefs = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, u3.id), eq(issueExternalRefs.system, "github_pr")));
+    const prRefs = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, u3.id), eq(issueExternalRefs.system, "plan_pr")));
     expect(prRefs).toHaveLength(0);
   });
 
@@ -279,6 +279,74 @@ describe("syncRepo", () => {
     expect(again.counts.removed).toBe(0);
   });
 
+  it("deleting a.md does not cancel issues of a sibling path that shares its ref prefix", async () => {
+    const A = "docs/plans/2026-12-03-1000-feat-a-plan.md";
+    const B = `${A}:copy.md`;
+    fake.files.set(A, plan({ title: "A plan", scope: "AAA", units: [["U1", "A first"]] }));
+    fake.files.set(B, plan({ title: "B plan", scope: "BBB", units: [["U1", "B first"]] }));
+    await sync();
+    fake.files.delete(A);
+    const res = await sync();
+    expect(res.counts.removed).toBe(1);
+    expect((await byTitle("[AAA-U1]")).state).toBe("canceled");
+    expect((await byTitle("[BBB-U1]")).state).toBe("backlog");
+  });
+
+  it("renaming a.md leaves refs of a sibling path with the same prefix untouched", async () => {
+    const A = "docs/plans/2026-12-03-1000-feat-a-plan.md";
+    const B = `${A}:copy.md`;
+    fake.files.set(A, plan({ title: "A plan", scope: "AAA", units: [["U1", "A first"]] }));
+    fake.files.set(B, plan({ title: "B plan", scope: "BBB", units: [["U1", "B first"]] }));
+    await sync();
+    const NEW = "docs/plans/2026-12-09-1000-feat-a-renamed-plan.md";
+    fake.files.set(NEW, fake.files.get(A)!);
+    fake.files.delete(A);
+    await sync();
+    const b = await byTitle("[BBB-U1]");
+    const refs = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, b.id), eq(issueExternalRefs.system, "plan")));
+    expect(refs.map((r) => r.externalId)).toEqual([`${REPO}:${B}:U1`]);
+    expect(b.state).toBe("backlog");
+  });
+
+  it("two plans with the same 200-character title keep distinct milestones", async () => {
+    const long = "L".repeat(200);
+    fake.files.set("docs/plans/2026-12-03-1000-feat-p-plan.md", plan({ title: long, scope: "PPP", units: [["U1", "P first"]] }));
+    fake.files.set("docs/plans/2026-12-04-1000-feat-q-plan.md", plan({ title: long, scope: "QQQ", units: [["U1", "Q first"]] }));
+    const res = await sync();
+    expect(res.status).toBe("ok");
+    const titles = (await db.select().from(projectMilestones).where(eq(projectMilestones.workspaceId, t.ws.id))).map((m) => m.title);
+    const longOnes = titles.filter((m) => m.startsWith("LLL"));
+    expect(longOnes).toHaveLength(2);
+    expect(new Set(longOnes).size).toBe(2);
+    expect(longOnes.every((m) => m.length <= 200)).toBe(true);
+    expect(longOnes.some((m) => m.endsWith("(PPP)") || m.endsWith("(QQQ)"))).toBe(true);
+  });
+
+  it("sync evidence is stored under plan_pr and an ordinary github_pr link with the same id coexists", async () => {
+    fake.prs = [mergedPr({ number: 40, title: "feat: thing (U3)", body: `touches ${X}`, mergedAt: "2026-12-03T00:00:00.000Z" })];
+    fake.prFiles.set(40, [X]);
+    await sync();
+    const u3 = await byTitle("[X-U3]");
+    await db.insert(issueExternalRefs).values({
+      workspaceId: t.ws.id,
+      issueId: u3.id,
+      system: "github_pr",
+      externalId: `${REPO}#40:${u3.key}`,
+      url: `https://github.com/${REPO}/pull/40`,
+      meta: { via: "github_automation", state: "merged" },
+    });
+    fake.head = "b".repeat(40);
+    deps = { ...deps, clock: { ms: () => Date.parse("2026-12-06T00:00:00.000Z"), now: () => new Date("2026-12-06T00:00:00.000Z") } };
+    await sync();
+    const gh = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, u3.id), eq(issueExternalRefs.system, "github_pr")));
+    expect(gh).toHaveLength(1);
+    expect((gh[0]!.meta as { via: string }).via).toBe("github_automation");
+    const ev = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, u3.id), eq(issueExternalRefs.system, "plan_pr")));
+    expect(ev).toHaveLength(1);
+    expect((ev[0]!.meta as { via: string }).via).toBe("repo_sync");
+    expect((await byTitle("[X-U3]")).state).toBe("done");
+  });
+
   it("a renamed plan file keeps issue identities and moves its refs", async () => {
     await sync();
     const before = await byTitle("[X-U2]");
@@ -373,6 +441,21 @@ describe("syncRepo", () => {
     expect(after.title).toBe("Rewrite it again");
     expect((await allIssues()).find((r) => r.title === "Write the docs")!.state).toBe("done");
     expect(await allIssues()).toHaveLength(3);
+  });
+
+  it("a roadmap longer than the scan limit is skipped so existing issues stay intact", async () => {
+    fake.files.clear();
+    fake.files.set("ROADMAP.md", ["# Roadmap", "", "- [ ] Keep me", "- [ ] And me"].join("\n"));
+    expect((await sync()).status).toBe("ok");
+    const before = await allIssues();
+    expect(before).toHaveLength(2);
+
+    fake.files.set("ROADMAP.md", ["# Roadmap", "", "- [ ] Keep me", "\n".repeat(100_100), "- [ ] And me"].join("\n"));
+    expect((await sync()).status).toBe("ok");
+    const after = await allIssues();
+    expect(after.map((r) => [r.title, r.state]).sort()).toEqual(before.map((r) => [r.title, r.state]).sort());
+    const src = (await sources()).find((x) => x.path === "ROADMAP.md")!;
+    expect(src.warnings.some((w) => w.includes("too long to scan completely"))).toBe(true);
   });
 
   it("a repo with no plan files or roadmap ends no_sources and creates no project", async () => {
@@ -525,9 +608,11 @@ describe("syncRepo", () => {
     const sourceSnapshot = JSON.stringify(await sources());
     fake.files.set(X, plan({ ...XPLAN, units: [["U1", "First unit", true], ["U2", "Renamed unit"], ["U3", "Third unit"]] }));
     fake.files.set(Y, plan({ ...YPLAN, units: [["U1", "Y first", true], ["U2", "Y second"]] }));
-    fake.failBlobFrom = 2;
+    const readsBefore = fake.calls.blobs.length;
+    fake.failBlobFrom = readsBefore + 2;
     const res = await sync();
     expect(res.status).toBe("rate_limited");
+    expect(fake.calls.blobs.length - readsBefore).toBe(2);
     const row = await repoRow();
     expect(row.syncStatus).toBe("rate_limited");
     expect(row.syncErrorCode).toBe("rate_limited");
@@ -568,5 +653,229 @@ describe("syncRepo", () => {
     const res = await sync();
     expect(res.code).toBe("sync_disabled");
     expect(await allIssues()).toHaveLength(0);
+  });
+});
+
+describe("syncRepo hardening", () => {
+  const at = (iso: string) => {
+    deps = { ...deps, clock: { ms: () => Date.parse(iso), now: () => new Date(iso) } };
+  };
+  const planPrs = (issueId: string) =>
+    db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, issueId), eq(issueExternalRefs.system, "plan_pr")));
+
+  it("a reclaimed stale worker writes nothing and leaves the new claim alone", async () => {
+    const claimed = (await repoRow()).syncClaimGen;
+    const reclaimingReads: RepoSyncDeps["reads"] = {
+      ...fake.reads,
+      getBlob: async (...a) => {
+        await db.update(githubRepos).set({ syncClaimGen: claimed + 1, syncStatus: "syncing" }).where(eq(githubRepos.id, repoId));
+        return fake.reads.getBlob(...a);
+      },
+    };
+    const res = await syncRepo({ ...deps, reads: reclaimingReads }, { workspaceId: t.ws.id, repoId, claimGen: claimed });
+    expect(res.code).toBe("stale_claim");
+    expect(await allIssues()).toHaveLength(0);
+    const row = await repoRow();
+    expect(row.syncStatus).toBe("syncing");
+    expect(row.lastSyncedSha).toBeNull();
+    expect(await db.select().from(projects).where(eq(projects.workspaceId, t.ws.id))).toHaveLength(0);
+  });
+
+  it("a worker holding an out-of-date generation refuses to start", async () => {
+    const res = await syncRepo(deps, { workspaceId: t.ws.id, repoId, claimGen: (await repoRow()).syncClaimGen + 5 });
+    expect(res.code).toBe("stale_claim");
+    expect(fake.calls.tree).toBe(0);
+  });
+
+  it("disabling during a run leaves the status disabled and writes nothing more", async () => {
+    const disablingReads: RepoSyncDeps["reads"] = {
+      ...fake.reads,
+      getBlob: async (...a) => {
+        await db
+          .update(githubRepos)
+          .set({ syncEnabled: false, syncStatus: "disabled", syncClaimGen: sql`${githubRepos.syncClaimGen} + 1` })
+          .where(eq(githubRepos.id, repoId));
+        return fake.reads.getBlob(...a);
+      },
+    };
+    const res = await syncRepo({ ...deps, reads: disablingReads }, { workspaceId: t.ws.id, repoId });
+    expect(res.code).toBe("stale_claim");
+    expect(await allIssues()).toHaveLength(0);
+    expect(await sources()).toHaveLength(0);
+    const row = await repoRow();
+    expect(row.syncStatus).toBe("disabled");
+    expect(row.lastSyncedSha).toBeNull();
+    expect(row.syncedAt).toBeNull();
+  });
+
+  it("an unreadable pinned sha is dropped only while it still equals the failed sha", async () => {
+    const pinned = "c".repeat(40);
+    await db.update(githubRepos).set({ pendingSha: pinned }).where(eq(githubRepos.id, repoId));
+    const unreadable: RepoSyncDeps["reads"] = {
+      ...fake.reads,
+      getPlanTree: async (s, r, sha) => (sha === pinned ? { ok: false, reason: "not_found" } : fake.reads.getPlanTree(s, r, sha)),
+    };
+    const res = await syncRepo({ ...deps, reads: unreadable }, { workspaceId: t.ws.id, repoId, sha: pinned });
+    expect(res.code).toBe("not_found");
+    expect((await repoRow()).pendingSha).toBeNull();
+
+    const newer = "d".repeat(40);
+    await db.update(githubRepos).set({ pendingSha: newer }).where(eq(githubRepos.id, repoId));
+    await syncRepo({ ...deps, reads: unreadable }, { workspaceId: t.ws.id, repoId, sha: pinned });
+    expect((await repoRow()).pendingSha).toBe(newer);
+  });
+
+  it("caps stored diagnostics per file and summarizes the rest", async () => {
+    const dupes = Array.from({ length: 120 }, () => "- [ ] **U1 Repeated**\n  Goal.\n").join("\n");
+    fake.files.set(X, `${plan({ title: "X plan", units: [["U1", "One"]] })}\n${dupes}`);
+    expect((await sync()).status).toBe("ok");
+    const warnings = (await sources()).find((s) => s.path === X)!.warnings.filter((w) => w.startsWith("parse:") || w.startsWith("file:"));
+    expect(warnings.length).toBe(51);
+    expect(warnings.at(-1)).toMatch(/^file: \d+ more diagnostics omitted$/);
+  });
+
+  it("re-applies unchanged sources once their blob sha is cleared, and keeps the fast path otherwise", async () => {
+    await sync();
+    const u1 = await byTitle("[X-U1]");
+    await db.update(issues).set({ title: "hand edited" }).where(eq(issues.id, u1.id));
+    await sync();
+    expect((await byTitle("hand edited")).id).toBe(u1.id);
+    await db.update(repoPlanSources).set({ blobSha: null }).where(eq(repoPlanSources.repoId, repoId));
+    await sync();
+    expect((await allIssues()).find((i) => i.id === u1.id)!.title).toBe("[X-U1] First unit");
+  });
+
+  it("matches PRs against the last applied units: plan X dropping U3 does not make Y's U3 ambiguous", async () => {
+    const y3: PlanSpec = { title: "Y plan", units: [["U1", "Y first"], ["U2", "Y second"], ["U3", "Y third"]] };
+    fake.files.set(Y, plan(y3));
+    await sync();
+    fake.files.set(X, plan({ ...XPLAN, units: [["U1", "First unit"], ["U2", "Second unit"]] }));
+    fake.head = "b".repeat(40);
+    await sync();
+    expect((await sources()).find((s) => s.path === X)!.appliedUnitIds).toEqual(["U1", "U2"]);
+
+    fake.prs = [mergedPr({ number: 60, title: "feat: three (U3)", mergedAt: "2026-12-04T23:30:00.000Z" })];
+    fake.head = "c".repeat(40);
+    const res = await sync();
+    expect(res.status).toBe("ok");
+    expect((await byTitle("[Y-U3]")).state).toBe("done");
+    const src = await sources();
+    expect(src.flatMap((s) => s.warnings).some((w) => w.includes("ambiguous_unit_ref"))).toBe(false);
+  });
+
+  it("keeps reading PRs for reverts while stored evidence exists and every plan is closed", async () => {
+    fake.files.delete(Y);
+    fake.prs = [mergedPr({ number: 40, title: "feat: thing (U3)", mergedAt: "2026-12-03T00:00:00.000Z", mergeCommitSha: "40".padEnd(40, "d") })];
+    await sync();
+    const u3 = await byTitle("[X-U3]");
+    expect(await planPrs(u3.id)).toHaveLength(1);
+
+    fake.files.set(X, plan({ ...XPLAN, status: "landed" }));
+    fake.head = "b".repeat(40);
+    at("2026-12-06T00:00:00.000Z");
+    await sync();
+    expect(await planPrs(u3.id)).toHaveLength(1);
+
+    fake.prs = [...fake.prs, mergedPr({ number: 41, title: "Revert", body: `This reverts commit ${"40".padEnd(40, "d")}.`, mergedAt: "2026-12-06T12:00:00.000Z" })];
+    fake.head = "c".repeat(40);
+    at("2026-12-07T00:00:00.000Z");
+    await sync();
+    expect(await planPrs(u3.id)).toHaveLength(0);
+
+    fake.files.set(X, plan(XPLAN));
+    fake.head = "d".repeat(40);
+    at("2026-12-09T00:00:00.000Z");
+    await sync();
+    expect((await byTitle("[X-U3]")).state).toBe("backlog");
+  });
+
+  it("bounds PR evidence to the pinned commit and replays later merges on the next sync", async () => {
+    fake.files.delete(Y);
+    const pinned = "c".repeat(40);
+    fake.commitDates.set(pinned, "2026-12-04T00:00:00.000Z");
+    fake.prs = [
+      mergedPr({ number: 50, title: "feat: early (U3)", mergedAt: "2026-12-03T00:00:00.000Z" }),
+      mergedPr({ number: 51, title: "feat: late (U2)", mergedAt: "2026-12-04T12:00:00.000Z" }),
+    ];
+    expect((await sync(pinned)).status).toBe("ok");
+    expect((await byTitle("[X-U3]")).state).toBe("done");
+    expect((await byTitle("[X-U2]")).state).toBe("backlog");
+    expect((await repoRow()).syncedAt?.toISOString()).toBe("2026-12-04T00:00:00.000Z");
+
+    fake.head = "e".repeat(40);
+    expect((await sync()).status).toBe("ok");
+    expect((await byTitle("[X-U2]")).state).toBe("done");
+  });
+
+  it("persists every PR for a unit so reverting one of two keeps the unit done", async () => {
+    fake.files.delete(Y);
+    fake.prs = [
+      mergedPr({ number: 70, title: "feat: part one (U3)", mergedAt: "2026-12-03T00:00:00.000Z", mergeCommitSha: "70".padEnd(40, "a") }),
+      mergedPr({ number: 71, title: "feat: part two (U3)", mergedAt: "2026-12-03T06:00:00.000Z", mergeCommitSha: "71".padEnd(40, "b") }),
+    ];
+    await sync();
+    const u3 = await byTitle("[X-U3]");
+    expect((await planPrs(u3.id)).map((r) => r.externalId).sort()).toEqual([`${REPO}#70:${u3.key}`, `${REPO}#71:${u3.key}`]);
+
+    fake.prs = [...fake.prs, mergedPr({ number: 72, title: "Revert part two", body: `This reverts commit ${"71".padEnd(40, "b")}.`, mergedAt: "2026-12-05T12:00:00.000Z" })];
+    fake.head = "b".repeat(40);
+    at("2026-12-06T00:00:00.000Z");
+    await sync();
+    expect((await planPrs(u3.id)).map((r) => r.externalId)).toEqual([`${REPO}#70:${u3.key}`]);
+    expect((await byTitle("[X-U3]")).state).toBe("done");
+  });
+
+  it("reports a truncated changed-file list as its own warning, not unknown_unit_ref", async () => {
+    fake.files.set(X, plan({ title: "X plan", units: [["U3", "X three"]] }));
+    fake.files.set(Y, plan({ title: "Y plan", units: [["U3", "Y three"]] }));
+    fake.prs = [mergedPr({ number: 80, title: "feat (U3)", mergedAt: "2026-12-03T00:00:00.000Z" })];
+    fake.prFiles.set(80, [X]);
+    const reads: RepoSyncDeps["reads"] = {
+      ...fake.reads,
+      listPrFiles: async () => ({ ok: true, files: [X], complete: false }),
+    };
+    const res = await syncRepo({ ...deps, reads }, { workspaceId: t.ws.id, repoId });
+    expect(res.warnings.some((w) => w.includes("incomplete_changed_files"))).toBe(true);
+    expect(res.warnings.some((w) => w.includes("unknown_unit_ref"))).toBe(false);
+    expect((await byTitle("[X-U3]")).state).toBe("backlog");
+  });
+
+  it("reconciles a roadmap whose checklist became validly empty, but creates nothing for a new empty one", async () => {
+    fake.files.clear();
+    fake.files.set("ROADMAP.md", ["# Roadmap", "", "## Now", "", "- [ ] Only task"].join("\n"));
+    await sync();
+    expect((await allIssues()).map((i) => [i.title, i.state])).toEqual([["Only task", "backlog"]]);
+
+    fake.files.set("ROADMAP.md", ["# Roadmap", "", "## Now", ""].join("\n"));
+    await sync();
+    expect((await allIssues()).map((i) => [i.title, i.state])).toEqual([["Only task", "canceled"]]);
+
+    const fresh = await seedTenant("rs2", "RS2");
+    const [row] = await db
+      .insert(githubRepos)
+      .values({ workspaceId: fresh.ws.id, installationId: 4243, repoId: 100, fullName: REPO, teamId: fresh.team.id, enabled: true, syncEnabled: true })
+      .returning();
+    fake.files.set("ROADMAP.md", ["# Roadmap", "", "## Now", ""].join("\n"));
+    await syncRepo(deps, { workspaceId: fresh.ws.id, repoId: row!.id });
+    expect(await db.select().from(issues).where(eq(issues.workspaceId, fresh.ws.id))).toHaveLength(0);
+    expect(await db.select().from(projectMilestones).where(eq(projectMilestones.workspaceId, fresh.ws.id))).toHaveLength(0);
+  });
+
+  it("does not advance the evidence checkpoint past a budget-deferred file", async () => {
+    const pad = "x".repeat(1_900_000);
+    const mk = (name: string) => `${plan({ title: name, units: [["U1", name]] })}\n<!-- ${pad} -->\n`;
+    fake.files.clear();
+    const A = "docs/plans/2026-12-01-1000-feat-a-plan.md";
+    const B = "docs/plans/2026-12-02-1000-feat-b-plan.md";
+    const C = "docs/plans/2026-12-03-1000-feat-c-plan.md";
+    fake.files.set(A, mk("A plan"));
+    fake.files.set(B, mk("B plan"));
+    fake.files.set(C, mk("C plan"));
+    await sync();
+    expect((await repoRow()).syncedAt).toBeNull();
+    fake.files.delete(A);
+    fake.files.delete(B);
+    await sync();
+    expect((await repoRow()).syncedAt?.toISOString()).toBe("2026-12-05T00:00:00.000Z");
   });
 });

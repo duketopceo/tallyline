@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, pool } from "../db/client.js";
-import { agentSessions, issues, planImports, projectMilestones, projects } from "../db/schema.js";
+import { agentSessions, issueExternalRefs, issues, planImports, projectMilestones, projects } from "../db/schema.js";
 import { fixture, replay } from "../../test/github-replay.js";
 import {
   bindRepo,
@@ -60,6 +60,30 @@ describe("core read: plans, runs and pull requests", () => {
     expect(core.runs[0]).toMatchObject({ id: s.id, group: "live", planPath: PLAN_PATH, unitId: "U2", stuck: false });
     expect(core.pullRequests).toEqual([
       { repo: REPO, number: 112, title: "feat(export): csv writer", state: "merged", url: prUrl, unitId: "U2", runIds: [s.id] },
+    ]);
+  });
+
+  it("lists repo-sync plan_pr evidence as merged PRs, once when a github_pr link names the same PR", async () => {
+    const p = await mkProject(A);
+    await importPlan(A, p.id, THREE);
+    const u1 = await issueOfUnit(A, "U1");
+    const u2 = await issueOfUnit(A, "U2");
+    const mkPlanPr = (issueId: string, number: number) =>
+      db.insert(issueExternalRefs).values({
+        workspaceId: A.ws.id,
+        issueId,
+        system: "plan_pr",
+        externalId: `${REPO}#${number}:${issueId}`,
+        url: `https://github.com/${REPO}/pull/${number}`,
+        meta: { via: "repo_sync", repo: REPO, number, mergeSha: null, mergedAt: "2026-12-01T00:00:00.000Z" },
+      });
+    await mkPlanPr(u1.id, 201);
+    await mkPlanPr(u2.id, 202);
+    await mkPrRef(A, u2.id, REPO, 202, { title: "feat: two", state: "merged" });
+    const core = await followCore(A.ws.id, p.id);
+    expect(core.pullRequests.map((x) => [x.number, x.state, x.unitId])).toEqual([
+      [202, "merged", "U2"],
+      [201, "merged", "U1"],
     ]);
   });
 

@@ -2,7 +2,7 @@
 // status column; anything else is reported as a problem, never thrown. No I/O,
 // so the API sync and the MIT CLI share it.
 
-import { SEPARATOR_CELL, scan, tableCells } from "./md-lines.js";
+import { SEPARATOR_CELL, scanDocument } from "./md-lines.js";
 
 export interface RoadmapItem {
   title: string;
@@ -15,9 +15,11 @@ export interface RoadmapItem {
   line: number;
   /** position among all items in the file, in document order */
   ordinal: number;
+  /** position among the items under the same heading; stable when other sections change */
+  sectionOrdinal: number;
 }
 
-export type RoadmapProblemCode = "EMPTY" | "BINARY" | "TABLE_NO_STATUS" | "NO_ITEMS";
+export type RoadmapProblemCode = "EMPTY" | "BINARY" | "TABLE_NO_STATUS" | "NO_ITEMS" | "TRUNCATED";
 
 export interface RoadmapProblem {
   code: RoadmapProblemCode;
@@ -35,7 +37,7 @@ const CHECKBOX = /^\s*[-*+]\s+\[([ xX])\]\s+(.*)$/;
 const HEADING = /^#{1,6}\s+(.*)$/;
 const STATUS_HEADERS = ["status", "state", "done"];
 const ITEM_HEADERS = ["item", "title", "name", "feature", "slice", "work", "task"];
-const DONE_STATUS = /^(?:done|shipped|complete|completed|landed|merged|released|yes|x|✅|✔)\b/i;
+const DONE_STATUS = /^(?:(?:done|shipped|complete|completed|landed|merged|released|yes|x)\b|[✅✔])/i;
 
 function looksBinary(text: string): boolean {
   const head = text.slice(0, 4096);
@@ -76,13 +78,15 @@ export function parseRoadmap(markdown: string): ParsedRoadmap {
   let prevLine = 0;
   let statusCol = -1;
   let itemCol = 0;
+  let sectionCount = 0;
 
   const push = (title: string, done: boolean, line: number, status?: string) => {
     if (!title) return;
-    items.push({ title, section, done, status, line, ordinal: items.length });
+    items.push({ title, section, done, status, line, ordinal: items.length, sectionOrdinal: sectionCount++ });
   };
 
-  for (const l of scan(markdown)) {
+  const scanned = scanDocument(markdown);
+  for (const l of scanned.lines) {
     const { text, n } = l;
     if (l.fenced) {
       hasHeader = false;
@@ -91,7 +95,7 @@ export function parseRoadmap(markdown: string): ParsedRoadmap {
       continue;
     }
 
-    const cells = tableCells(text);
+    const cells = l.cells;
     if (cells) {
       if (cells.every((c) => c === "" || SEPARATOR_CELL.test(c))) {
         if (prevRow !== null) {
@@ -127,12 +131,20 @@ export function parseRoadmap(markdown: string): ParsedRoadmap {
     const h = HEADING.exec(text);
     if (h) {
       section = cleanText(h[1]!.replace(/\s#+$/, ""));
+      sectionCount = 0;
       continue;
     }
     const cb = CHECKBOX.exec(text);
     if (cb) push(cleanText(cb[2]!), cb[1] !== " ", n);
   }
 
+  if (scanned.truncated) {
+    problems.push({
+      code: "TRUNCATED",
+      message: "roadmap file is too long; lines past the scan limit were ignored",
+      line: 1,
+    });
+  }
   if (items.length === 0 && problems.length === 0) {
     problems.push({
       code: "NO_ITEMS",

@@ -941,6 +941,13 @@ describe("repo sync tools", () => {
     expect(row!.syncEnabled).toBe(false);
   });
 
+  it("enable_repo_sync resolves a mixed-case fullName to the stored one", async () => {
+    const mixed = OWN.replace(/^./, (c) => c.toUpperCase());
+    const r = await call("enable_repo_sync", { fullName: mixed });
+    expect(r.res.isError).toBeFalsy();
+    expect(r.data).toMatchObject({ applied: false, fullName: OWN });
+  });
+
   it("apply is refused for an agent key and for a disallowed owner", async () => {
     const agent = await call("enable_repo_sync", { fullName: OWN, mode: "apply" });
     expect(agent.res.isError).toBe(true);

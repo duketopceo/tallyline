@@ -133,7 +133,7 @@ function evidenceOf(planStatus: string | null, item: Collected): ItemEvidence {
 }
 
 const rank = (id: string) => {
-  const n = Number(id.slice(1));
+  const n = Number.parseInt(id.slice(1), 10);
   if (isUnitId(id)) return [0, n] as const;
   if (isRequirementId(id)) return [1, n] as const;
   return [2, 0] as const;

@@ -13,3 +13,9 @@ export function parsePlanRefId(externalId: string): { repo: string; path: string
   if (first <= 0 || last <= first) return null;
   return { repo: externalId.slice(0, first), path: externalId.slice(first + 1, last), unitId: externalId.slice(last + 1) };
 }
+
+/** True when the ref decodes to exactly this repo and path; the prefix alone also matches `a.md:copy.md`. */
+export function isPlanRefOfPath(externalId: string, repo: string, path: string): boolean {
+  const parsed = parsePlanRefId(externalId);
+  return parsed !== null && parsed.repo === repo && parsed.path === path;
+}

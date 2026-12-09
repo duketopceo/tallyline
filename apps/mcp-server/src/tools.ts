@@ -233,6 +233,14 @@ interface RepoRow {
   ownerAllowed?: boolean;
 }
 
+async function canonicalRepoName(client: TallylineClient, fullName: string): Promise<string> {
+  const res = await client.apiGet<{ repos: RepoRow[] }>("/github/repos");
+  const want = fullName.toLowerCase();
+  const hit = res.repos.find((r) => r.fullName.toLowerCase() === want);
+  if (!hit) throw new ToolError("NOT_FOUND", `repo '${fullName}' not linked`);
+  return hit.fullName;
+}
+
 function slimRepo(r: RepoRow) {
   return {
     id: r.id,
@@ -1069,9 +1077,9 @@ export const toolDefs: ToolDef[] = [
       enabled: z.boolean().default(true),
       mode: z.enum(["dry_run", "apply"]).default("dry_run"),
     },
-    handler: (args, client) =>
+    handler: async (args, client) =>
       client.apiPost<Record<string, unknown>>("/github/repos/sync", {
-        fullName: args.fullName,
+        fullName: await canonicalRepoName(client, args.fullName),
         enabled: args.enabled,
         mode: args.mode,
       }),
@@ -1088,7 +1096,7 @@ export const toolDefs: ToolDef[] = [
     handler: async (args, client) =>
       slimRepo(
         await client.apiPost<RepoRow>("/github/repos/project", {
-          fullName: args.fullName,
+          fullName: await canonicalRepoName(client, args.fullName),
           projectId: args.projectId,
         }),
       ),
@@ -1099,9 +1107,9 @@ export const toolDefs: ToolDef[] = [
     description:
       "Queue a sync of a sync-enabled repo on the next sweep tick (within about a minute). Coalesces with a run in flight and with a request in the last 60 seconds: the result says queued true or false and coalesced in_flight, recent or null. SYNC_DISABLED when sync is not enabled. Needs write scope.",
     inputSchema: { fullName: repoFullName },
-    handler: (args, client) =>
+    handler: async (args, client) =>
       client.apiPost<Record<string, unknown>>("/github/repos/resync", {
-        fullName: args.fullName,
+        fullName: await canonicalRepoName(client, args.fullName),
       }),
   }),
 

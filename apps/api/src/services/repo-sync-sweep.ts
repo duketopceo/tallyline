@@ -84,6 +84,8 @@ interface Claimed {
   id: string;
   workspaceId: string;
   pendingSha: string | null;
+  /** the generation this tick's claim holds; every later write is fenced on it */
+  claimGen: number;
 }
 
 // One statement claims the rows: the inner select locks them (skip locked, so
@@ -96,7 +98,7 @@ async function claimDue(nowMs: number, workspaceId?: string): Promise<Claimed[]>
   const lease = new Date(nowMs + SYNC_LEASE_MS).toISOString();
   const res = await db.execute(sql`
     update github_repos r
-    set sync_status = 'syncing', next_sync_at = ${lease}::timestamptz
+    set sync_status = 'syncing', next_sync_at = ${lease}::timestamptz, sync_claim_gen = r.sync_claim_gen + 1
     where r.id in (
       select g.id
       from github_repos g
@@ -114,12 +116,12 @@ async function claimDue(nowMs: number, workspaceId?: string): Promise<Claimed[]>
       limit ${CLAIM_BATCH}
       for update of g skip locked
     )
-    returning r.id as id, r.workspace_id as "workspaceId", r.pending_sha as "pendingSha"
+    returning r.id as id, r.workspace_id as "workspaceId", r.pending_sha as "pendingSha", r.sync_claim_gen as "claimGen"
   `);
   return res.rows as unknown as Claimed[];
 }
 
-async function failTick(repoId: string, workspaceId: string, nowMs: number): Promise<void> {
+async function failTick(repoId: string, workspaceId: string, claimGen: number, nowMs: number): Promise<void> {
   // the cause is logged by class only: provider errors can carry token text
   await db
     .update(githubRepos)
@@ -129,13 +131,20 @@ async function failTick(repoId: string, workspaceId: string, nowMs: number): Pro
       syncAttempts: sql`${githubRepos.syncAttempts} + 1`,
       nextSyncAt: sql`${new Date(nowMs).toISOString()}::timestamptz + make_interval(mins => least(power(2, least(${githubRepos.syncAttempts} + 1, 6))::int, 60))`,
     })
-    .where(and(eq(githubRepos.id, repoId), eq(githubRepos.workspaceId, workspaceId)));
+    .where(
+      and(
+        eq(githubRepos.id, repoId),
+        eq(githubRepos.workspaceId, workspaceId),
+        eq(githubRepos.syncClaimGen, claimGen),
+        eq(githubRepos.syncEnabled, true),
+      ),
+    );
 }
 
 async function syncClaimed(deps: RepoSyncDeps, c: Claimed): Promise<boolean> {
   const pinned = c.pendingSha && SHA.test(c.pendingSha) ? c.pendingSha : undefined;
   try {
-    const result = await syncRepo(deps, { workspaceId: c.workspaceId, repoId: c.id, ...(pinned ? { sha: pinned } : {}) });
+    const result = await syncRepo(deps, { workspaceId: c.workspaceId, repoId: c.id, claimGen: c.claimGen, ...(pinned ? { sha: pinned } : {}) });
     // one statement: clear only the marker this run consumed (a push recorded
     // meanwhile survives), and a run that bailed before writing state must not
     // leave the lease behind
@@ -154,6 +163,7 @@ async function syncClaimed(deps: RepoSyncDeps, c: Claimed): Promise<boolean> {
         and(
           eq(githubRepos.id, c.id),
           eq(githubRepos.workspaceId, c.workspaceId),
+          eq(githubRepos.syncClaimGen, c.claimGen),
           consumed ? or(eq(githubRepos.pendingSha, PENDING_RESYNC), syncing) : syncing,
         ),
       );
@@ -161,7 +171,7 @@ async function syncClaimed(deps: RepoSyncDeps, c: Claimed): Promise<boolean> {
   } catch (err) {
     logger.error("sweep.repo_sync_failed", { repo_id: c.id, error_name: err instanceof Error ? err.name : "error" });
     try {
-      await failTick(c.id, c.workspaceId, deps.clock.ms());
+      await failTick(c.id, c.workspaceId, c.claimGen, deps.clock.ms());
     } catch (tickErr) {
       logger.error("sweep.repo_fail_tick_failed", { repo_id: c.id, error_name: tickErr instanceof Error ? tickErr.name : "error" });
     }

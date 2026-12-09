@@ -178,4 +178,40 @@ describe("resolveUnitRefs", () => {
     expect(r.evidence).toEqual({});
     expect(r.warnings).toEqual([]);
   });
+
+  it("does not treat a .md.bak filename as a plan citation", () => {
+    const plans = [plan(P, "KP", ["U3"]), plan(Q, "KQ", ["U3"])];
+    const r = resolveUnitRefs([pr({ number: 8, title: "feat: x (U3)", body: `see ${P}.bak` })], plans);
+    expect(r.evidence[P]).toBeUndefined();
+    expect(r.needsChangedFiles).toEqual([8]);
+  });
+
+  it("keeps a path citation at the end of a sentence or in a markdown link", () => {
+    const plans = [plan(P, "KP", ["U3"]), plan(Q, "KQ", ["U3"])];
+    const a = resolveUnitRefs([pr({ number: 9, title: "feat: x (U3)", body: `Implements ${P}.` })], plans);
+    expect(a.evidence[P]?.U3).toMatchObject({ prNumber: 9, via: "path" });
+    const b = resolveUnitRefs([pr({ number: 10, title: "feat: x (U3)", body: `[plan](${P})` })], plans);
+    expect(b.evidence[P]?.U3).toMatchObject({ prNumber: 10, via: "path" });
+  });
+
+  it("skips filename disambiguation when the changed-file list is incomplete", () => {
+    const plans = [plan(P, "KP", ["U3"]), plan(Q, "KQ", ["U3"])];
+    const r = resolveUnitRefs(
+      [pr({ number: 11, title: "feat: x (U3)", changedFiles: [P], changedFilesComplete: false })],
+      plans,
+    );
+    expect(r.evidence[P]).toBeUndefined();
+    expect(r.warnings).toContainEqual({ code: "incomplete_changed_files", prNumber: 11, unit: "U3" });
+    expect(r.warnings).toContainEqual({ code: "ambiguous_unit_ref", prNumber: 11, unit: "U3", candidates: [P, Q] });
+  });
+
+  it("returns every surviving PR in allEvidence and the latest in evidence", () => {
+    const plans = [plan(P, "KP", ["U3"])];
+    const r = resolveUnitRefs(
+      [pr({ number: 40, title: "feat: a (KP-U3)" }), pr({ number: 41, title: "feat: b (KP-U3)" })],
+      plans,
+    );
+    expect(r.evidence[P]?.U3?.prNumber).toBe(41);
+    expect(r.allEvidence[P]?.U3?.map((e) => e.prNumber)).toEqual([40, 41]);
+  });
 });

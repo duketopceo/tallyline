@@ -175,10 +175,15 @@ async function onboard(ctx: CmdCtx): Promise<void> {
     if (!apply) ctx.io.out(`dry run: ${candidates.length} repo(s) would be enabled; re-run with --apply (owner/admin human token)`);
   }
   if (aborted) {
+    const enabledCount = rows.filter((r) => r.result === "enabled").length;
+    const progress =
+      enabledCount === 0
+        ? "nothing was enabled"
+        : `${enabledCount} repo(s) enabled before the failure remain enabled`;
     throw new ApiError(
       aborted.status,
       aborted.code,
-      `${aborted.message} - enabling needs an owner/admin human credential; nothing was enabled`,
+      `${aborted.message} - enabling needs an owner/admin human credential; ${progress}`,
       aborted.details,
     );
   }
@@ -219,7 +224,7 @@ export const reposCmd: Command = {
         return;
       }
       case "enable": {
-        const fullName = repoArg(ctx);
+        const fullName = (await findRepo(ctx.client, repoArg(ctx))).fullName;
         const apply = ctx.flags.apply === true;
         const res = await ctx.client.syncRepo({
           fullName,
@@ -242,7 +247,7 @@ export const reposCmd: Command = {
         return;
       }
       case "link": {
-        const fullName = repoArg(ctx);
+        const fullName = (await findRepo(ctx.client, repoArg(ctx))).fullName;
         const ref = strFlag(ctx.flags, "project");
         if (!ref) throw usage("--project <name|id> is required");
         const projectId = await resolveProject(ctx.client, ref);
@@ -252,7 +257,7 @@ export const reposCmd: Command = {
         return;
       }
       case "resync": {
-        const res = await ctx.client.resyncRepo(repoArg(ctx));
+        const res = await ctx.client.resyncRepo((await findRepo(ctx.client, repoArg(ctx))).fullName);
         if (ctx.json) emit(ctx, res);
         else {
           const coalesced = typeof res.coalesced === "string" ? ` (coalesced: ${res.coalesced})` : "";

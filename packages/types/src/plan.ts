@@ -4,7 +4,7 @@
 // the import so the CLI and MCP server share them.
 
 import type { IssueState } from "./index.js";
-import { type Line, SEPARATOR_CELL, scan, tableCells } from "./md-lines.js";
+import { type Line, SEPARATOR_CELL, scanDocument } from "./md-lines.js";
 
 export interface GithubIssueRef {
   repo: string;
@@ -54,7 +54,7 @@ export interface LukeAction {
   group: string | null;
 }
 
-export type PlanProblemCode = "MISSING_TITLE" | "DUPLICATE_ID";
+export type PlanProblemCode = "MISSING_TITLE" | "DUPLICATE_ID" | "TRUNCATED";
 
 export interface PlanProblem {
   unitId: string;
@@ -108,7 +108,23 @@ function cleanHeading(t: string): string {
 const LABEL_LINE = /^\s*(?:[-*+]\s+)?\*\*([^*\n]+?)\*\*:?\s*(.*)$/;
 const PHASE_HEADING = /^Phase\s+(?:[A-Z]|\d+[a-z]?)(?![\w])/;
 
+const EXPAND_CACHE_MAX = 2_000;
+const expandCache = new Map<string, string[]>();
+
+// Dependency cells repeat heavily in a big table, so memoize. The returned
+// array is shared: callers must copy it (filter/slice) before storing it.
 function expandIds(text: string): string[] {
+  const hit = expandCache.get(text);
+  if (hit) return hit;
+  const out = expandIdsUncached(text);
+  if (text.length <= 200) {
+    if (expandCache.size >= EXPAND_CACHE_MAX) expandCache.clear();
+    expandCache.set(text, out);
+  }
+  return out;
+}
+
+function expandIdsUncached(text: string): string[] {
   const ids = new Set<number>();
   for (const m of text.matchAll(/\bU(\d+)(?:\s*[–—-]\s*U(\d+))?/g)) {
     const a = Number(m[1]);
@@ -119,7 +135,12 @@ function expandIds(text: string): string[] {
   return [...ids].sort((x, y) => x - y).map((n) => `U${n}`);
 }
 
+function mayHaveGithubRef(text: string): boolean {
+  return text.includes("#") || text.includes("github.com");
+}
+
 function parseGithubRefs(text: string): GithubIssueRef[] {
+  if (!mayHaveGithubRef(text)) return [];
   const seen = new Set<string>();
   const out: GithubIssueRef[] = [];
   const add = (repo: string, num: string) => {
@@ -207,13 +228,14 @@ export function isUnitId(id: string): boolean {
   return /^U\d+$/.test(id);
 }
 
-/** True for a requirement id such as `R3` (no letter suffix). */
+/** True for a requirement id such as `R3` or `R15a`. */
 export function isRequirementId(id: string): boolean {
-  return /^R\d+$/.test(id);
+  return /^R\d+[a-z]?$/.test(id);
 }
 
 export function parsePlan(markdown: string): ParsedPlan {
-  const lines = scan(markdown);
+  const scanned = scanDocument(markdown);
+  const lines = scanned.lines;
   let title: string | null = null;
   let status: string | undefined;
   const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(markdown);
@@ -227,7 +249,7 @@ export function parsePlan(markdown: string): ParsedPlan {
   // `- [x] U2 ...` lines: unit id -> checked. Any checked line for an id wins.
   const checkedIds = new Map<string, boolean>();
   for (const l of lines) {
-    if (l.fenced) continue;
+    if (l.fenced || l.cells) continue;
     const m = CHECK_UNIT.exec(l.text) ?? BULLET_UNIT.exec(l.text);
     if (!m || m[1] === undefined) continue;
     const id = `U${Number(m[2])}`;
@@ -241,7 +263,7 @@ export function parsePlan(markdown: string): ParsedPlan {
   }
   const heads: Head[] = [];
   lines.forEach((l, idx) => {
-    if (l.fenced) return;
+    if (l.fenced || l.cells) return;
     const m = HEADING.exec(l.text);
     if (m) heads.push({ idx, level: m[1]!.length, text: cleanHeading(m[2]!) });
   });
@@ -257,7 +279,7 @@ export function parsePlan(markdown: string): ParsedPlan {
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]!;
     if (l.fenced) continue;
-    const head = tableCells(l.text);
+    const head = l.cells;
     if (!head) continue;
     const lc = head.map((c) => c.toLowerCase());
     const depCol = lc.findIndex((c) => c === "depends on");
@@ -269,7 +291,7 @@ export function parsePlan(markdown: string): ParsedPlan {
     if (!isOverview && !isPhases) continue;
     let lastRow = i;
     for (let j = i + 1; j < lines.length; j++) {
-      const row = tableCells(lines[j]!.text);
+      const row = lines[j]!.cells;
       if (!row) break;
       lastRow = j;
       if (/^:?-{2,}:?$/.test(row[0] ?? "")) continue;
@@ -277,7 +299,7 @@ export function parsePlan(markdown: string): ParsedPlan {
         const id = /^U\d+$/.exec(row[idCol] ?? "")?.[0];
         if (id) tableDeps.set(id, expandIds(row[depCol] ?? ""));
       } else if (row[phaseCol]) {
-        tablePhases.push({ name: row[phaseCol]!, unitIds: expandIds(row[unitsCol] ?? "") });
+        tablePhases.push({ name: row[phaseCol]!, unitIds: expandIds(row[unitsCol] ?? "").slice() });
       }
     }
     i = Math.max(i, lastRow);
@@ -285,6 +307,14 @@ export function parsePlan(markdown: string): ParsedPlan {
 
   const units: PlanUnit[] = [];
   const problems: PlanProblem[] = [];
+  if (scanned.truncated) {
+    problems.push({
+      unitId: "",
+      code: "TRUNCATED",
+      message: "plan file is too long; lines past the scan limit were ignored",
+      line: 1,
+    });
+  }
   const headingPhases = new Map<string, string[]>();
   const seen = new Set<string>();
   let activePhase: { name: string; level: number } | null = null;
@@ -358,8 +388,8 @@ export function parsePlan(markdown: string): ParsedPlan {
     units.push(u);
     if (u.phase !== null) headingPhases.get(u.phase)?.push(u.id);
   }
-  units.sort((a, b) => a.line - b.line);
-  problems.sort((a, b) => a.line - b.line);
+  if (!isSortedByLine(units)) units.sort((a, b) => a.line - b.line);
+  if (!isSortedByLine(problems)) problems.sort((a, b) => a.line - b.line);
 
   const phases: PlanPhase[] = [
     ...[...headingPhases].map(([name, unitIds]) => ({ name, unitIds })),
@@ -378,6 +408,27 @@ export function parsePlan(markdown: string): ParsedPlan {
     lukeActions: parseLukeActions(lines, heads),
     problems,
   };
+}
+
+function isSeparatorRow(cells: string[]): boolean {
+  if (cells.length === 0) return false;
+  for (const c of cells) if (c !== "" && !SEPARATOR_CELL.test(c)) return false;
+  return true;
+}
+
+function hasCheckedCell(cells: string[]): boolean {
+  for (const c of cells) if (c.length === 3 && /^\[[xX]\]$/.test(c)) return true;
+  return false;
+}
+
+function hasGithubRefCell(cells: string[]): boolean {
+  for (const c of cells) if (mayHaveGithubRef(c)) return true;
+  return false;
+}
+
+function isSortedByLine(items: { line: number }[]): boolean {
+  for (let i = 1; i < items.length; i++) if (items[i - 1]!.line > items[i]!.line) return false;
+  return true;
 }
 
 interface HeadRef {
@@ -412,9 +463,31 @@ function phaseLookup(heads: HeadRef[]): (lineIdx: number) => string | null {
 }
 
 const UNIT_ID_CELL = /^U(\d+)$/;
+const TITLE_HEADERS = ["title", "work", "name", "unit title", "what", "summary", "description"];
+
+interface TableCols {
+  idCol: number;
+  titleCol: number;
+  depCol: number;
+  filesCol: number;
+}
+
+// Column positions for a unit table, computed once per header rather than per row.
+function tableCols(header: string[]): TableCols {
+  const lc = header.map((c) => c.toLowerCase());
+  return {
+    idCol: Math.max(
+      0,
+      lc.findIndex((c) => c === "u-id" || c === "id" || c === "unit" || c === "#"),
+    ),
+    titleCol: lc.findIndex((c) => TITLE_HEADERS.includes(c)),
+    depCol: lc.findIndex((c) => c === "depends on"),
+    filesCol: lc.findIndex((c) => c.includes("files")),
+  };
+}
 
 function plainCell(cell: string): string {
-  return cell.replace(/[*`]/g, "").trim();
+  return /[*`]/.test(cell) ? cell.replace(/[*`]/g, "").trim() : cell.trim();
 }
 
 function continuation(lines: Line[], from: number): string {
@@ -448,6 +521,8 @@ function scanBulletAndTableUnits(
 
   let header: string[] | null = null;
   let prevRow: string[] | null = null;
+  let cols: TableCols | null = null;
+  let colsFor: string[] | null = null;
 
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]!;
@@ -456,29 +531,26 @@ function scanBulletAndTableUnits(
       continue;
     }
 
-    const cells = tableCells(l.text);
+    const cells = l.cells;
     if (cells) {
-      if (cells.length > 0 && cells.every((c) => SEPARATOR_CELL.test(c) || c === "")) {
+      if (isSeparatorRow(cells)) {
         header = prevRow;
         continue;
       }
       prevRow = cells;
-      const lc = (header ?? []).map((c) => c.toLowerCase());
-      const idCol = Math.max(
-        0,
-        lc.findIndex((c) => c === "u-id" || c === "id" || c === "unit" || c === "#"),
-      );
+      if (colsFor !== header || cols === null) {
+        cols = tableCols(header ?? []);
+        colsFor = header;
+      }
+      const { idCol, titleCol, depCol, filesCol } = cols;
       const idm = UNIT_ID_CELL.exec(plainCell(cells[idCol] ?? ""));
       if (!idm) continue;
       const id = `U${Number(idm[1])}`;
-      const titleCol = lc.findIndex((c) =>
-        ["title", "work", "name", "unit title", "what", "summary", "description"].includes(c),
-      );
       const rawTitle = (cells[titleCol >= 0 ? titleCol : idCol + 1] ?? "").trim();
-      const lead = LEADING_CHECK.exec(rawTitle);
-      const rowChecked =
-        (lead !== null && lead[1] !== " ") || cells.some((c) => /^\[[xX]\]$/.test(c));
-      const unitTitle = (lead ? rawTitle.slice(lead[0].length) : rawTitle).replace(/\*\*/g, "").trim();
+      const lead = rawTitle.startsWith("[") ? LEADING_CHECK.exec(rawTitle) : null;
+      const rowChecked = (lead !== null && lead[1] !== " ") || hasCheckedCell(cells);
+      const titleText = lead ? rawTitle.slice(lead[0].length) : rawTitle;
+      const unitTitle = (titleText.includes("**") ? titleText.replace(/\*\*/g, "") : titleText).trim();
       const line = l.n;
       if (headingIds.has(id)) continue;
       if (!unitTitle) {
@@ -495,8 +567,6 @@ function scanBulletAndTableUnits(
         continue;
       }
       tableSeen.add(id);
-      const depCol = lc.findIndex((c) => c === "depends on");
-      const filesCol = lc.findIndex((c) => c.includes("files"));
       const deps =
         depCol >= 0 ? expandIds(cells[depCol] ?? "") : (tableDeps.get(id) ?? []);
       tables.push({
@@ -506,7 +576,7 @@ function scanBulletAndTableUnits(
         verification: null,
         files: filesCol >= 0 ? filesFrom(cells[filesCol] ?? "") : [],
         dependencies: deps.filter((d) => d !== id),
-        githubIssues: parseGithubRefs(cells.join(" ")),
+        githubIssues: hasGithubRefCell(cells) ? parseGithubRefs(cells.join(" ")) : [],
         phase: phaseAt(i),
         line,
         checked: rowChecked || (checkedIds.get(id) ?? false),
@@ -575,7 +645,7 @@ function parseRequirements(lines: Line[]): PlanRequirement[] {
   const seen = new Set<string>();
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i]!;
-    if (l.fenced) continue;
+    if (l.fenced || l.cells) continue;
     const pm = REQ_PLAIN.exec(l.text);
     const bm = pm ? null : REQ_BOLD.exec(l.text);
     if (!pm && !bm) continue;

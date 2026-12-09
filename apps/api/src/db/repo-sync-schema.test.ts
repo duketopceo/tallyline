@@ -104,14 +104,21 @@ describe("repo roadmap sync schema (0049)", () => {
   });
 
   it("rejects a second source row reusing a scope within the repo", async () => {
+    await db.insert(repoPlanSources).values({
+      workspaceId,
+      repoId,
+      path: "docs/plans/dup-a.md",
+      kind: "plan",
+      scope: "dup",
+    });
     await rejects(
       () =>
         db.insert(repoPlanSources).values({
           workspaceId,
           repoId,
-          path: "docs/plans/b.md",
+          path: "docs/plans/dup-b.md",
           kind: "plan",
-          scope: "a",
+          scope: "dup",
         }),
       "23505",
     );
@@ -183,5 +190,20 @@ describe("repo roadmap sync schema (0049)", () => {
       .from(projectMilestones)
       .where(eq(projectMilestones.id, m!.id));
     expect(after!.sourceRepoId).toBeNull();
+  });
+
+  it("leaves the allowed-owner list empty and the claim generation at zero by default", async () => {
+    const [ws] = await db.select().from(workspaces).where(eq(workspaces.id, workspaceId));
+    expect(ws!.repoSyncAllowedOwners).toEqual([]);
+    const [repo] = await db.select().from(githubRepos).where(eq(githubRepos.id, repoId));
+    expect(repo!.syncClaimGen).toBe(0);
+  });
+
+  it("defaults applied_unit_ids to an empty array", async () => {
+    const [src] = await db
+      .insert(repoPlanSources)
+      .values({ workspaceId, repoId, path: "docs/plans/applied.md", kind: "plan", scope: "APPL" })
+      .returning();
+    expect(src!.appliedUnitIds).toEqual([]);
   });
 });

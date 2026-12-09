@@ -319,21 +319,36 @@ const basePaths = {
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  required: ["error", "issue"],
-                  properties: {
-                    error: {
+                  oneOf: [
+                    {
                       type: "object",
-                      required: ["code", "message"],
-                      properties: { code: { type: "string", enum: ["STALE_WRITE"] }, message: { type: "string" } },
+                      required: ["error"],
+                      properties: {
+                        error: {
+                          type: "object",
+                          required: ["code", "message"],
+                          properties: { code: { type: "string", enum: ["REPO_OWNED"] }, message: { type: "string" } },
+                        },
+                      },
                     },
-                    issue: {
+                    {
                       type: "object",
-                      required: ["version"],
-                      properties: { version: { type: "integer", minimum: 1 } },
-                      additionalProperties: true,
+                      required: ["error", "issue"],
+                      properties: {
+                        error: {
+                          type: "object",
+                          required: ["code", "message"],
+                          properties: { code: { type: "string", enum: ["STALE_WRITE"] }, message: { type: "string" } },
+                        },
+                        issue: {
+                          type: "object",
+                          required: ["version"],
+                          properties: { version: { type: "integer", minimum: 1 } },
+                          additionalProperties: true,
+                        },
+                      },
                     },
-                  },
+                  ],
                 },
               },
             },

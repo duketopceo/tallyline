@@ -17,6 +17,8 @@ export interface FakeRepo {
   /** fail only the Nth blob read (1-based) */
   failBlobFrom: number | null;
   treeWarnings: SyncWarning[];
+  /** committer date per commit sha; unlisted commits get a far-future date (no PR is cut off) */
+  commitDates: Map<string, string>;
   calls: { blobs: string[]; prSince: string[]; prFiles: number[]; tree: number };
 }
 
@@ -30,6 +32,7 @@ export function fakeRepo(initial: Record<string, string> = {}): FakeRepo {
     failWith: null,
     failBlobFrom: null,
     treeWarnings: [],
+    commitDates: new Map(),
     calls: { blobs: [], prSince: [], prFiles: [], tree: 0 },
     reads: undefined as unknown as RepoSyncDeps["reads"],
   };
@@ -61,10 +64,14 @@ export function fakeRepo(initial: Record<string, string> = {}): FakeRepo {
       if (f.failWith) return f.failWith;
       return { ok: true, prs: f.prs.filter((p) => Date.parse(p.mergedAt) >= Date.parse(since)), warnings: [] };
     },
+    getCommitDate: async (_scope, _repo, sha) => {
+      if (f.failWith) return f.failWith;
+      return { ok: true, date: f.commitDates.get(sha) ?? "2999-01-01T00:00:00.000Z" };
+    },
     listPrFiles: async (_scope, _repo, number) => {
       f.calls.prFiles.push(number);
       if (f.failWith) return f.failWith;
-      return { ok: true, files: f.prFiles.get(number) ?? [] };
+      return { ok: true, files: f.prFiles.get(number) ?? [], complete: true };
     },
   };
   return f;

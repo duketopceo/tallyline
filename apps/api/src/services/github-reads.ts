@@ -636,26 +636,47 @@ export function createGithubReads(deps: GithubReadDeps) {
     return { ok: true, prs, warnings };
   }
 
-  /** Changed filenames of one PR. Read on demand only (KTD3 tie-break). */
+  /** Committer date of one commit, used to bound PR evidence to the pinned plan-tree commit. */
+  async function getCommitDate(scope: ReadScope, repo: BoundRepo, sha: string): Promise<SyncRead<{ date: string }>> {
+    if (!validRepo(repo)) return { ok: false, reason: "invalid_repo" };
+    if (!SHA_RE.test(sha)) return { ok: false, reason: "invalid_sha" };
+    const cacheKey = key(scope, repo.installationId, repo.fullName, "commit-date", sha.toLowerCase());
+    const hit = recall<{ date: string }>(cacheKey);
+    if (hit?.fresh) return { ok: true, ...hit.value };
+
+    const res = await request(scope, repo, `/repos/${repo.fullName}/commits/${sha}`);
+    if (!res.ok) return res;
+    const committer = (res.json as { commit?: { committer?: { date?: unknown } } } | null)?.commit?.committer;
+    const date = isoOrNull(committer?.date);
+    if (date === null) return MALFORMED;
+    remember<{ date: string }>(cacheKey, { date }, IMMUTABLE_TTL_MS);
+    return { ok: true, date };
+  }
+
+  /** Changed filenames of one PR. Read on demand only (KTD3 tie-break). `complete` is false when the page cap truncated the list. */
   async function listPrFiles(
     scope: ReadScope,
     repo: BoundRepo,
     number: number,
     opts: { perPage?: number } = {},
-  ): Promise<SyncRead<{ files: string[] }>> {
+  ): Promise<SyncRead<{ files: string[]; complete: boolean }>> {
     if (!validRepo(repo)) return { ok: false, reason: "invalid_repo" };
     if (!Number.isSafeInteger(number) || number < 1) return { ok: false, reason: "invalid_number" };
     const perPage = clampPerPage(opts.perPage);
     const files: string[] = [];
+    let complete = false;
     for (let page = 1; page <= MAX_PR_FILE_PAGES; page++) {
       const res = await request(scope, repo, `/repos/${repo.fullName}/pulls/${number}/files?per_page=${perPage}&page=${page}`);
       if (!res.ok) return res;
       if (!Array.isArray(res.json)) return MALFORMED;
       const items = res.json as { filename?: unknown }[];
       for (const f of items) if (typeof f?.filename === "string") files.push(f.filename);
-      if (items.length < perPage) break;
+      if (items.length < perPage) {
+        complete = true;
+        break;
+      }
     }
-    return { ok: true, files };
+    return { ok: true, files, complete };
   }
 
   return {
@@ -666,6 +687,7 @@ export function createGithubReads(deps: GithubReadDeps) {
     getBlob,
     listMergedPrsSince,
     listPrFiles,
+    getCommitDate,
     clear: () => cache.clear(),
   };
 }
