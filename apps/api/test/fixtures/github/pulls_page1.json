@@ -1,0 +1,5 @@
+[
+  { "number": 30, "title": "feat: U3 readers", "body": "Implements U3 of docs/plans/x.md", "merged_at": "2026-01-04T10:00:00Z", "updated_at": "2026-01-04T10:00:00Z", "merge_commit_sha": "c30c30c30c30c30c30c30c30c30c30c30c30c30c", "base": { "ref": "main" } },
+  { "number": 29, "title": "wip: closed unmerged", "body": null, "merged_at": null, "updated_at": "2026-01-03T10:00:00Z", "merge_commit_sha": null, "base": { "ref": "main" } },
+  { "number": 28, "title": "feat: into release branch", "body": "", "merged_at": "2026-01-03T09:00:00Z", "updated_at": "2026-01-03T09:00:00Z", "merge_commit_sha": "c28c28c28c28c28c28c28c28c28c28c28c28c28c", "base": { "ref": "release/1" } }
+]

@@ -45,10 +45,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const defaultReads = () =>
   createGithubReads({ fetch: githubApiFetch, now: () => clock.ms(), token: installationToken });
 
-let reads: GithubReads = defaultReads();
+// Follow uses only the CI, versions and clear readers; the repo-sync readers stay out of its test stubs.
+type FollowReads = Pick<GithubReads, "ci" | "versions" | "clear">;
+
+let reads: FollowReads = defaultReads();
 
 /** test hook: swap the GitHub reader (null restores the real one) */
-export function setGithubReadsForTests(replacement: GithubReads | null): void {
+export function setGithubReadsForTests(replacement: FollowReads | null): void {
   reads = replacement ?? defaultReads();
 }
 

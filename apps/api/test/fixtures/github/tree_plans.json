@@ -1,0 +1,14 @@
+{
+  "sha": "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678",
+  "truncated": false,
+  "tree": [
+    { "path": "ROADMAP.md", "type": "blob", "sha": "1111111111111111111111111111111111111111", "size": 900 },
+    { "path": "docs", "type": "tree", "sha": "2222222222222222222222222222222222222222" },
+    { "path": "docs/plans/a.md", "type": "blob", "sha": "3333333333333333333333333333333333333333", "size": 1200 },
+    { "path": "docs/plans/sub/c.md", "type": "blob", "sha": "4444444444444444444444444444444444444444", "size": 50 },
+    { "path": "docs/plans/notes.txt", "type": "blob", "sha": "5555555555555555555555555555555555555555", "size": 50 },
+    { "path": "plans/b.md", "type": "blob", "sha": "6666666666666666666666666666666666666666", "size": 700 },
+    { "path": "src/ROADMAP.md", "type": "blob", "sha": "7777777777777777777777777777777777777777", "size": 80 },
+    { "path": "docs/plans", "type": "tree", "sha": "8888888888888888888888888888888888888888" }
+  ]
+}
