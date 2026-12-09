@@ -139,6 +139,8 @@ const TABLE_ENDPOINTS: Record<string, { ops: string[]; reason?: string }> = {
       "GET /v1/workspaces/{ws}/github/repos",
       "POST /v1/workspaces/{ws}/github/repos/connect",
       "POST /v1/workspaces/{ws}/github/repos/disconnect",
+      "POST /v1/workspaces/{ws}/github/repos/sync",
+      "POST /v1/workspaces/{ws}/github/repos/resync",
       "POST /v1/workspaces/{ws}/import/github",
     ],
   },

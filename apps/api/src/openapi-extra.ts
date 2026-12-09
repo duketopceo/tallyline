@@ -600,6 +600,45 @@ export const extraPaths: Record<string, PathItem> = {
       },
     },
   },
+  "/v1/workspaces/{ws}/github/repos/sync": {
+    post: {
+      summary:
+        "Enable or disable roadmap sync for a linked repo. apply (default) is owner/admin only; dry_run previews for any write-scoped caller. The owner must be on the workspace allowed-owner list; the setting survives disconnect",
+      parameters: [wsParam],
+      requestBody: jsonBody({
+        type: "object",
+        required: ["fullName", "enabled"],
+        properties: {
+          fullName: { type: "string", pattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+          enabled: { type: "boolean" },
+          mode: { type: "string", enum: ["dry_run", "apply"], default: "apply" },
+        },
+      }),
+      responses: {
+        "200": { description: "Applied state, or the dry-run preview (current state, whether the owner is allowed, next state)" },
+        "403": { description: "Not owner/admin (FORBIDDEN_ROLE) or owner not allowed (OWNER_NOT_ALLOWED)" },
+        "404": { description: "Repo not linked in this workspace" },
+      },
+    },
+  },
+  "/v1/workspaces/{ws}/github/repos/resync": {
+    post: {
+      summary:
+        "Queue a sync of a sync-enabled repo on the next sweep tick (within about a minute). Returns the in-flight or most recent run when one is running or was requested in the last 60 seconds. Write scope",
+      parameters: [wsParam],
+      requestBody: jsonBody({
+        type: "object",
+        required: ["fullName"],
+        properties: { fullName: { type: "string", pattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" } },
+      }),
+      responses: {
+        "200": { description: "Run state with queued (boolean) and coalesced (null, in_flight or recent)" },
+        "403": { description: "Owner not allowed (OWNER_NOT_ALLOWED)" },
+        "404": { description: "Repo not linked in this workspace" },
+        "409": { description: "Sync is not enabled for the repo (SYNC_DISABLED)" },
+      },
+    },
+  },
   "/v1/workspaces/{ws}/github/repos/disconnect": {
     post: {
       summary: "Disable sync for a repo",

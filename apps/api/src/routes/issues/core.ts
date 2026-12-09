@@ -15,6 +15,7 @@ import { decodeCursor, encodeCursor } from "../../lib/pagination.js";
 import { createDispatch } from "../../services/dispatch.js";
 import { assertWithinLimit } from "../../services/entitlements.js";
 import { createIssue, moveIssueToTeam, transitionIssue, withUrl } from "../../services/issues.js";
+import { assertNotRepoOwned, type OwnedField } from "../../services/repo-owned.js";
 import { notifyUsers } from "../../services/notifications.js";
 import { requireHumanReviewer, requireRole } from "../../services/members.js";
 import { requireWorkspace } from "../workspaces.js";
@@ -528,6 +529,15 @@ export const coreIssueRoutes = new Hono()
           clearMilestone = true;
         }
       }
+      // repo-owned issues (KTD1) refuse state, title, description and milestone
+      // edits before anything is written; a project move that drops the
+      // milestone counts as a milestone edit
+      const ownedFields: OwnedField[] = [];
+      if (body.state !== undefined) ownedFields.push("state");
+      if (body.title !== undefined) ownedFields.push("title");
+      if (body.description !== undefined) ownedFields.push("description");
+      if (body.milestoneId !== undefined || clearMilestone) ownedFields.push("milestone");
+      await assertNotRepoOwned(db, ws.id, [original.id], ownedFields, actor);
       // a state change is validated before the team move too: a refused
       // transition (409) or human-only review decision (403) must not leave
       // the issue moved but not transitioned

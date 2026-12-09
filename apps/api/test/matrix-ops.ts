@@ -657,6 +657,16 @@ export const OPERATIONS: Record<string, Builder> = {
     path: `${base(t)}/github/repos/project`,
     body: { fullName: `matrix/repo-${u()}`, projectId: null },
   }),
+  "POST /v1/workspaces/{ws}/github/repos/sync": async (t) => ({
+    method: "POST",
+    path: `${base(t)}/github/repos/sync`,
+    body: { fullName: `matrix/repo-${u()}`, enabled: true },
+  }),
+  "POST /v1/workspaces/{ws}/github/repos/resync": async (t) => ({
+    method: "POST",
+    path: `${base(t)}/github/repos/resync`,
+    body: { fullName: `matrix/repo-${u()}` },
+  }),
   "POST /v1/workspaces/{ws}/github/repos/backfill": async (t) => ({
     method: "POST",
     path: `${base(t)}/github/repos/backfill`,

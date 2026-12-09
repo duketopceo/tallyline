@@ -11,6 +11,7 @@ import {
   type WorkflowTrigger,
 } from "../db/schema.js";
 import { clock } from "./clock.js";
+import { isRepoOwnedIssue } from "./repo-owned.js";
 import { createDispatch } from "./dispatch.js";
 
 function matchesValue(expected: unknown, actual: string | null): boolean {
@@ -170,6 +171,14 @@ async function runWorkflows(
       }
       if (typeof rawFields.description === "string" || rawFields.description === null) {
         patch.description = rawFields.description;
+      }
+      // title and description of a repo-owned issue belong to the repo (KTD1)
+      if (
+        (patch.title !== undefined || patch.description !== undefined) &&
+        (await isRepoOwnedIssue(db, ctx.workspaceId, ctx.issue.id))
+      ) {
+        delete patch.title;
+        delete patch.description;
       }
       if (Object.keys(patch).length > 0) {
         patch.updatedAt = clock.now();

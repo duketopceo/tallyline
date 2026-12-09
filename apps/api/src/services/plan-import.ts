@@ -29,6 +29,7 @@ import {
   teams,
 } from "../db/schema.js";
 import { isRepoSyncActor } from "../lib/actor.js";
+import { assertNotRepoOwned, type OwnedField } from "./repo-owned.js";
 import { HttpError } from "../lib/errors.js";
 import { track } from "./background.js";
 import { clock } from "./clock.js";
@@ -752,6 +753,17 @@ export async function importPlan(ctx: ImportContext, req: PlanImportRequest): Pr
     const c = await compute(tx, ctx, req, parsed, project.id);
     const hash = hashOf(req, ids, c);
     if (hash !== req.diffHash) return { kind: "stale" as const, diff: toDiff("dry_run", c, hash) };
+
+    // repo-owned issues (KTD1) are never overwritten by a manual import
+    for (const u of c.units) {
+      if (u.action !== "update" || !u.existing) continue;
+      const guarded: OwnedField[] = [];
+      if (u.changes.includes("title")) guarded.push("title");
+      if (u.changes.includes("description")) guarded.push("description");
+      if (u.changes.includes("milestone")) guarded.push("milestone");
+      if (u.changes.includes("state") && u.writeState) guarded.push("state");
+      await assertNotRepoOwned(tx, ctx.workspaceId, [u.existing.id], guarded, ctx.actor);
+    }
 
     const applied: NonNullable<PlanImportDiff["applied"]> = { created: [], updated: [] };
     const createdForHooks: { id: string; key: string; title: string; state: IssueState }[] = [];
