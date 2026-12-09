@@ -550,9 +550,26 @@ export const extraPaths: Record<string, PathItem> = {
   },
   "/v1/workspaces/{ws}/github/repos": {
     get: {
-      summary: "Linked GitHub repos",
+      summary:
+        "Linked GitHub repos with roadmap sync fields: syncEnabled, syncStatus, lastSyncedSha, syncedAt, pendingShaPresent (boolean), stale, warningCount and ownerAllowed",
       parameters: [wsParam],
       responses: { "200": { description: "Repos" } },
+    },
+  },
+  "/v1/workspaces/{ws}/github/repos/{repoId}/status": {
+    get: {
+      summary:
+        "Roadmap sync status of one linked repo (repoId is the github_repos uuid): state (disabled, never_synced, syncing, ok, no_sources, failed, rate_limited), last synced sha, stale, error code, bound project, and per-plan scope, title, status, milestone, removedAt, warnings and done/total for units and requirements. detail=items (default summary) adds each item with its issue, state and evidence (plan_status, checkbox, merged_pr with PR number and merge sha, or none). Any member or read-scope agent key",
+      parameters: [
+        wsParam,
+        { name: "repoId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        { name: "detail", in: "query", required: false, schema: { type: "string", enum: ["summary", "items"], default: "summary" } },
+      ],
+      responses: {
+        "200": { description: "Repo sync status" },
+        "400": { description: "detail is not summary or items (MALFORMED_QUERY)" },
+        "404": { description: "Repo not linked in this workspace" },
+      },
     },
   },
   "/v1/workspaces/{ws}/github/repos/connect": {
@@ -863,7 +880,7 @@ export const extraPaths: Record<string, PathItem> = {
   "/v1/workspaces/{ws}/portfolio": {
     get: {
       summary:
-        "Client overview: every project with ticket counts by state, progress, milestone progress, repos, liveRuns and waitingRuns (agent sessions), recent issue activity and cached GlitchTip error health, aggregated in a fixed number of queries. Same visibility as the project list",
+        "Client overview: every project with ticket counts by state, progress, milestone progress, repos, liveRuns and waitingRuns (agent sessions), synced plans (repo, path, title, syncedAt, unit and requirement progress), recent issue activity and cached GlitchTip error health, aggregated in a fixed number of queries. Same visibility as the project list",
       parameters: [wsParam],
       responses: { "200": { description: "Per-project overview" } },
     },

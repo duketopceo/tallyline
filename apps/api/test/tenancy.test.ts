@@ -112,11 +112,7 @@ const TABLE_ENDPOINTS: Record<string, { ops: string[]; reason?: string }> = {
       "POST /v1/workspaces/{ws}/projects/{id}/glitchtip/sync",
     ],
   },
-  repo_plan_sources: {
-    ops: [],
-    reason:
-      "written only by the in-process repo sync (system actor) for a workspace's own enabled repos; read routes are registered with the repo sync status API",
-  },
+  repo_plan_sources: { ops: ["GET /v1/workspaces/{ws}/github/repos/{repoId}/status"] },
   plan_imports: {
     ops: [
       "POST /v1/workspaces/{ws}/import/plan",
@@ -137,6 +133,7 @@ const TABLE_ENDPOINTS: Record<string, { ops: string[]; reason?: string }> = {
   github_repos: {
     ops: [
       "GET /v1/workspaces/{ws}/github/repos",
+      "GET /v1/workspaces/{ws}/github/repos/{repoId}/status",
       "POST /v1/workspaces/{ws}/github/repos/connect",
       "POST /v1/workspaces/{ws}/github/repos/disconnect",
       "POST /v1/workspaces/{ws}/github/repos/sync",
@@ -475,7 +472,7 @@ describe("tenancy: static coverage", () => {
 });
 
 const wsOps = Object.keys(OPERATIONS).filter((op) => op.includes("{ws}"));
-const idOps = wsOps.filter((op) => /\{(id|key|mid|sid|rid)\}/.test(op));
+const idOps = wsOps.filter((op) => /\{(id|key|mid|sid|rid|repoId)\}/.test(op));
 
 describe("tenancy: slug sweep (A credentials against B's workspace)", () => {
   it.each(wsOps.flatMap((op) => ATTACKERS.map((who) => ({ op, who }))))(

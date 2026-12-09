@@ -34,6 +34,11 @@ import {
   RESYNC_MIN_INTERVAL_MS,
   syncInFlight,
 } from "../services/repo-sync-sweep.js";
+import {
+  repoListSyncFields,
+  repoSyncStatus,
+  warningCountsByRepo,
+} from "../services/repo-sync-status.js";
 import { requireWorkspace } from "./workspaces.js";
 
 const repoBodySchema = z.object({
@@ -253,8 +258,31 @@ export const githubRoutes = new Hono()
       .select()
       .from(githubRepos)
       .where(eq(githubRepos.workspaceId, ws.id));
-    return c.json({ repos: rows });
+    const warnings = await warningCountsByRepo(ws.id);
+    const nowMs = clock.ms();
+    return c.json({
+      repos: rows.map((r) => repoListSyncFields(r, ws.repoSyncAllowedOwners, warnings.get(r.id) ?? 0, nowMs)),
+    });
   })
+  // per-repo sync status for any member or read-scope agent key. The repo id is
+  // the github_repos uuid; an id from another workspace is a plain 404.
+  .get(
+    "/workspaces/:ws/github/repos/:repoId/status",
+    zValidator("query", z.object({ detail: z.enum(["summary", "items"]).default("summary") }), (result) => {
+      if (!result.success) {
+        throw new HttpError(400, "MALFORMED_QUERY", "detail must be summary or items");
+      }
+    }),
+    async (c) => {
+      const ws = await requireWorkspace(c);
+      const repoId = c.req.param("repoId");
+      const notFound = new HttpError(404, "NOT_FOUND", "repo not linked");
+      if (!z.string().uuid().safeParse(repoId).success) throw notFound;
+      const view = await repoSyncStatus(ws.id, repoId, c.req.valid("query").detail, clock.ms());
+      if (!view) throw notFound;
+      return c.json(view);
+    },
+  )
   .post(
     "/workspaces/:ws/github/repos/connect",
     zValidator("json", repoBodySchema),
