@@ -1,9 +1,9 @@
 // Portfolio / client overview: one read that answers "how is each project
 // going" for the whole workspace. Every query is scoped by workspace_id and the
 // number of queries does not depend on the number of projects.
-import { and, asc, eq, isNotNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { agentSessions, githubRepos, issues, projectMilestones, projects, teams } from "../db/schema.js";
+import { agentSessions, githubRepos, issues, projectMilestones, projects, repoPlanSources, teams } from "../db/schema.js";
 import { workspaceErrorHealth } from "./glitchtip-sync.js";
 
 const ISSUE_STATES = ["triage", "backlog", "todo", "in_progress", "in_review", "done", "canceled", "duplicate"] as const;
@@ -33,6 +33,16 @@ export interface PortfolioActivity {
   createdAt: Date;
 }
 
+/** One synced plan file (or ROADMAP.md, whose items count as units) of a project's bound repo. */
+export interface PortfolioPlan {
+  repo: string;
+  path: string;
+  title: string | null;
+  syncedAt: Date | null;
+  units: { done: number; total: number };
+  requirements: { done: number; total: number };
+}
+
 export interface PortfolioProject {
   id: string;
   name: string;
@@ -48,6 +58,7 @@ export interface PortfolioProject {
   progress: { total: number; done: number; percent: number };
   milestones: { total: number; completed: number; items: PortfolioMilestone[] };
   repos: string[];
+  plans: PortfolioPlan[];
   /** agent sessions pending, active or stopping (the sidebar live badge) */
   liveRuns: number;
   /** agent sessions waiting for an answer (the sidebar waiting badge) */
@@ -77,7 +88,7 @@ export async function portfolioForWorkspace(workspaceId: string): Promise<{ proj
     .orderBy(asc(projects.createdAt));
   if (projectRows.length === 0) return { projects: [] };
 
-  const [stateRows, milestoneRows, milestoneCounts, repoRows, recentRows, errorRows, runRows] = await Promise.all([
+  const [stateRows, milestoneRows, milestoneCounts, repoRows, recentRows, errorRows, runRows, planSourceRows, planCountRows] = await Promise.all([
     db
       .select({
         projectId: issues.projectId,
@@ -131,6 +142,28 @@ export async function portfolioForWorkspace(workspaceId: string): Promise<{ proj
         ),
       )
       .groupBy(issues.projectId),
+    db
+      .select({
+        projectId: githubRepos.projectId,
+        repo: githubRepos.fullName,
+        path: repoPlanSources.path,
+        title: repoPlanSources.title,
+        syncedAt: githubRepos.syncedAt,
+      })
+      .from(repoPlanSources)
+      .innerJoin(
+        githubRepos,
+        and(eq(githubRepos.id, repoPlanSources.repoId), eq(githubRepos.workspaceId, workspaceId)),
+      )
+      .where(
+        and(
+          eq(repoPlanSources.workspaceId, workspaceId),
+          isNotNull(githubRepos.projectId),
+          isNull(repoPlanSources.removedAt),
+        ),
+      )
+      .orderBy(asc(githubRepos.fullName), asc(repoPlanSources.path)),
+    planItemCounts(workspaceId),
   ]);
 
   const countsBy = new Map<string, Record<IssueStateKey, number>>();
@@ -164,6 +197,22 @@ export async function portfolioForWorkspace(workspaceId: string): Promise<{ proj
   for (const r of repoRows) {
     if (!r.projectId) continue;
     reposBy.set(r.projectId, [...(reposBy.get(r.projectId) ?? []), r.fullName]);
+  }
+  const countsOfPlan = new Map(planCountRows.map((c) => [`${c.repo}\u0000${c.path}`, c]));
+  const plansBy = new Map<string, PortfolioPlan[]>();
+  for (const r of planSourceRows) {
+    if (!r.projectId) continue;
+    const c = countsOfPlan.get(`${r.repo}\u0000${r.path}`);
+    const list = plansBy.get(r.projectId) ?? [];
+    list.push({
+      repo: r.repo,
+      path: r.path,
+      title: r.title,
+      syncedAt: r.syncedAt,
+      units: { done: c?.unitsDone ?? 0, total: c?.unitsTotal ?? 0 },
+      requirements: { done: c?.reqsDone ?? 0, total: c?.reqsTotal ?? 0 },
+    });
+    plansBy.set(r.projectId, list);
   }
   const recentBy = new Map<string, PortfolioActivity[]>();
   for (const r of recentRows) {
@@ -203,6 +252,7 @@ export async function portfolioForWorkspace(workspaceId: string): Promise<{ proj
           items: [...ms.filter((m) => !m.done), ...ms.filter((m) => m.done)].slice(0, MILESTONE_LIMIT),
         },
         repos: reposBy.get(p.id) ?? [],
+        plans: plansBy.get(p.id) ?? [],
         liveRuns: runsBy.get(p.id)?.live ?? 0,
         waitingRuns: runsBy.get(p.id)?.waiting ?? 0,
         recent,
@@ -259,5 +309,46 @@ async function recentActivity(workspaceId: string): Promise<RecentRow[]> {
       issueTitle: String(r.title),
       createdAt: new Date(r.created_at as string | Date),
     },
+  }));
+}
+
+interface PlanCountRow {
+  repo: string;
+  path: string;
+  unitsDone: number;
+  unitsTotal: number;
+  reqsDone: number;
+  reqsTotal: number;
+}
+
+// Done and total per mirrored plan file in one statement. The plan ref is
+// `repo:path:id`; the path may hold colons, the repo and id never do.
+// Canceled and duplicate items are left out of the totals, as for milestones.
+async function planItemCounts(workspaceId: string): Promise<PlanCountRow[]> {
+  const res = await db.execute(sql`
+    select split_part(e.external_id, ':', 1) as repo,
+           substring(e.external_id from '^[^:]*:(.*):[^:]*$') as path,
+           count(*) filter (where substring(e.external_id from '[^:]*$') !~ '^R[0-9]+$'
+                              and i.state not in ('canceled', 'duplicate'))::int as units_total,
+           count(*) filter (where substring(e.external_id from '[^:]*$') !~ '^R[0-9]+$'
+                              and i.state = 'done')::int as units_done,
+           count(*) filter (where substring(e.external_id from '[^:]*$') ~ '^R[0-9]+$'
+                              and i.state not in ('canceled', 'duplicate'))::int as reqs_total,
+           count(*) filter (where substring(e.external_id from '[^:]*$') ~ '^R[0-9]+$'
+                              and i.state = 'done')::int as reqs_done
+    from issue_external_refs e
+    join issues i on i.id = e.issue_id and i.workspace_id = ${workspaceId}
+    where e.workspace_id = ${workspaceId}
+      and e.system = 'plan'
+      and e.meta->>'via' = 'repo_sync'
+    group by 1, 2
+  `);
+  return (res.rows as Record<string, unknown>[]).map((r) => ({
+    repo: String(r.repo),
+    path: String(r.path),
+    unitsDone: Number(r.units_done),
+    unitsTotal: Number(r.units_total),
+    reqsDone: Number(r.reqs_done),
+    reqsTotal: Number(r.reqs_total),
   }));
 }

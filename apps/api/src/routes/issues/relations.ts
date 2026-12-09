@@ -13,6 +13,7 @@ import {
 } from "../../db/schema.js";
 import { actorFromHeaders } from "../../lib/actor.js";
 import { HttpError } from "../../lib/errors.js";
+import { assertNotRepoOwned } from "../../services/repo-owned.js";
 import { requireWorkspace } from "../workspaces.js";
 import { findIssue } from "./shared.js";
 
@@ -78,6 +79,10 @@ export const relationRoutes = new Hono()
       const actor = actorFromHeaders(c);
       const issue = await findIssue(ws.id, c.req.param("key"));
       const body = c.req.valid("json");
+      // marking a duplicate moves the issue's state, which a repo-owned issue refuses
+      if (body.relationType === "duplicate" && issue.state !== "duplicate") {
+        await assertNotRepoOwned(db, ws.id, [issue.id], ["state"], actor);
+      }
 
       if (body.targetIssueId && body.targetIssueId === issue.id) {
         throw new HttpError(

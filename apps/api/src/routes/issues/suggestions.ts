@@ -20,6 +20,7 @@ import {
 } from "../../db/schema.js";
 import { actorFromHeaders } from "../../lib/actor.js";
 import { apiError, HttpError } from "../../lib/errors.js";
+import { assertNotRepoOwned } from "../../services/repo-owned.js";
 import { requireWorkspace } from "../workspaces.js";
 import { findIssue } from "./shared.js";
 
@@ -319,6 +320,10 @@ export const suggestionRoutes = new Hono()
         );
       if (!existing) {
         throw new HttpError(404, "NOT_FOUND", "suggestion not found");
+      }
+      // accepting a duplicate suggestion moves state, which a repo-owned issue refuses
+      if (body.state === "accepted" && existing.kind === "duplicate") {
+        await assertNotRepoOwned(db, ws.id, [issue.id], ["state"], actor);
       }
 
       const [updated] = await db

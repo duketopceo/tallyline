@@ -90,6 +90,14 @@ plans:
               [--team K] [--repo o/r --source-path p --sha s] [--resolutions f]
               [--evidence f --historical]  (human owner/admin token only)
 
+repos (one-way roadmap sync from a repo's docs/plans and ROADMAP.md):
+  repos       repos list | repos status <owner/repo> [--items]
+              repos enable <owner/repo> [--apply] [--disable]
+              dry run by default; --apply is owner/admin human only
+              repos link <owner/repo> --project <name|id>  (admin)
+              repos resync <owner/repo>
+              repos onboard --owner <login> [--apply]  — dry run lists candidates
+
 feed:
   events      events [--limit N] [--after id] [--follow]
 
@@ -193,6 +201,14 @@ plans:
               then: --apply --diff-hash <hash>  (needs write scope)
               [--team K] [--repo o/r --source-path p --sha s] [--resolutions f]
               [--evidence f --historical]  (human owner/admin token only)
+
+repos (one-way roadmap sync from a repo's docs/plans and ROADMAP.md):
+  repos       repos list | repos status <owner/repo> [--items]
+              repos enable <owner/repo> [--apply] [--disable]
+              dry run by default; --apply is owner/admin human only
+              repos link <owner/repo> --project <name|id>  (admin)
+              repos resync <owner/repo>
+              repos onboard --owner <login> [--apply]  — dry run lists candidates
 
 feed:
   events      events [--limit N] [--after id] [--follow]

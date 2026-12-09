@@ -315,25 +315,40 @@ const basePaths = {
           "400": { description: "BAD_IF_MATCH: If-Match is not an integer version" },
           "409": {
             description:
-              "Invalid state transition, or STALE_WRITE: the issue changed since `If-Match`. STALE_WRITE body: {error:{code,message}, issue} where `issue` is the current server issue (same {error, payload} shape as STALE_DIFF). Replaying the same Idempotency-Key never produces STALE_WRITE; it returns the first stored response.",
+              "Invalid state transition; REPO_OWNED (not a stale write, so do not re-read and retry with a new `If-Match`): the issue is mirrored from a repo plan file and the request would change its state, title, description or milestone; change the plan file in the repo instead. Values equal to the current ones are not edits. Labels, assignees, priority and comments stay editable, and the lock holds only while the repo is connected with sync enabled. Or STALE_WRITE: the issue changed since `If-Match`. STALE_WRITE body: {error:{code,message}, issue} where `issue` is the current server issue (same {error, payload} shape as STALE_DIFF). Replaying the same Idempotency-Key never produces STALE_WRITE; it returns the first stored response.",
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  required: ["error", "issue"],
-                  properties: {
-                    error: {
+                  oneOf: [
+                    {
                       type: "object",
-                      required: ["code", "message"],
-                      properties: { code: { type: "string", enum: ["STALE_WRITE"] }, message: { type: "string" } },
+                      required: ["error"],
+                      properties: {
+                        error: {
+                          type: "object",
+                          required: ["code", "message"],
+                          properties: { code: { type: "string", enum: ["REPO_OWNED"] }, message: { type: "string" } },
+                        },
+                      },
                     },
-                    issue: {
+                    {
                       type: "object",
-                      required: ["version"],
-                      properties: { version: { type: "integer", minimum: 1 } },
-                      additionalProperties: true,
+                      required: ["error", "issue"],
+                      properties: {
+                        error: {
+                          type: "object",
+                          required: ["code", "message"],
+                          properties: { code: { type: "string", enum: ["STALE_WRITE"] }, message: { type: "string" } },
+                        },
+                        issue: {
+                          type: "object",
+                          required: ["version"],
+                          properties: { version: { type: "integer", minimum: 1 } },
+                          additionalProperties: true,
+                        },
+                      },
                     },
-                  },
+                  ],
                 },
               },
             },

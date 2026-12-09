@@ -5,6 +5,42 @@
 
 type PathItem = Record<string, unknown>;
 
+const repoOwnedSchema = {
+  type: "object",
+  required: ["error"],
+  properties: {
+    error: {
+      type: "object",
+      required: ["code", "message"],
+      properties: { code: { type: "string", enum: ["REPO_OWNED"] }, message: { type: "string" } },
+    },
+  },
+} as const;
+const genericErrorSchema = {
+  type: "object",
+  required: ["error"],
+  properties: {
+    error: {
+      type: "object",
+      required: ["code", "message"],
+      properties: { code: { type: "string" }, message: { type: "string" } },
+    },
+  },
+} as const;
+const staleDiffSchema = {
+  type: "object",
+  required: ["error", "payload"],
+  properties: {
+    error: {
+      type: "object",
+      required: ["code", "message"],
+      properties: { code: { type: "string", enum: ["STALE_DIFF"] }, message: { type: "string" } },
+    },
+    payload: { type: "object", additionalProperties: true },
+  },
+} as const;
+const json409 = (schema: unknown) => ({ content: { "application/json": { schema } } });
+
 const wsParam = {
   name: "ws",
   in: "path",
@@ -550,9 +586,26 @@ export const extraPaths: Record<string, PathItem> = {
   },
   "/v1/workspaces/{ws}/github/repos": {
     get: {
-      summary: "Linked GitHub repos",
+      summary:
+        "Linked GitHub repos with roadmap sync fields: syncEnabled, syncStatus, lastSyncedSha, syncedAt, pendingShaPresent (boolean), stale, warningCount and ownerAllowed",
       parameters: [wsParam],
       responses: { "200": { description: "Repos" } },
+    },
+  },
+  "/v1/workspaces/{ws}/github/repos/{repoId}/status": {
+    get: {
+      summary:
+        "Roadmap sync status of one linked repo (repoId is the github_repos uuid): state (disabled, never_synced, syncing, ok, no_sources, failed, rate_limited), last synced sha, stale, error code, bound project, and per-plan scope, title, status, milestone, removedAt, warnings and done/total for units and requirements. detail=items (default summary) adds each item with its issue, state and evidence (plan_status, checkbox, merged_pr with PR number and merge sha, or none). Any member or read-scope agent key",
+      parameters: [
+        wsParam,
+        { name: "repoId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        { name: "detail", in: "query", required: false, schema: { type: "string", enum: ["summary", "items"], default: "summary" } },
+      ],
+      responses: {
+        "200": { description: "Repo sync status" },
+        "400": { description: "detail is not summary or items (MALFORMED_QUERY)" },
+        "404": { description: "Repo not linked in this workspace" },
+      },
     },
   },
   "/v1/workspaces/{ws}/github/repos/connect": {
@@ -600,6 +653,45 @@ export const extraPaths: Record<string, PathItem> = {
       },
     },
   },
+  "/v1/workspaces/{ws}/github/repos/sync": {
+    post: {
+      summary:
+        "Enable or disable roadmap sync for a linked repo. apply (default) is owner/admin only; dry_run previews for any write-scoped caller. The owner must be on the workspace allowed-owner list; the setting survives disconnect",
+      parameters: [wsParam],
+      requestBody: jsonBody({
+        type: "object",
+        required: ["fullName", "enabled"],
+        properties: {
+          fullName: { type: "string", pattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" },
+          enabled: { type: "boolean" },
+          mode: { type: "string", enum: ["dry_run", "apply"], default: "apply" },
+        },
+      }),
+      responses: {
+        "200": { description: "Applied state, or the dry-run preview (current state, whether the owner is allowed, next state)" },
+        "403": { description: "Not owner/admin (FORBIDDEN_ROLE) or owner not allowed (OWNER_NOT_ALLOWED)" },
+        "404": { description: "Repo not linked in this workspace" },
+      },
+    },
+  },
+  "/v1/workspaces/{ws}/github/repos/resync": {
+    post: {
+      summary:
+        "Queue a sync of a sync-enabled repo on the next sweep tick (within about a minute). Returns the in-flight or most recent run when one is running or was requested in the last 60 seconds. Write scope",
+      parameters: [wsParam],
+      requestBody: jsonBody({
+        type: "object",
+        required: ["fullName"],
+        properties: { fullName: { type: "string", pattern: "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$" } },
+      }),
+      responses: {
+        "200": { description: "Run state with queued (boolean) and coalesced (null, in_flight or recent)" },
+        "403": { description: "Owner not allowed (OWNER_NOT_ALLOWED)" },
+        "404": { description: "Repo not linked in this workspace" },
+        "409": { description: "Sync is not enabled for the repo (SYNC_DISABLED)" },
+      },
+    },
+  },
   "/v1/workspaces/{ws}/github/repos/disconnect": {
     post: {
       summary: "Disable sync for a repo",
@@ -624,6 +716,7 @@ export const extraPaths: Record<string, PathItem> = {
       responses: {
         "200": { description: "Number updated" },
         "404": { description: "An issue is not in the workspace" },
+        "409": { description: "REPO_OWNED: moving a repo-mirrored issue to another project would strand its milestone; edit the plan file in the repo instead (not a stale write, no retry). Nothing is changed", ...json409(repoOwnedSchema) },
         "422": { description: "Invalid project or labels" },
       },
     },
@@ -729,7 +822,7 @@ export const extraPaths: Record<string, PathItem> = {
         "413": { description: "Body over 2MB" },
         "403": { description: "Historical state from a non-owner/admin or agent credential" },
         "404": { description: "Project or team not found" },
-        "409": { description: "STALE_DIFF: the diff changed since the dry run; body carries the new diff" },
+        "409": { description: "STALE_DIFF: the diff changed since the dry run; body carries the new diff. Or REPO_OWNED: the apply would change a repo-mirrored issue (not a stale diff, no retry)", ...json409({ oneOf: [staleDiffSchema, repoOwnedSchema] }) },
         "422": { description: "NO_UNITS, PLAN_TOO_LARGE, UNKNOWN_RESOLUTION, DUPLICATE_MATCH or INVALID_EVIDENCE" },
       },
     },
@@ -824,7 +917,7 @@ export const extraPaths: Record<string, PathItem> = {
   "/v1/workspaces/{ws}/portfolio": {
     get: {
       summary:
-        "Client overview: every project with ticket counts by state, progress, milestone progress, repos, liveRuns and waitingRuns (agent sessions), recent issue activity and cached GlitchTip error health, aggregated in a fixed number of queries. Same visibility as the project list",
+        "Client overview: every project with ticket counts by state, progress, milestone progress, repos, liveRuns and waitingRuns (agent sessions), synced plans (repo, path, title, syncedAt, unit and requirement progress), recent issue activity and cached GlitchTip error health, aggregated in a fixed number of queries. Same visibility as the project list",
       parameters: [wsParam],
       responses: { "200": { description: "Per-project overview" } },
     },
@@ -1231,6 +1324,7 @@ export const extraPaths: Record<string, PathItem> = {
       responses: {
         "200": { description: "Updated suggestion" },
         "404": { description: "Suggestion not found" },
+        "409": { description: "REPO_OWNED: a repo-mirrored issue's state, title, description or milestone cannot change here; edit the plan file in the repo (not a stale write, no retry); accepting a duplicate suggestion changes state", ...json409({ oneOf: [repoOwnedSchema, genericErrorSchema] }) },
       },
     },
   },
@@ -1258,7 +1352,7 @@ export const extraPaths: Record<string, PathItem> = {
       }),
       responses: {
         "201": { description: "Relation created" },
-        "409": { description: "Self-relation or blocks cycle" },
+        "409": { description: "Self-relation, blocks cycle, or REPO_OWNED: a repo-mirrored issue's state, title, description or milestone cannot change here; edit the plan file in the repo (not a stale write, no retry); a duplicate relation changes state", ...json409({ oneOf: [repoOwnedSchema, genericErrorSchema] }) },
       },
     },
   },

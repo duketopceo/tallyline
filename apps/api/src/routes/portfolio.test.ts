@@ -13,6 +13,8 @@ import {
 } from "../db/schema.js";
 import { app } from "../index.js";
 import { MILESTONE_LIMIT, RECENT_LIMIT } from "../services/portfolio.js";
+import { syncRepo } from "../services/repo-sync.js";
+import { fakeRepo } from "../../test/fake-repo-reads.js";
 import {
   mkAgent,
   mkDispatch,
@@ -39,6 +41,14 @@ interface ProjectView {
     items: { id: string; title: string; progress: { total: number; done: number } }[];
   };
   repos: string[];
+  plans: {
+    repo: string;
+    path: string;
+    title: string | null;
+    syncedAt: string | null;
+    units: { done: number; total: number };
+    requirements: { done: number; total: number };
+  }[];
   liveRuns: number;
   waitingRuns: number;
   recent: { id: number; action: string; actorName: string | null; actorType: string; issueKey: string }[];
@@ -287,7 +297,7 @@ describe("portfolio", () => {
     const many = await count();
     expect(one).toBeGreaterThan(0);
     expect(many).toBe(one);
-    expect(many).toBeLessThanOrEqual(12);
+    expect(many).toBeLessThanOrEqual(14);
     expect(await db.select().from(projects).where(eq(projects.workspaceId, t.ws.id))).toHaveLength(13);
     expect(await db.select().from(issues).where(eq(issues.workspaceId, t.ws.id))).toHaveLength(13);
   });
@@ -336,5 +346,94 @@ describe("portfolio", () => {
     const second = await count();
     expect(second.n).toBe(first.n);
     expect(second.projects.filter((x) => x.waitingRuns === 1)).toHaveLength(11);
+  });
+
+  describe("synced plans", () => {
+    const NOW = "2026-12-05T00:00:00.000Z";
+    const clockDeps = { ms: () => Date.parse(NOW), now: () => new Date(NOW) };
+    const planText = (title: string, checked: boolean) =>
+      [
+        "---",
+        `title: ${title}`,
+        "---",
+        "",
+        `# ${title}`,
+        "",
+        "## Requirements",
+        "",
+        `- ${checked ? "[x] " : ""}R1. First requirement`,
+        "",
+        "## Implementation Units",
+        "",
+        `- ${checked ? "[x]" : "[ ]"} **U1 First**`,
+        "  Goal.",
+        "- [ ] **U2 Second**",
+        "  Goal.",
+        "",
+      ].join("\n");
+
+    async function syncedRepo(t: Tenant, fullName: string, plans: number) {
+      const files: Record<string, string> = {};
+      for (let i = 0; i < plans; i++) {
+        files[`docs/plans/2026-12-${String(10 + i).padStart(2, "0")}-1000-feat-p${i}-plan.md`] = planText(`Plan ${i}`, i === 0);
+      }
+      const [repo] = await db
+        .insert(githubRepos)
+        .values({ workspaceId: t.ws.id, installationId: 4242, repoId: 77, fullName, teamId: t.team.id, enabled: true, syncEnabled: true, syncStatus: "never_synced" })
+        .returning();
+      const fake = fakeRepo(files);
+      const res = await syncRepo({ reads: fake.reads, clock: clockDeps }, { workspaceId: t.ws.id, repoId: repo!.id });
+      expect(res.status).toBe("ok");
+      const [row] = await db.select().from(githubRepos).where(eq(githubRepos.id, repo!.id));
+      return row!;
+    }
+
+    it("lists each synced plan of a bound repo with unit and requirement progress", async () => {
+      const t = await seedTenant("pf-plans", "PFP");
+      const cookie = `tly_session=${await newSession(t, "member")}`;
+      const repo = await syncedRepo(t, "duketopceo/plans-demo", 2);
+      const other = await mkProject(t);
+      const views = (await portfolio(t, cookie)).json.projects!;
+      const view = views.find((x) => x.id === repo.projectId)!;
+      expect(view.plans).toHaveLength(2);
+      expect(view.plans[0]).toMatchObject({
+        repo: "duketopceo/plans-demo",
+        title: "Plan 0",
+        syncedAt: NOW,
+        units: { done: 1, total: 2 },
+        requirements: { done: 1, total: 1 },
+      });
+      expect(view.plans[1]).toMatchObject({ title: "Plan 1", units: { done: 0, total: 2 }, requirements: { done: 0, total: 1 } });
+      expect(views.find((x) => x.id === other.id)!.plans).toEqual([]);
+    });
+
+    it("does not show another workspace's plans", async () => {
+      const a = await seedTenant("pf-plans-a", "PFQ");
+      const b = await seedTenant("pf-plans-b", "PFR");
+      await syncedRepo(b, "duketopceo/plans-b", 1);
+      const r = await portfolio(a, `tly_session=${await newSession(a, "member")}`);
+      expect(r.text).not.toContain("plans-b");
+      expect(r.text).not.toContain("Plan 0");
+    });
+
+    it("issues the same number of SQL statements for 1 and for 20 synced plans", async () => {
+      const t = await seedTenant("pf-plans-qc", "PFC");
+      const cookie = `tly_session=${await newSession(t, "member")}`;
+      const count = async () => {
+        const spy = vi.spyOn(pool, "query");
+        const r = await portfolio(t, cookie);
+        const n = spy.mock.calls.length;
+        spy.mockRestore();
+        expect(r.status).toBe(200);
+        return { n, plans: r.json.projects!.reduce((sum, p) => sum + p.plans.length, 0) };
+      };
+      await syncedRepo(t, "duketopceo/qc-one", 1);
+      const one = await count();
+      await syncedRepo(t, "duketopceo/qc-many", 20);
+      const many = await count();
+      expect(one.plans).toBe(1);
+      expect(many.plans).toBe(21);
+      expect(many.n).toBe(one.n);
+    });
   });
 });

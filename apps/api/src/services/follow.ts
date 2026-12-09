@@ -45,10 +45,13 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const defaultReads = () =>
   createGithubReads({ fetch: githubApiFetch, now: () => clock.ms(), token: installationToken });
 
-let reads: GithubReads = defaultReads();
+// Follow uses only the CI, versions and clear readers; the repo-sync readers stay out of its test stubs.
+type FollowReads = Pick<GithubReads, "ci" | "versions" | "clear">;
+
+let reads: FollowReads = defaultReads();
 
 /** test hook: swap the GitHub reader (null restores the real one) */
-export function setGithubReadsForTests(replacement: GithubReads | null): void {
+export function setGithubReadsForTests(replacement: FollowReads | null): void {
   reads = replacement ?? defaultReads();
 }
 
@@ -108,11 +111,12 @@ interface RefIssue {
   projectName: string | null;
 }
 
-/** `github_pr` links on the project's issues, newest first. */
+/** `github_pr` links and repo-sync `plan_pr` evidence on the project's issues, newest first. */
 function prLinkRows(workspaceId: string, projectId: string) {
   return db
     .select({
       issueId: issueExternalRefs.issueId,
+      system: issueExternalRefs.system,
       url: issueExternalRefs.url,
       meta: issueExternalRefs.meta,
     })
@@ -121,7 +125,7 @@ function prLinkRows(workspaceId: string, projectId: string) {
     .where(
       and(
         eq(issueExternalRefs.workspaceId, workspaceId),
-        eq(issueExternalRefs.system, "github_pr"),
+        inArray(issueExternalRefs.system, ["github_pr", "plan_pr"]),
         eq(issues.projectId, projectId),
       ),
     )
@@ -369,7 +373,7 @@ export async function followCore(workspaceId: string, projectId: string): Promis
     const ref = parsePullUrl(r.url);
     if (!ref) continue;
     const meta = (r.meta ?? {}) as { title?: unknown; state?: unknown };
-    const s = meta.state;
+    const s = r.system === "plan_pr" ? "merged" : meta.state;
     const state: FollowPullRequest["state"] =
       s === "merged" || s === "closed" ? s : s === "open" || s === "draft" ? "open" : "unknown";
     addPr(ref, r.issueId, typeof meta.title === "string" && meta.title ? meta.title.slice(0, 300) : null, state);

@@ -1,5 +1,5 @@
 import { zValidator } from "@hono/zod-validator";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { Hono } from "hono";
 import { z } from "zod";
 import { db } from "../db/client.js";
@@ -7,6 +7,7 @@ import {
   githubInstallations,
   githubRepos,
   githubWebhookEvents,
+  repoPlanSources,
   teams,
 } from "../db/schema.js";
 import { config_ } from "../env.js";
@@ -28,6 +29,17 @@ import {
   getWorkspaceProject,
   fillProjectIconFromRepo,
 } from "../services/repo-projects.js";
+import {
+  ownerAllowed,
+  PENDING_RESYNC,
+  RESYNC_MIN_INTERVAL_MS,
+  syncInFlight,
+} from "../services/repo-sync-sweep.js";
+import {
+  repoListSyncFields,
+  repoSyncStatus,
+  warningCountsByRepo,
+} from "../services/repo-sync-status.js";
 import { requireWorkspace } from "./workspaces.js";
 
 const repoBodySchema = z.object({
@@ -39,6 +51,58 @@ const repoBodySchema = z.object({
     .regex(/^[A-Z][A-Z0-9]*$/)
     .optional(),
 });
+
+const syncBodySchema = z.object({
+  fullName: repoBodySchema.shape.fullName,
+  enabled: z.boolean(),
+  mode: z.enum(["dry_run", "apply"]).default("apply"),
+});
+
+const resyncBodySchema = z.object({ fullName: repoBodySchema.shape.fullName });
+
+type RepoRow = typeof githubRepos.$inferSelect;
+
+const syncState = (r: RepoRow) => ({
+  syncEnabled: r.syncEnabled,
+  syncStatus: r.syncStatus,
+  connected: r.enabled,
+  lastSyncedSha: r.lastSyncedSha,
+  syncedAt: r.syncedAt,
+  errorCode: r.syncErrorCode,
+});
+
+const runState = (r: RepoRow) => ({
+  fullName: r.fullName,
+  status: r.syncStatus,
+  lastSyncedSha: r.lastSyncedSha,
+  syncedAt: r.syncedAt,
+  errorCode: r.syncErrorCode,
+  attempts: r.syncAttempts,
+  nextSyncAt: r.nextSyncAt,
+});
+
+async function findRepo(workspaceId: string, fullName: string): Promise<RepoRow> {
+  const [row] = await db
+    .select()
+    .from(githubRepos)
+    .where(and(eq(githubRepos.workspaceId, workspaceId), eq(githubRepos.fullName, fullName)))
+    .limit(1);
+  if (!row) throw new HttpError(404, "NOT_FOUND", `repo '${fullName}' not linked`);
+  return row;
+}
+
+/** The same repo shape GET /github/repos returns, so every repo route agrees. */
+async function repoView(ws: { id: string; repoSyncAllowedOwners: readonly string[] }, row: RepoRow) {
+  const warnings = await warningCountsByRepo(ws.id);
+  return repoListSyncFields(row, ws.repoSyncAllowedOwners, warnings.get(row.id) ?? 0, clock.ms());
+}
+
+const ownerNotAllowed = (fullName: string) =>
+  new HttpError(
+    403,
+    "OWNER_NOT_ALLOWED",
+    `owner '${fullName.split("/")[0]}' is not on this workspace's repo sync allowed-owner list`,
+  );
 
 export const githubRoutes = new Hono()
   // manifest flow: self-hosters POST this to github.com/apps/new to create
@@ -201,8 +265,31 @@ export const githubRoutes = new Hono()
       .select()
       .from(githubRepos)
       .where(eq(githubRepos.workspaceId, ws.id));
-    return c.json({ repos: rows });
+    const warnings = await warningCountsByRepo(ws.id);
+    const nowMs = clock.ms();
+    return c.json({
+      repos: rows.map((r) => repoListSyncFields(r, ws.repoSyncAllowedOwners, warnings.get(r.id) ?? 0, nowMs)),
+    });
   })
+  // per-repo sync status for any member or read-scope agent key. The repo id is
+  // the github_repos uuid; an id from another workspace is a plain 404.
+  .get(
+    "/workspaces/:ws/github/repos/:repoId/status",
+    zValidator("query", z.object({ detail: z.enum(["summary", "items"]).default("summary") }), (result) => {
+      if (!result.success) {
+        throw new HttpError(400, "MALFORMED_QUERY", "detail must be summary or items");
+      }
+    }),
+    async (c) => {
+      const ws = await requireWorkspace(c);
+      const repoId = c.req.param("repoId");
+      const notFound = new HttpError(404, "NOT_FOUND", "repo not linked");
+      if (!z.string().uuid().safeParse(repoId).success) throw notFound;
+      const view = await repoSyncStatus(ws.id, repoId, c.req.valid("query").detail, clock.ms());
+      if (!view) throw notFound;
+      return c.json(view);
+    },
+  )
   .post(
     "/workspaces/:ws/github/repos/connect",
     zValidator("json", repoBodySchema),
@@ -229,7 +316,7 @@ export const githubRoutes = new Hono()
           set: { enabled: true, teamId },
         })
         .returning();
-      return c.json(row);
+      return c.json(await repoView(ws, row!));
     },
   )
   .post(
@@ -260,7 +347,7 @@ export const githubRoutes = new Hono()
         throw new HttpError(404, "NOT_FOUND", `repo '${fullName}' not linked`);
       }
       if (projectId) await fillProjectIconFromRepo(db, projectId, fullName);
-      return c.json(row);
+      return c.json(await repoView(ws, row));
     },
   )
   // dry run unless `apply: true`; `map` is repo full name -> project id
@@ -278,6 +365,107 @@ export const githubRoutes = new Hono()
       requireRole(c, "admin");
       const { map, apply } = c.req.valid("json");
       return c.json(await backfillRepoProjects(ws.id, map, apply));
+    },
+  )
+  // enable or disable roadmap sync for a linked repo (KTD11). Applying is an
+  // owner/admin human decision; any write-scoped caller, agents included, may
+  // preview with mode: dry_run. The setting survives disconnect.
+  .post(
+    "/workspaces/:ws/github/repos/sync",
+    zValidator("json", syncBodySchema),
+    async (c) => {
+      const ws = await requireWorkspace(c);
+      const { fullName, enabled, mode } = c.req.valid("json");
+      if (mode === "apply") requireRole(c, "admin");
+      const repo = await findRepo(ws.id, fullName);
+      const allowed = ownerAllowed(repo.fullName, ws.repoSyncAllowedOwners);
+
+      if (mode === "dry_run") {
+        return c.json({
+          applied: false,
+          fullName: repo.fullName,
+          ownerAllowed: allowed,
+          current: syncState(repo),
+          next: {
+            syncEnabled: enabled,
+            syncStatus: enabled ? (repo.syncEnabled ? repo.syncStatus : "never_synced") : "disabled",
+            willSync: enabled && allowed && repo.enabled,
+          },
+        });
+      }
+
+      if (enabled && !allowed) throw ownerNotAllowed(repo.fullName);
+      if (enabled === repo.syncEnabled) {
+        return c.json({ applied: true, fullName: repo.fullName, ownerAllowed: allowed, current: syncState(repo) });
+      }
+      // every enable or disable bumps the claim generation, so a run that
+      // started before it can no longer write. Re-enabling also forgets each
+      // source's blob sha: edits made to mirrored issues while sync was off
+      // are then reconciled instead of skipped as unchanged.
+      const row = await db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(githubRepos)
+          .set({
+            syncEnabled: enabled,
+            syncStatus: enabled ? "never_synced" : "disabled",
+            syncErrorCode: null,
+            syncAttempts: 0,
+            nextSyncAt: null,
+            pendingSha: enabled ? PENDING_RESYNC : null,
+            syncClaimGen: sql`${githubRepos.syncClaimGen} + 1`,
+          })
+          .where(and(eq(githubRepos.id, repo.id), eq(githubRepos.workspaceId, ws.id)))
+          .returning();
+        if (enabled) {
+          await tx
+            .update(repoPlanSources)
+            .set({ blobSha: null })
+            .where(and(eq(repoPlanSources.repoId, repo.id), eq(repoPlanSources.workspaceId, ws.id)));
+        }
+        return updated;
+      });
+      return c.json({ applied: true, fullName: repo.fullName, ownerAllowed: allowed, current: syncState(row!) });
+    },
+  )
+  // ask for a sync on the next sweep tick. Coalesces with a run in flight and
+  // with a request made inside the last minute: both return the current run.
+  .post(
+    "/workspaces/:ws/github/repos/resync",
+    zValidator("json", resyncBodySchema),
+    async (c) => {
+      const ws = await requireWorkspace(c);
+      const { fullName } = c.req.valid("json");
+      const repo = await findRepo(ws.id, fullName);
+      if (!repo.syncEnabled) {
+        throw new HttpError(409, "SYNC_DISABLED", `sync is not enabled for '${fullName}'`);
+      }
+      if (!ownerAllowed(repo.fullName, ws.repoSyncAllowedOwners)) throw ownerNotAllowed(repo.fullName);
+
+      const now = clock.now();
+      const [queued] = await db
+        .update(githubRepos)
+        .set({ pendingSha: sql`coalesce(${githubRepos.pendingSha}, ${PENDING_RESYNC})`, lastResyncAt: now })
+        .where(
+          and(
+            eq(githubRepos.id, repo.id),
+            eq(githubRepos.workspaceId, ws.id),
+            or(
+              sql`${githubRepos.lastResyncAt} is null`,
+              lte(githubRepos.lastResyncAt, new Date(now.getTime() - RESYNC_MIN_INTERVAL_MS)),
+            ),
+            or(
+              ne(githubRepos.syncStatus, "syncing"),
+              sql`${githubRepos.nextSyncAt} is null`,
+              lte(githubRepos.nextSyncAt, now),
+            ),
+          ),
+        )
+        .returning();
+      if (queued) return c.json({ ...runState(queued), queued: true, coalesced: null });
+
+      const current = await findRepo(ws.id, fullName);
+      const coalesced = syncInFlight(current, now.getTime()) ? "in_flight" : "recent";
+      return c.json({ ...runState(current), queued: false, coalesced });
     },
   )
   .post(
@@ -299,7 +487,7 @@ export const githubRoutes = new Hono()
       if (!row) {
         throw new HttpError(404, "NOT_FOUND", `repo '${fullName}' not linked`);
       }
-      return c.json(row);
+      return c.json(await repoView(ws, row));
     },
   );
 

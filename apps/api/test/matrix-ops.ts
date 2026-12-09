@@ -1,6 +1,6 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { db } from "../src/db/client.js";
-import { deviceAuthorizations } from "../src/db/schema.js";
+import { deviceAuthorizations, githubRepos } from "../src/db/schema.js";
 import { consentView, registerClient } from "../src/services/mcp-oauth.js";
 import { createAuthRequest, RESOURCE } from "../src/services/mcp-oauth.js";
 import { issueReporterHandle } from "../src/services/reporters.js";
@@ -642,6 +642,13 @@ export const OPERATIONS: Record<string, Builder> = {
   "GET /v1/workspaces/{ws}/github/install-url": get((t) => `${base(t)}/github/install-url`),
   "POST /v1/workspaces/{ws}/github/setup": simple("POST", (t) => `${base(t)}/github/setup`, { installationId: 424242 }),
   "GET /v1/workspaces/{ws}/github/repos": get((t) => `${base(t)}/github/repos`),
+  "GET /v1/workspaces/{ws}/github/repos/{repoId}/status": async (t) => {
+    const [repo] = await db
+      .insert(githubRepos)
+      .values({ workspaceId: t.ws.id, fullName: `matrix/status-${u()}`, teamId: t.team.id, enabled: true })
+      .returning();
+    return { method: "GET", path: `${base(t)}/github/repos/${repo!.id}/status?detail=items` };
+  },
   "POST /v1/workspaces/{ws}/github/repos/connect": async (t) => ({
     method: "POST",
     path: `${base(t)}/github/repos/connect`,
@@ -656,6 +663,16 @@ export const OPERATIONS: Record<string, Builder> = {
     method: "POST",
     path: `${base(t)}/github/repos/project`,
     body: { fullName: `matrix/repo-${u()}`, projectId: null },
+  }),
+  "POST /v1/workspaces/{ws}/github/repos/sync": async (t) => ({
+    method: "POST",
+    path: `${base(t)}/github/repos/sync`,
+    body: { fullName: `matrix/repo-${u()}`, enabled: true },
+  }),
+  "POST /v1/workspaces/{ws}/github/repos/resync": async (t) => ({
+    method: "POST",
+    path: `${base(t)}/github/repos/resync`,
+    body: { fullName: `matrix/repo-${u()}` },
   }),
   "POST /v1/workspaces/{ws}/github/repos/backfill": async (t) => ({
     method: "POST",

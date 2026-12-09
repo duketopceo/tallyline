@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { parsePlan } from "./plan.js";
+import { isRequirementId, parsePlan } from "./plan.js";
 
 const fixture = (name: string) =>
   readFileSync(new URL(`../fixtures/plans/${name}`, import.meta.url), "utf8");
@@ -214,3 +214,22 @@ describe("parsePlan performance on hostile input", () => {
   });
 });
 
+
+describe("parsePlan scan completeness and ids", () => {
+  it("accepts letter-suffixed requirement ids", () => {
+    expect(["R15", "R15a", "R16a"].map(isRequirementId)).toEqual([true, true, true]);
+    expect(["R", "R1ab", "U1", "R1.2"].map(isRequirementId)).toEqual([false, false, false, false]);
+  });
+
+  it("reports TRUNCATED when lines past the scan limit were dropped", () => {
+    const md = `### U1. One\n${"\n".repeat(100_050)}### U2. Late\n`;
+    const plan = parsePlan(md);
+    expect(plan.problems.map((p) => p.code)).toContain("TRUNCATED");
+    expect(parsePlan("### U1. One\n").problems).toEqual([]);
+  });
+
+  it("keeps an escaped pipe inside a unit table cell", () => {
+    const md = ["| U-ID | Title |", "|---|---|", "| U1 | A \\| B |"].join("\n");
+    expect(parsePlan(md).units[0]!.title).toBe("A | B");
+  });
+});

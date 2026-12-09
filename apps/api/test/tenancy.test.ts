@@ -112,6 +112,7 @@ const TABLE_ENDPOINTS: Record<string, { ops: string[]; reason?: string }> = {
       "POST /v1/workspaces/{ws}/projects/{id}/glitchtip/sync",
     ],
   },
+  repo_plan_sources: { ops: ["GET /v1/workspaces/{ws}/github/repos/{repoId}/status"] },
   plan_imports: {
     ops: [
       "POST /v1/workspaces/{ws}/import/plan",
@@ -132,8 +133,11 @@ const TABLE_ENDPOINTS: Record<string, { ops: string[]; reason?: string }> = {
   github_repos: {
     ops: [
       "GET /v1/workspaces/{ws}/github/repos",
+      "GET /v1/workspaces/{ws}/github/repos/{repoId}/status",
       "POST /v1/workspaces/{ws}/github/repos/connect",
       "POST /v1/workspaces/{ws}/github/repos/disconnect",
+      "POST /v1/workspaces/{ws}/github/repos/sync",
+      "POST /v1/workspaces/{ws}/github/repos/resync",
       "POST /v1/workspaces/{ws}/import/github",
     ],
   },
@@ -419,7 +423,7 @@ describe("tenancy: static coverage", () => {
     const stale = Object.keys(TABLE_ENDPOINTS).filter((t) => !tenantTables.includes(t));
     expect(missing, "tenant-scoped tables with no entry in TABLE_ENDPOINTS").toEqual([]);
     expect(stale, "TABLE_ENDPOINTS entries for tables that no longer have workspace_id").toEqual([]);
-    expect(tenantTables.length).toBe(51);
+    expect(tenantTables.length).toBe(52);
   });
 
   it("the export/purge table list (src/services/tenant-tables.ts) is exactly the tenant tables", () => {
@@ -468,7 +472,7 @@ describe("tenancy: static coverage", () => {
 });
 
 const wsOps = Object.keys(OPERATIONS).filter((op) => op.includes("{ws}"));
-const idOps = wsOps.filter((op) => /\{(id|key|mid|sid|rid)\}/.test(op));
+const idOps = wsOps.filter((op) => /\{(id|key|mid|sid|rid|repoId)\}/.test(op));
 
 describe("tenancy: slug sweep (A credentials against B's workspace)", () => {
   it.each(wsOps.flatMap((op) => ATTACKERS.map((who) => ({ op, who }))))(

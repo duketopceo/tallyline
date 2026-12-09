@@ -15,6 +15,7 @@ import { notifyUsers, staffUserIds } from "./notifications.js";
 import { queueDeliveries } from "./outbound.js";
 import { track } from "./background.js";
 import { clock } from "./clock.js";
+import { assertNotRepoOwned } from "./repo-owned.js";
 
 export interface Actor {
   type: ActorType;
@@ -144,6 +145,7 @@ export async function transitionIssue(
       .for("update");
     if (!issue) throw new NotFoundError(`issue ${key}`);
     fromState = issue.state;
+    await assertNotRepoOwned(tx, workspaceId, [issue.id], ["state"], actor);
 
     if (!canTransition(issue.state, to)) {
       throw new InvalidTransitionError(issue.state, to);
@@ -277,6 +279,9 @@ export async function moveIssueToTeam(
         projectId = null;
         milestoneId = null;
       }
+    }
+    if (milestoneId !== current.milestoneId) {
+      await assertNotRepoOwned(tx, workspaceId, [issueId], ["milestone"], actor);
     }
 
     await tx

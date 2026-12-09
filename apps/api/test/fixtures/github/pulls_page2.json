@@ -1,0 +1,4 @@
+[
+  { "number": 27, "title": "fix: U2 schema", "body": "SYNC-U2", "merged_at": "2026-01-02T10:00:00Z", "updated_at": "2026-01-02T10:00:00Z", "merge_commit_sha": "c27c27c27c27c27c27c27c27c27c27c27c27c27c", "base": { "ref": "main" } },
+  { "number": 26, "title": "old", "body": "", "merged_at": "2025-12-01T10:00:00Z", "updated_at": "2025-12-01T10:00:00Z", "merge_commit_sha": "c26c26c26c26c26c26c26c26c26c26c26c26c26c", "base": { "ref": "main" } }
+]

@@ -246,6 +246,25 @@ describe("POST /import/plan", () => {
     expect(again.body.counts).toMatchObject({ create: 0, update: 0, unchanged: 5 });
   });
 
+  it("never shares an issue another plan's unit already owns: the second unit gets its own issue and a warning", async () => {
+    await applyPlan(plan(FIVE));
+    const [owner] = (await issueRows()).filter((r) => r.title.startsWith("[KP-U3]"));
+    const other = {
+      plan: { scope: "KQ", source: { ...SOURCE, path: "docs/plans/kq.md" }, markdown: plan([["U3", "Other plan unit"]]) },
+      resolutions: { "KQ-U3": owner!.key },
+    };
+    const dry = await call({ ...req(""), ...other });
+    expect(dry.body.units[0]).toMatchObject({ unitId: "U3", action: "create" });
+    expect(dry.body.warnings.some((w) => w.includes(owner!.key) && w.includes("own issue"))).toBe(true);
+    const applied = await call({ ...req(""), ...other, mode: "apply", diffHash: dry.body.diffHash });
+    expect(applied.status).toBe(200);
+    expect(await issueRows()).toHaveLength(6);
+    const [still] = await db.select().from(issues).where(eq(issues.id, owner!.id));
+    expect(still!.title).toBe("[KP-U3] Usage guard cron");
+    const refs = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, owner!.id), eq(issueExternalRefs.system, "plan")));
+    expect(refs).toHaveLength(1);
+  });
+
   it("creates a unit resolved to `new` despite an unrelated bare-id match, and the next dry run is unchanged", async () => {
     const other = await mkIssue(t, { title: "U3 — something from another plan" });
     const res = { resolutions: { "KP-U3": "new" } };

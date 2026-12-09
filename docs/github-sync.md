@@ -5,6 +5,9 @@ GitHub, GitHub webhook events land on the tallyline issue. The link map is
 `github_issue_links` (one row per repo↔issue pair, created at intake or
 import time).
 
+> Looking for plan and roadmap sync (repo files into issues, one way)? That is a
+> separate feature: see [repo-sync.md](repo-sync.md).
+
 ## Setup
 
 The sync runs on the same GitHub App as the rest of the integration —

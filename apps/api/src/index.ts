@@ -22,6 +22,7 @@ import { sweepExpiredCycles } from "./services/cycles.js";
 import { tickCycleSchedule } from "./services/cycle-schedule.js";
 import { sweepDeliveries } from "./services/outbound.js";
 import { SYNC_INTERVAL_MS as GLITCHTIP_SYNC_MS, syncDueLinks } from "./services/glitchtip-sync.js";
+import { runLiveRepoSyncTick, SWEEP_INTERVAL_MS as REPO_SYNC_SWEEP_MS } from "./services/repo-sync-sweep.js";
 import { sweepStaleDispatches } from "./services/dispatch.js";
 import { sweepWebhookEvents } from "./services/retention.js";
 import { mailer } from "./services/mailer.js";
@@ -317,6 +318,23 @@ if (process.env.NODE_ENV !== "test") {
         glitchtipSyncing = false;
       });
   }, GLITCHTIP_SYNC_MS).unref();
+  // repo roadmap sync: every minute claim repos a push marked pending or whose
+  // backoff has elapsed; every 15 minutes also compare heads so a lost webhook
+  // is caught. Single-flight like the GlitchTip pull above.
+  let repoSyncing = false;
+  setInterval(() => {
+    if (repoSyncing) return;
+    repoSyncing = true;
+    void runLiveRepoSyncTick()
+      .catch((err) =>
+        logger.error("sweep.repo_sync_failed", {
+          error_name: err instanceof Error ? err.name : "error",
+        }),
+      )
+      .finally(() => {
+        repoSyncing = false;
+      });
+  }, REPO_SYNC_SWEEP_MS).unref();
   // webhook event retention: clear old payloads, delete old rows (daily)
   setInterval(() => {
     void sweepWebhookEvents().catch((err) =>

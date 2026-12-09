@@ -34,6 +34,75 @@ export interface ReadScope {
   workspaceId: string;
 }
 
+export type SyncReadFailure =
+  | { ok: false; reason: "rate_limited"; resetAt: string }
+  | { ok: false; reason: "error"; status: number }
+  | {
+      ok: false;
+      reason: "not_found" | "permission" | "unavailable" | "invalid_repo" | "invalid_sha" | "invalid_since" | "invalid_number" | "invalid_size";
+    };
+
+export type SyncRead<T> = ({ ok: true } & T) | SyncReadFailure;
+
+const MALFORMED: SyncReadFailure = { ok: false, reason: "error", status: 200 };
+const clampPerPage = (n?: number): number => Math.min(Math.max(Math.trunc(n ?? 100), 1), 100);
+
+export interface SyncWarning {
+  code: "file_too_large" | "too_many_plan_files" | "too_many_prs" | "tree_truncated";
+  /** human-readable; never contains a token */
+  detail: string;
+  blobSha?: string;
+}
+
+export interface DefaultBranchHead {
+  branch: string;
+  sha: string;
+}
+
+export interface PlanTreeFile {
+  path: string;
+  blobSha: string;
+  size: number;
+}
+
+export interface PlanTree {
+  files: PlanTreeFile[];
+  warnings: SyncWarning[];
+  /** false when the tree was truncated or capped, so absent paths are not proof of deletion */
+  complete: boolean;
+}
+
+export interface BlobRead {
+  /** null when the blob was refused; see warnings */
+  content: string | null;
+  size: number;
+  warnings: SyncWarning[];
+}
+
+export interface MergedPr {
+  number: number;
+  title: string;
+  body: string;
+  mergeCommitSha: string | null;
+  mergedAt: string;
+  baseRef: string;
+}
+
+export interface MergedPrs {
+  prs: MergedPr[];
+  warnings: SyncWarning[];
+}
+
+const SHA_RE = /^[0-9a-f]{7,64}$/i;
+const PLAN_PATH_RE = /^(?:docs\/plans|plans)\/[^/]+\.md$/;
+export const ROADMAP_PATH = "ROADMAP.md";
+const MAX_BLOB_BYTES = 1024 * 1024;
+const BLOB_CACHE_MAX_BYTES = 256 * 1024;
+const MAX_PLAN_FILES = 300;
+const MAX_SYNC_PRS = 1000;
+const MAX_PR_FILE_PAGES = 30;
+const IMMUTABLE_TTL_MS = 7 * 24 * 60 * 60_000;
+
 const GH_API = "https://api.github.com";
 const PENDING_TTL_MS = 60_000;
 const TERMINAL_TTL_MS = 10 * 60_000;
@@ -372,7 +441,255 @@ export function createGithubReads(deps: GithubReadDeps) {
     };
   }
 
-  return { ci, versions, clear: () => cache.clear() };
+  // ---- repo sync readers (KTD8): pinned-sha tree and blob reads, merged PRs ----
+
+  const resetKey = (scope: ReadScope, installationId: number) => key(scope, installationId, "rate-limit-reset");
+
+  function markLimited(scope: ReadScope, installationId: number, res: Response, retryMs: number): string {
+    const now = deps.now();
+    const header = Number(res.headers.get("x-ratelimit-reset"));
+    const headerMs = Number.isFinite(header) && header > 0 ? header * 1000 : Number.NaN;
+    const resetMs = !Number.isNaN(headerMs) && headerMs > now ? Math.min(headerMs, now + RATE_LIMIT_MAX_MS) : now + retryMs;
+    const window = Math.max(resetMs - now, 1000);
+    remember(limitKey(scope, installationId), true, window);
+    remember(resetKey(scope, installationId), resetMs, window);
+    return iso(resetMs);
+  }
+
+  type Requested = { ok: true; json: unknown } | SyncReadFailure;
+
+  /** One GET against a validated repo. Never throws and never carries the token. */
+  async function request(scope: ReadScope, repo: BoundRepo, path: string): Promise<Requested> {
+    const inst = repo.installationId;
+    if (recall<true>(limitKey(scope, inst))?.fresh) {
+      const resetMs = recall<number>(resetKey(scope, inst))?.value;
+      return { ok: false, reason: "rate_limited", resetAt: iso(resetMs ?? deps.now() + RATE_LIMIT_DEFAULT_MS) };
+    }
+    try {
+      const res = await get(inst, path);
+      const body = await bodyOf(res);
+      const outcome = classify(res, body.message, deps.now());
+      if (outcome.kind === "ok") return { ok: true, json: body.json };
+      if (outcome.kind === "rate-limited") {
+        return { ok: false, reason: "rate_limited", resetAt: markLimited(scope, inst, res, outcome.retryMs) };
+      }
+      if (outcome.kind === "permission") return { ok: false, reason: "permission" };
+      if (outcome.status === 404) return { ok: false, reason: "not_found" };
+      return { ok: false, reason: "error", status: outcome.status };
+    } catch {
+      return { ok: false, reason: "unavailable" };
+    }
+  }
+
+  const validRepo = (repo: BoundRepo) => REPO_RE.test(repo.fullName) && Number.isSafeInteger(repo.installationId);
+  const pathSegments = (s: string) => s.split("/").map(encodeURIComponent).join("/");
+
+  async function getDefaultBranchHead(scope: ReadScope, repo: BoundRepo): Promise<SyncRead<DefaultBranchHead>> {
+    if (!validRepo(repo)) return { ok: false, reason: "invalid_repo" };
+    const cacheKey = key(scope, repo.installationId, repo.fullName, "head");
+    const hit = recall<DefaultBranchHead>(cacheKey);
+    if (hit?.fresh) return { ok: true, ...hit.value };
+
+    const meta = await request(scope, repo, `/repos/${repo.fullName}`);
+    if (!meta.ok) return meta;
+    const branch = (meta.json as { default_branch?: unknown } | null)?.default_branch;
+    if (typeof branch !== "string" || branch === "") return MALFORMED;
+
+    const head = await request(scope, repo, `/repos/${repo.fullName}/branches/${pathSegments(branch)}`);
+    if (!head.ok) return head;
+    const sha = (head.json as { commit?: { sha?: unknown } } | null)?.commit?.sha;
+    if (typeof sha !== "string" || !SHA_RE.test(sha)) return MALFORMED;
+
+    remember<DefaultBranchHead>(cacheKey, { branch, sha }, PENDING_TTL_MS);
+    return { ok: true, branch, sha };
+  }
+
+  async function getPlanTree(scope: ReadScope, repo: BoundRepo, sha: string): Promise<SyncRead<PlanTree>> {
+    if (!validRepo(repo)) return { ok: false, reason: "invalid_repo" };
+    if (!SHA_RE.test(sha)) return { ok: false, reason: "invalid_sha" };
+    const cacheKey = key(scope, repo.installationId, repo.fullName, "tree", sha.toLowerCase());
+    const hit = recall<PlanTree>(cacheKey);
+    if (hit?.fresh) return { ok: true, ...hit.value };
+
+    const res = await request(scope, repo, `/repos/${repo.fullName}/git/trees/${sha}?recursive=1`);
+    if (!res.ok) return res;
+    const json = res.json as { tree?: unknown; truncated?: unknown } | null;
+    if (!json || !Array.isArray(json.tree)) return MALFORMED;
+
+    const warnings: SyncWarning[] = [];
+    if (json.truncated === true) {
+      warnings.push({ code: "tree_truncated", detail: "GitHub truncated the repository tree; some plan files may be missing" });
+    }
+    const plans: PlanTreeFile[] = [];
+    let roadmap: PlanTreeFile | null = null;
+    for (const raw of json.tree as Record<string, unknown>[]) {
+      if (!raw || raw.type !== "blob" || typeof raw.path !== "string" || typeof raw.sha !== "string") continue;
+      if (!SHA_RE.test(raw.sha)) continue;
+      const size = typeof raw.size === "number" && Number.isFinite(raw.size) && raw.size >= 0 ? raw.size : 0;
+      const file = { path: raw.path, blobSha: raw.sha, size };
+      if (raw.path === ROADMAP_PATH) roadmap = file;
+      else if (PLAN_PATH_RE.test(raw.path)) plans.push(file);
+    }
+    plans.sort((a, b) => a.path.localeCompare(b.path));
+    if (plans.length > MAX_PLAN_FILES) {
+      warnings.push({
+        code: "too_many_plan_files",
+        detail: `${plans.length} plan files found; only the first ${MAX_PLAN_FILES} by path are read`,
+      });
+      plans.length = MAX_PLAN_FILES;
+    }
+    const files = roadmap ? [roadmap, ...plans] : plans;
+    const complete = !warnings.some((w) => w.code === "tree_truncated" || w.code === "too_many_plan_files");
+    remember<PlanTree>(cacheKey, { files, warnings, complete }, IMMUTABLE_TTL_MS);
+    return { ok: true, files, warnings, complete };
+  }
+
+  async function getBlob(scope: ReadScope, repo: BoundRepo, blobSha: string, size: number): Promise<SyncRead<BlobRead>> {
+    if (!validRepo(repo)) return { ok: false, reason: "invalid_repo" };
+    if (!SHA_RE.test(blobSha)) return { ok: false, reason: "invalid_sha" };
+    const tooLarge = (bytes: number): SyncRead<BlobRead> => ({
+      ok: true,
+      content: null,
+      size: bytes,
+      warnings: [{ code: "file_too_large", detail: `blob ${blobSha} is ${bytes} bytes; the limit is ${MAX_BLOB_BYTES}`, blobSha }],
+    });
+    if (!Number.isFinite(size) || size < 0) return { ok: false, reason: "invalid_size" };
+    if (size > MAX_BLOB_BYTES) return tooLarge(size);
+
+    const cacheKey = key(scope, repo.installationId, repo.fullName, "blob", blobSha.toLowerCase());
+    const hit = recall<BlobRead>(cacheKey);
+    if (hit?.fresh) return { ok: true, ...hit.value };
+
+    const res = await request(scope, repo, `/repos/${repo.fullName}/git/blobs/${blobSha}`);
+    if (!res.ok) return res;
+    const json = res.json as { encoding?: unknown; size?: unknown; content?: unknown } | null;
+    const reported = typeof json?.size === "number" ? json.size : size;
+    if (reported > MAX_BLOB_BYTES) return tooLarge(reported);
+    if (!json || json.encoding !== "base64" || typeof json.content !== "string") return MALFORMED;
+
+    const value: BlobRead = {
+      content: Buffer.from(json.content, "base64").toString("utf8"),
+      size: reported,
+      warnings: [],
+    };
+    if (reported <= BLOB_CACHE_MAX_BYTES) remember<BlobRead>(cacheKey, value, IMMUTABLE_TTL_MS);
+    return { ok: true, ...value };
+  }
+
+  async function listMergedPrsSince(
+    scope: ReadScope,
+    repo: BoundRepo,
+    sinceIso: string,
+    opts: { defaultBranch: string; perPage?: number },
+  ): Promise<SyncRead<MergedPrs>> {
+    if (!validRepo(repo)) return { ok: false, reason: "invalid_repo" };
+    const sinceMs = Date.parse(sinceIso);
+    if (Number.isNaN(sinceMs)) return { ok: false, reason: "invalid_since" };
+    const perPage = clampPerPage(opts.perPage);
+
+    const prs: MergedPr[] = [];
+    const warnings: SyncWarning[] = [];
+    let scanned = 0;
+    for (let page = 1; ; page++) {
+      const res = await request(
+        scope,
+        repo,
+        `/repos/${repo.fullName}/pulls?state=closed&sort=updated&direction=desc&per_page=${perPage}&page=${page}`,
+      );
+      if (!res.ok) return res;
+      if (!Array.isArray(res.json)) return MALFORMED;
+      const items = res.json as Record<string, unknown>[];
+      let reachedOlder = false;
+      for (const p of items) {
+        scanned++;
+        const updatedMs = Date.parse(String(p.updated_at ?? ""));
+        if (!Number.isNaN(updatedMs) && updatedMs < sinceMs) reachedOlder = true;
+        const mergedAt = isoOrNull(p.merged_at);
+        const base = (p.base as { ref?: unknown } | null | undefined)?.ref;
+        if (
+          mergedAt === null ||
+          Date.parse(mergedAt) < sinceMs ||
+          base !== opts.defaultBranch ||
+          typeof p.number !== "number" ||
+          !Number.isSafeInteger(p.number)
+        ) {
+          continue;
+        }
+        prs.push({
+          number: p.number,
+          title: typeof p.title === "string" ? p.title : "",
+          body: typeof p.body === "string" ? p.body : "",
+          mergeCommitSha: typeof p.merge_commit_sha === "string" ? p.merge_commit_sha : null,
+          mergedAt,
+          baseRef: base,
+        });
+      }
+      if (reachedOlder || items.length < perPage) break;
+      if (scanned >= MAX_SYNC_PRS) {
+        warnings.push({
+          code: "too_many_prs",
+          detail: `stopped after ${scanned} closed pull requests; older merges since ${sinceIso} were not read`,
+        });
+        break;
+      }
+    }
+    return { ok: true, prs, warnings };
+  }
+
+  /** Committer date of one commit, used to bound PR evidence to the pinned plan-tree commit. */
+  async function getCommitDate(scope: ReadScope, repo: BoundRepo, sha: string): Promise<SyncRead<{ date: string }>> {
+    if (!validRepo(repo)) return { ok: false, reason: "invalid_repo" };
+    if (!SHA_RE.test(sha)) return { ok: false, reason: "invalid_sha" };
+    const cacheKey = key(scope, repo.installationId, repo.fullName, "commit-date", sha.toLowerCase());
+    const hit = recall<{ date: string }>(cacheKey);
+    if (hit?.fresh) return { ok: true, ...hit.value };
+
+    const res = await request(scope, repo, `/repos/${repo.fullName}/commits/${sha}`);
+    if (!res.ok) return res;
+    const committer = (res.json as { commit?: { committer?: { date?: unknown } } } | null)?.commit?.committer;
+    const date = isoOrNull(committer?.date);
+    if (date === null) return MALFORMED;
+    remember<{ date: string }>(cacheKey, { date }, IMMUTABLE_TTL_MS);
+    return { ok: true, date };
+  }
+
+  /** Changed filenames of one PR. Read on demand only (KTD3 tie-break). `complete` is false when the page cap truncated the list. */
+  async function listPrFiles(
+    scope: ReadScope,
+    repo: BoundRepo,
+    number: number,
+    opts: { perPage?: number } = {},
+  ): Promise<SyncRead<{ files: string[]; complete: boolean }>> {
+    if (!validRepo(repo)) return { ok: false, reason: "invalid_repo" };
+    if (!Number.isSafeInteger(number) || number < 1) return { ok: false, reason: "invalid_number" };
+    const perPage = clampPerPage(opts.perPage);
+    const files: string[] = [];
+    let complete = false;
+    for (let page = 1; page <= MAX_PR_FILE_PAGES; page++) {
+      const res = await request(scope, repo, `/repos/${repo.fullName}/pulls/${number}/files?per_page=${perPage}&page=${page}`);
+      if (!res.ok) return res;
+      if (!Array.isArray(res.json)) return MALFORMED;
+      const items = res.json as { filename?: unknown }[];
+      for (const f of items) if (typeof f?.filename === "string") files.push(f.filename);
+      if (items.length < perPage) {
+        complete = true;
+        break;
+      }
+    }
+    return { ok: true, files, complete };
+  }
+
+  return {
+    ci,
+    versions,
+    getDefaultBranchHead,
+    getPlanTree,
+    getBlob,
+    listMergedPrsSince,
+    listPrFiles,
+    getCommitDate,
+    clear: () => cache.clear(),
+  };
 }
 
 export type GithubReads = ReturnType<typeof createGithubReads>;

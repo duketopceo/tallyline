@@ -11,6 +11,7 @@ import {
 } from "../db/schema.js";
 import { HttpError } from "../lib/errors.js";
 import { clock } from "./clock.js";
+import { repoOwnedSources } from "./repo-owned.js";
 
 export interface CycleCompletion {
   cycle: typeof cycles.$inferSelect;
@@ -102,6 +103,8 @@ export async function completeCycle(
           : ("unscheduled" as const)
         : ("backlog" as const);
 
+    // repo-owned issues keep their state (KTD1): rollover only drops the cycle
+    let owned = new Map<string, unknown>();
     if (open.length > 0) {
       const ids = open.map((i) => i.id);
       if (destination === "next_cycle") {
@@ -110,18 +113,29 @@ export async function completeCycle(
           .set({ cycleId: next!.id, updatedAt: clock.now() })
           .where(inArray(issues.id, ids));
       } else {
-        await tx
-          .update(issues)
-          .set({
-            cycleId: null,
-            updatedAt: clock.now(),
-            // "backlog" rollover literally returns work to the backlog;
-            // "unscheduled" just drops the cycle pointer
-            ...(destination === "backlog"
-              ? { state: "backlog" as const }
-              : {}),
-          })
-          .where(inArray(issues.id, ids));
+        if (destination === "backlog") owned = await repoOwnedSources(tx, workspaceId, ids);
+        const movable = ids.filter((id) => !owned.has(id));
+        const pinned = ids.filter((id) => owned.has(id));
+        if (movable.length > 0) {
+          await tx
+            .update(issues)
+            .set({
+              cycleId: null,
+              updatedAt: clock.now(),
+              // "backlog" rollover literally returns work to the backlog;
+              // "unscheduled" just drops the cycle pointer
+              ...(destination === "backlog"
+                ? { state: "backlog" as const }
+                : {}),
+            })
+            .where(inArray(issues.id, movable));
+        }
+        if (pinned.length > 0) {
+          await tx
+            .update(issues)
+            .set({ cycleId: null, updatedAt: clock.now() })
+            .where(inArray(issues.id, pinned));
+        }
       }
       // per-issue audit: each moved issue carries its own rollover event
       await tx.insert(events).values(
@@ -137,7 +151,7 @@ export async function completeCycle(
             key: i.key,
             cycleId: destination === "next_cycle" ? next!.id : null,
             state:
-              destination === "backlog" ? ("backlog" as const) : i.state,
+              destination === "backlog" && !owned.has(i.id) ? ("backlog" as const) : i.state,
           },
         })),
       );

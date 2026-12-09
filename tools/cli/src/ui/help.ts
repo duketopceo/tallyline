@@ -33,6 +33,7 @@ export const GROUPS: { title: string; items: [name: string, what: string][] }[] 
     title: "Plans and agents",
     items: [
       ["import-plan", "turn a plan document into issues"],
+      ["repos", "sync a repo's plans and roadmap into Tallyline"],
       ["events", "watch the live activity feed"],
       ["session", "post progress from a running agent"],
       ["work", "run dispatched work in this repo"],

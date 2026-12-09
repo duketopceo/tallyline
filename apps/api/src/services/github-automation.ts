@@ -23,11 +23,15 @@ import {
   isAppBotSender,
   recordSyncConflict,
 } from "./github-sync.js";
+import { HttpError } from "../lib/errors.js";
 import { createIssue, transitionIssue, type Actor } from "./issues.js";
 import { queueDeliveries } from "./outbound.js";
 import { clock } from "./clock.js";
 import { parsePrReferences, prLinkState } from "./pr-links.js";
 import { recordPrMerge } from "./pr-merge-events.js";
+import { isRepoOwnedIssue } from "./repo-owned.js";
+import { markRepoSyncPending } from "./repo-sync-sweep.js";
+import { logger } from "../lib/logger.js";
 
 const SYSTEM: Actor = { type: "system", id: null };
 const KEY_PREFIX = /^([A-Za-z][A-Za-z0-9]*-\d+)/;
@@ -163,10 +167,16 @@ async function transitionTo(
   const path = findPath(current, target);
   if (!path) return;
   for (const step of path) {
-    await transitionIssue(workspaceId, key, step, SYSTEM, {
-      ...(step === path[path.length - 1] ? extra : {}),
-      via: "github",
-    });
+    try {
+      await transitionIssue(workspaceId, key, step, SYSTEM, {
+        ...(step === path[path.length - 1] ? extra : {}),
+        via: "github",
+      });
+    } catch (err) {
+      // a repo-owned issue's state comes from the repo, not from PR automation
+      if (err instanceof HttpError && err.code === "REPO_OWNED") return;
+      throw err;
+    }
   }
 }
 
@@ -477,6 +487,10 @@ async function syncEdited(
         fields: conflicts,
       },
     });
+  }
+  if (Object.keys(fields).length > 0 && (await isRepoOwnedIssue(db, repo.workspaceId, issue.id))) {
+    delete fields.title;
+    delete fields.description;
   }
   if (Object.keys(fields).length === 0) return;
 
@@ -862,6 +876,14 @@ export async function processGithubEvent(
   const repo = await repoFor(payload);
   if (!repo) return true; // untracked repo — consumed, nothing to do
   if (!(await workspaceIsLive(repo.workspaceId))) return true; // pending deletion
+
+  // roadmap sync trigger: record the commit, no network here (KTD7). Isolated
+  // so a failure never blocks the lifecycle automation below.
+  try {
+    await markRepoSyncPending(repo, eventType, payload);
+  } catch (err) {
+    logger.error("webhook.repo_sync_mark_failed", { repo_id: repo.id, error_name: err instanceof Error ? err.name : "error" });
+  }
 
   if (eventType === "push") await onPush(repo, payload);
   else if (eventType === "pull_request") {

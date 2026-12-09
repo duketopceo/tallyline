@@ -154,6 +154,9 @@ describe("repo-to-project binding", () => {
     const r = await post("/github/repos/project", { fullName: KATE, projectId: kateProject });
     expect(r.status).toBe(200);
     expect(r.body.projectId).toBe(kateProject);
+    expect(r.body).toMatchObject({ pendingShaPresent: false, stale: false, warningCount: 0 });
+    expect(r.body).toHaveProperty("ownerAllowed");
+    expect(r.body).not.toHaveProperty("pendingSha");
     const un = await post("/github/repos/project", { fullName: KATE, projectId: null });
     expect(un.body.projectId).toBeNull();
     await post("/github/repos/project", { fullName: KATE, projectId: kateProject });

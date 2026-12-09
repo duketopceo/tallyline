@@ -12,7 +12,9 @@ import {
   cycles,
   cycleVelocity,
   events,
+  githubRepos,
   invites,
+  issueExternalRefs,
   issues,
   labels,
   oauthCodes,
@@ -175,6 +177,7 @@ afterAll(async () => {
       comments,
       events,
       issues,
+      githubRepos,
       slackLinks,
       labels,
       agentKeys,
@@ -420,6 +423,47 @@ describe("cycles engine (real postgres)", () => {
     const after = await req(`/v1/workspaces/${SLUG}/issues/${issue.key}`);
     expect(after.body.cycleId).toBeNull();
     expect(after.body.state).toBe("backlog");
+  });
+
+  it("backlog rollover drops the cycle of a repo-owned issue but keeps its state", async () => {
+    const [ws] = await db.select().from(workspaces).where(eq(workspaces.slug, SLUG));
+    const c = await createCycle("ENG", { name: "Sprint owned" });
+    const owned = await createIssue({ title: "mirrored", cycleId: c.id });
+    const plain = await createIssue({ title: "plain", cycleId: c.id });
+    await db.update(issues).set({ state: "in_progress" }).where(eq(issues.key, owned.key as string));
+    await db.update(issues).set({ state: "in_progress" }).where(eq(issues.key, plain.key as string));
+    const [row] = await db.select().from(issues).where(eq(issues.key, owned.key as string));
+    await db.insert(githubRepos).values({
+      workspaceId: ws!.id,
+      installationId: 880_001,
+      repoId: 880_001,
+      fullName: "duketopceo/rollover",
+      enabled: true,
+      syncEnabled: true,
+      syncStatus: "ok",
+    });
+    await db.insert(issueExternalRefs).values({
+      workspaceId: ws!.id,
+      issueId: row!.id,
+      system: "plan",
+      externalId: "duketopceo/rollover:docs/plans/x-plan.md:U1",
+      meta: { via: "repo_sync" },
+    });
+
+    const res = await req(`/v1/workspaces/${SLUG}/cycles/${c.id}/complete`, { method: "POST" });
+    expect(res.body.destination).toBe("backlog");
+    expect(res.body.movedIssues).toBe(2);
+
+    const ownedAfter = await req(`/v1/workspaces/${SLUG}/issues/${owned.key}`);
+    expect(ownedAfter.body.cycleId).toBeNull();
+    expect(ownedAfter.body.state).toBe("in_progress");
+    const plainAfter = await req(`/v1/workspaces/${SLUG}/issues/${plain.key}`);
+    expect(plainAfter.body.cycleId).toBeNull();
+    expect(plainAfter.body.state).toBe("backlog");
+
+    const rolled = await db.select().from(events).where(eq(events.action, "rolled_over"));
+    const ownedEvent = rolled.find((e) => e.entityId === row!.id)!;
+    expect((ownedEvent.after as { state: string }).state).toBe("in_progress");
   });
 
   it("deleting a cycle unassigns its issues", async () => {

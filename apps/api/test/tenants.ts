@@ -37,6 +37,7 @@ import {
   oauthCodes,
   oauthGrants,
   planImports,
+  repoPlanSources,
   projectMilestones,
   projectUpdates,
   projects,
@@ -654,6 +655,21 @@ export async function mkPlanImport(t: Tenant, projectId: string) {
   return row!;
 }
 
+export async function mkRepoPlanSource(t: Tenant, repoId: string) {
+  const [row] = await db
+    .insert(repoPlanSources)
+    .values({
+      workspaceId: t.ws.id,
+      repoId,
+      path: "docs/plans/matrix-plan.md",
+      kind: "plan",
+      scope: "MX",
+      title: `Plan ${t.sentinel}`,
+    })
+    .returning();
+  return row!;
+}
+
 export async function mkSlackLink(t: Tenant, issueId: string) {
   const [row] = await db
     .insert(slackLinks)
@@ -748,6 +764,7 @@ export interface Entities {
   notification: Awaited<ReturnType<typeof mkNotification>>;
   usage: Awaited<ReturnType<typeof mkUsageDaily>>;
   planImport: Awaited<ReturnType<typeof mkPlanImport>>;
+  repoPlanSource: Awaited<ReturnType<typeof mkRepoPlanSource>>;
 }
 
 /** one row in every tenant-scoped table (except sessions: see newSession) */
@@ -794,6 +811,7 @@ export async function seedEntities(t: Tenant): Promise<Entities> {
   const reporterHandle = await mkReporterHandle(t, issue.id);
   await mkReporterReplyDelivery(t, issue.id, reporterHandle.id, comment.id);
   await newSession(t, "owner"); // sessions row
+  const github = await mkGithub(t, issue.id);
   return {
     issue,
     triageIssue,
@@ -821,7 +839,7 @@ export async function seedEntities(t: Tenant): Promise<Entities> {
     agentKey: await mkAgentKey(t, t.agent.id),
     token: await mkToken(t, t.people.owner.id),
     intakeCredential: await mkIntakeCredential(t, project.id),
-    github: await mkGithub(t, issue.id),
+    github,
     externalRef: await mkExternalRef(t, issue.id),
     keyAlias: await mkKeyAlias(t, issue.id),
     slackLink: await mkSlackLink(t, issue.id),
@@ -831,5 +849,6 @@ export async function seedEntities(t: Tenant): Promise<Entities> {
     notification: await mkNotification(t, t.people.owner.id, issue.id),
     usage: await mkUsageDaily(t),
     planImport: await mkPlanImport(t, project.id),
+    repoPlanSource: await mkRepoPlanSource(t, github.repo.id),
   };
 }
