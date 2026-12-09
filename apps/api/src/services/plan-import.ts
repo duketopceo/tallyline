@@ -18,13 +18,17 @@ import {
   githubIssueLinks,
   githubRepos,
   issueExternalRefs,
+  issueLabels,
   issueRelations,
   issues,
+  labels,
   planImports,
   projectMilestones,
   projects,
+  repoPlanSources,
   teams,
 } from "../db/schema.js";
+import { isRepoSyncActor } from "../lib/actor.js";
 import { HttpError } from "../lib/errors.js";
 import { track } from "./background.js";
 import { clock } from "./clock.js";
@@ -624,7 +628,7 @@ function hashOf(
 async function writeDependencyEdges(
   tx: Exec,
   ctx: ImportContext,
-  units: UnitPlan[],
+  units: { unit: { id: string; dependencies: string[] } }[],
   issueOfUnit: Map<string, string>,
 ): Promise<number> {
   const wanted: { source: string; target: string }[] = [];
@@ -929,4 +933,492 @@ export async function importPlan(ctx: ImportContext, req: PlanImportRequest): Pr
     );
   }
   return { kind: "ok", diff: result.diff };
+}
+
+// ---------------------------------------------------------------------------
+// Repo sync entry point (KTD6, KTD10). The sync worker has already derived
+// every item's desired state from the repo, so this applies it directly: no
+// dry-run hash gate, no fuzzy matching (identity is the plan ref), title and
+// description overwritten regardless of the stored content hash, and state
+// allowed to move backward. Only the in-process REPO_SYNC_ACTOR may call it.
+
+export interface SyncedPr {
+  repo: string;
+  number: number;
+  mergeSha: string | null;
+  mergedAt: string;
+}
+
+/** done: close; open: reopen a done or canceled issue, else leave; cancel_if_open: cancel unless done */
+export type SyncedDesired = "done" | "open" | "cancel_if_open";
+
+export interface SyncedItem {
+  /** external id: `repo:path:U3`, `repo:path:R2`, `repo:ROADMAP.md:<section>/<title>` */
+  refId: string;
+  kind: "unit" | "requirement" | "roadmap";
+  title: string;
+  description: string;
+  desired: SyncedDesired;
+  labels: string[];
+  /** label naming the unit's phase; other `phase:` labels on the issue are removed */
+  phaseLabel: string | null;
+  /** refIds of items this one depends on */
+  dependsOn: string[];
+  /** stable position key used to keep identity when a roadmap title changes in place */
+  fallbackKey: string | null;
+  /** full surviving PR evidence for the item (units only) */
+  prs: SyncedPr[];
+}
+
+export interface SyncedPlanInput {
+  projectId: string;
+  teamId: string;
+  repoId: string;
+  repo: string;
+  path: string;
+  sha: string;
+  kind: "plan" | "roadmap";
+  scope: string;
+  planTitle: string | null;
+  status: string | null;
+  milestoneTitle: string;
+  /** adopt a hand-made milestone with the same title (the shared `Roadmap` one) */
+  adoptMilestoneByTitle: boolean;
+  blobSha: string;
+  warnings: string[];
+  items: SyncedItem[];
+  /** write a plan_imports row (the file content changed) */
+  recordImport: boolean;
+}
+
+export interface SyncedPlanResult {
+  milestoneId: string;
+  created: number;
+  updated: number;
+  unchanged: number;
+  canceled: number;
+}
+
+export const PHASE_LABEL_PREFIX = "phase: ";
+const LABEL_COLOR = "#6b7280";
+
+const samePrs = (a: unknown, b: SyncedPr) => {
+  const m = (a ?? {}) as Record<string, unknown>;
+  return m.via === "repo_sync" && (m.mergeSha ?? null) === b.mergeSha && m.mergedAt === b.mergedAt;
+};
+
+export async function applySyncedPlan(
+  ctx: ImportContext,
+  input: SyncedPlanInput,
+): Promise<SyncedPlanResult> {
+  if (!isRepoSyncActor(ctx.actor)) {
+    throw new HttpError(403, "FORBIDDEN_ACTOR", "only the repo sync worker may apply a synced plan");
+  }
+  const ws = ctx.workspaceId;
+  const { repo, path } = input;
+  const prefix = planRefPrefix(repo, path);
+
+  const result = await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`plan-import:${ws}`}))`);
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`plan-import:${ws}:${repo}:${path}`}))`);
+
+    // the project and repo must belong to this workspace
+    const [project] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(and(eq(projects.id, input.projectId), eq(projects.workspaceId, ws)));
+    const [repoRow] = await tx
+      .select({ id: githubRepos.id })
+      .from(githubRepos)
+      .where(and(eq(githubRepos.id, input.repoId), eq(githubRepos.workspaceId, ws)));
+    if (!project || !repoRow) throw new HttpError(404, "NOT_FOUND", "project or repo not found");
+
+    // milestone: found by source, renamed when the plan title changes
+    const titleTaken = async (title: string, exceptId: string | null) => {
+      const rows = await tx
+        .select({ id: projectMilestones.id })
+        .from(projectMilestones)
+        .where(and(eq(projectMilestones.projectId, input.projectId), eq(projectMilestones.title, title)));
+      return rows.some((r) => r.id !== exceptId);
+    };
+    let [milestone] = await tx
+      .select()
+      .from(projectMilestones)
+      .where(
+        and(
+          eq(projectMilestones.projectId, input.projectId),
+          eq(projectMilestones.workspaceId, ws),
+          eq(projectMilestones.sourceRepoId, input.repoId),
+          eq(projectMilestones.sourcePath, path),
+        ),
+      );
+    if (!milestone && input.adoptMilestoneByTitle) {
+      const [hand] = await tx
+        .select()
+        .from(projectMilestones)
+        .where(
+          and(
+            eq(projectMilestones.projectId, input.projectId),
+            eq(projectMilestones.workspaceId, ws),
+            eq(projectMilestones.title, input.milestoneTitle),
+            sql`${projectMilestones.sourcePath} is null`,
+          ),
+        );
+      if (hand) {
+        [milestone] = await tx
+          .update(projectMilestones)
+          .set({ sourceRepoId: input.repoId, sourcePath: path })
+          .where(eq(projectMilestones.id, hand.id))
+          .returning();
+      }
+    }
+    const wantTitle = (await titleTaken(input.milestoneTitle, milestone?.id ?? null))
+      ? `${input.milestoneTitle} (${input.scope})`.slice(0, 200)
+      : input.milestoneTitle;
+    if (!milestone) {
+      [milestone] = await tx
+        .insert(projectMilestones)
+        .values({
+          workspaceId: ws,
+          projectId: input.projectId,
+          title: wantTitle,
+          sourceRepoId: input.repoId,
+          sourcePath: path,
+        })
+        .returning();
+    } else if (milestone.title !== wantTitle || milestone.done) {
+      [milestone] = await tx
+        .update(projectMilestones)
+        .set({ title: wantTitle, done: false })
+        .where(eq(projectMilestones.id, milestone.id))
+        .returning();
+    }
+    const milestoneId = milestone!.id;
+
+    // existing mirrored issues of this file, matched by plan ref only
+    const refRows = await tx
+      .select({
+        refId: issueExternalRefs.id,
+        externalId: issueExternalRefs.externalId,
+        meta: issueExternalRefs.meta,
+        issue: issues,
+      })
+      .from(issueExternalRefs)
+      .innerJoin(issues, and(eq(issues.id, issueExternalRefs.issueId), eq(issues.workspaceId, ws)))
+      .where(
+        and(
+          eq(issueExternalRefs.workspaceId, ws),
+          eq(issueExternalRefs.system, "plan"),
+          sql`starts_with(${issueExternalRefs.externalId}, ${prefix})`,
+        ),
+      );
+    const refByExternal = new Map(refRows.map((r) => [r.externalId, r]));
+    const wanted = new Set(input.items.map((i) => i.refId));
+    const orphans = refRows.filter((r) => !wanted.has(r.externalId));
+    const adoptable = new Map<string, (typeof refRows)[number]>();
+    for (const o of orphans) {
+      const fk = (o.meta as { fallbackKey?: string } | null)?.fallbackKey;
+      if (fk && !adoptable.has(fk)) adoptable.set(fk, o);
+    }
+
+    const issueIds = refRows.map((r) => r.issue.id);
+    const prRows = issueIds.length
+      ? await tx
+          .select()
+          .from(issueExternalRefs)
+          .where(
+            and(
+              eq(issueExternalRefs.workspaceId, ws),
+              eq(issueExternalRefs.system, "github_pr"),
+              inArray(issueExternalRefs.issueId, issueIds),
+            ),
+          )
+      : [];
+    const labelRows = issueIds.length
+      ? await tx
+          .select({ issueId: issueLabels.issueId, labelId: labels.id, name: labels.name })
+          .from(issueLabels)
+          .innerJoin(labels, and(eq(labels.id, issueLabels.labelId), eq(labels.workspaceId, ws)))
+          .where(inArray(issueLabels.issueId, issueIds))
+      : [];
+
+    const labelIds = new Map<string, string>();
+    const labelId = async (name: string) => {
+      const hit = labelIds.get(name);
+      if (hit) return hit;
+      const [found] = await tx
+        .select({ id: labels.id })
+        .from(labels)
+        .where(and(eq(labels.workspaceId, ws), eq(labels.name, name)))
+        .orderBy(asc(labels.createdAt))
+        .limit(1);
+      const id =
+        found?.id ??
+        (await tx.insert(labels).values({ workspaceId: ws, name, color: LABEL_COLOR }).returning({ id: labels.id }))[0]!
+          .id;
+      labelIds.set(name, id);
+      return id;
+    };
+
+    const now = clock.now();
+    const source = { repo, path, sha: input.sha, scope: input.scope };
+    const adoptedRefIds = new Set<string>();
+    const issueOfRef = new Map<string, string>();
+    const createdForHooks: { id: string; key: string; title: string; state: IssueState }[] = [];
+    let created = 0;
+    let updated = 0;
+    let unchanged = 0;
+    let canceled = 0;
+
+    const nextState = (cur: IssueState | null, want: SyncedDesired): IssueState => {
+      if (want === "done") return "done";
+      if (want === "cancel_if_open") return cur === null ? "canceled" : cur === "done" || cur === "canceled" ? cur : "canceled";
+      if (cur === null) return "backlog";
+      return cur === "done" || cur === "canceled" ? "backlog" : cur;
+    };
+
+    for (const item of input.items) {
+      let hit = refByExternal.get(item.refId);
+      let adopted = false;
+      if (!hit && item.fallbackKey) {
+        const o = adoptable.get(item.fallbackKey);
+        if (o) {
+          hit = o;
+          adopted = true;
+          adoptedRefIds.add(o.refId);
+          adoptable.delete(item.fallbackKey);
+        }
+      }
+      const meta = { via: "repo_sync", ...(item.fallbackKey ? { fallbackKey: item.fallbackKey } : {}) };
+      const wantedLabels = [...item.labels, ...(item.phaseLabel ? [item.phaseLabel] : [])];
+
+      let issueId: string;
+      let issueKey: string;
+      if (!hit) {
+        const state = nextState(null, item.desired);
+        const issue = await insertIssueTx(tx, {
+          workspaceId: ws,
+          teamId: input.teamId,
+          title: item.title,
+          description: item.description,
+          source: "api",
+          creator: ctx.actor,
+          state,
+          projectId: input.projectId,
+          milestoneId,
+          event: {
+            action: "imported",
+            after: (key) => ({ key, title: item.title, state, via: "repo_sync", plan: { ...source, ref: item.refId } }),
+          },
+        });
+        await tx.insert(issueExternalRefs).values({
+          workspaceId: ws,
+          issueId: issue.id,
+          system: "plan",
+          externalId: item.refId,
+          url: null,
+          contentHash: contentHash(issue.title, issue.description),
+          meta,
+        });
+        issueId = issue.id;
+        issueKey = issue.key;
+        created++;
+        createdForHooks.push({ id: issue.id, key: issue.key, title: issue.title, state: issue.state });
+      } else {
+        const e = hit.issue;
+        issueId = e.id;
+        issueKey = e.key;
+        const state = nextState(e.state, item.desired);
+        const set: Partial<typeof issues.$inferInsert> = {};
+        const before: Record<string, unknown> = {};
+        const after: Record<string, unknown> = {};
+        if (e.title !== item.title) {
+          set.title = item.title;
+          before.title = e.title;
+          after.title = item.title;
+        }
+        if ((e.description ?? "") !== item.description) set.description = item.description;
+        if (e.state !== state) {
+          set.state = state;
+          before.state = e.state;
+          after.state = state;
+        }
+        if (e.milestoneId !== milestoneId) set.milestoneId = milestoneId;
+        if (e.projectId !== input.projectId) {
+          set.projectId = input.projectId;
+          before.projectId = e.projectId;
+          after.projectId = input.projectId;
+        }
+        const prior = (hit.meta ?? {}) as { via?: string; fallbackKey?: string };
+        const metaChanged = prior.via !== "repo_sync" || (prior.fallbackKey ?? null) !== (item.fallbackKey ?? null);
+        const touched = Object.keys(set).length > 0;
+        if (touched) {
+          set.updatedAt = now;
+          await tx.update(issues).set(set).where(eq(issues.id, e.id));
+        }
+        if (touched || metaChanged || adopted) {
+          await tx
+            .update(issueExternalRefs)
+            .set({
+              ...(adopted ? { externalId: item.refId } : {}),
+              contentHash: contentHash(set.title ?? e.title, set.description ?? e.description),
+              meta,
+            })
+            .where(eq(issueExternalRefs.id, hit.refId));
+        }
+        if (touched) {
+          await tx.insert(events).values({
+            workspaceId: ws,
+            entityType: "issue",
+            entityId: e.id,
+            action: "imported",
+            actorType: ctx.actor.type,
+            actorId: ctx.actor.id,
+            before,
+            after: { ...after, via: "repo_sync", plan: { ...source, ref: item.refId } },
+          });
+          updated++;
+        } else if (metaChanged || adopted) {
+          updated++;
+        } else {
+          unchanged++;
+        }
+      }
+      issueOfRef.set(item.refId, issueId);
+
+      // PR evidence: add what is missing, drop sync-owned refs the evidence no longer supports
+      if (item.kind === "unit") {
+        const have = prRows.filter((r) => r.issueId === issueId);
+        const wantIds = new Map(item.prs.map((p) => [`${p.repo}#${p.number}:${issueKey}`, p]));
+        for (const [externalId, p] of wantIds) {
+          const row = have.find((r) => r.externalId === externalId);
+          const prMeta = { via: "repo_sync", repo: p.repo, number: p.number, mergeSha: p.mergeSha, mergedAt: p.mergedAt };
+          if (!row) {
+            await tx
+              .insert(issueExternalRefs)
+              .values({
+                workspaceId: ws,
+                issueId,
+                system: "github_pr",
+                externalId,
+                url: `https://github.com/${p.repo}/pull/${p.number}`,
+                meta: prMeta,
+              })
+              .onConflictDoNothing();
+          } else if ((row.meta as { via?: string } | null)?.via === "repo_sync" && !samePrs(row.meta, p)) {
+            await tx.update(issueExternalRefs).set({ meta: prMeta }).where(eq(issueExternalRefs.id, row.id));
+          }
+        }
+        for (const row of have) {
+          if ((row.meta as { via?: string } | null)?.via === "repo_sync" && !wantIds.has(row.externalId)) {
+            await tx.delete(issueExternalRefs).where(eq(issueExternalRefs.id, row.id));
+          }
+        }
+      }
+
+      // labels: add the wanted ones, keep everything users added, swap stale phase labels
+      const mine = labelRows.filter((l) => l.issueId === issueId);
+      for (const name of wantedLabels) {
+        if (mine.some((l) => l.name === name)) continue;
+        await tx.insert(issueLabels).values({ issueId, labelId: await labelId(name) }).onConflictDoNothing();
+      }
+      for (const l of mine) {
+        if (l.name.startsWith(PHASE_LABEL_PREFIX) && !wantedLabels.includes(l.name)) {
+          await tx
+            .delete(issueLabels)
+            .where(and(eq(issueLabels.issueId, issueId), eq(issueLabels.labelId, l.labelId)));
+        }
+      }
+    }
+
+    // mirrored issues whose item left the file: cancel the open ones, keep done ones
+    for (const o of orphans) {
+      if (adoptedRefIds.has(o.refId)) continue;
+      if (o.issue.state === "done" || o.issue.state === "canceled") continue;
+      await tx.update(issues).set({ state: "canceled", updatedAt: now }).where(eq(issues.id, o.issue.id));
+      await tx.insert(events).values({
+        workspaceId: ws,
+        entityType: "issue",
+        entityId: o.issue.id,
+        action: "imported",
+        actorType: ctx.actor.type,
+        actorId: ctx.actor.id,
+        before: { state: o.issue.state },
+        after: { state: "canceled", via: "repo_sync", reason: "item_removed", plan: source },
+      });
+      canceled++;
+    }
+
+    const units = input.items
+      .filter((i) => i.kind === "unit")
+      .map((i) => ({ unit: { id: i.refId, dependencies: i.dependsOn } }));
+    await writeDependencyEdges(tx, ctx, units, issueOfRef);
+
+    await tx
+      .insert(repoPlanSources)
+      .values({
+        workspaceId: ws,
+        repoId: input.repoId,
+        path,
+        kind: input.kind,
+        scope: input.scope,
+        blobSha: input.blobSha,
+        title: input.planTitle,
+        status: input.status,
+        milestoneId,
+        warnings: input.warnings,
+        removedAt: null,
+      })
+      .onConflictDoUpdate({
+        target: [repoPlanSources.workspaceId, repoPlanSources.repoId, repoPlanSources.path],
+        set: {
+          kind: input.kind,
+          blobSha: input.blobSha,
+          title: input.planTitle,
+          status: input.status,
+          milestoneId,
+          warnings: input.warnings,
+          removedAt: null,
+          updatedAt: now,
+        },
+      });
+
+    if (input.recordImport && input.kind === "plan") {
+      await tx.insert(planImports).values({
+        workspaceId: ws,
+        projectId: input.projectId,
+        repo,
+        path,
+        sha: input.sha,
+        title: input.planTitle,
+        units: input.items
+          .filter((i) => i.kind === "unit")
+          .map((i) => ({ id: i.refId.slice(prefix.length), title: i.title, phase: i.phaseLabel?.slice(PHASE_LABEL_PREFIX.length) ?? null })),
+        importedAt: now,
+      });
+    }
+    return { milestoneId, created, updated, unchanged, canceled, createdForHooks };
+  });
+
+  for (const i of result.createdForHooks) {
+    track(
+      queueDeliveries({
+        workspaceId: ws,
+        entityType: "issue",
+        entityId: i.id,
+        action: "created",
+        actorType: ctx.actor.type,
+        actorId: ctx.actor.id,
+        after: { key: i.key, title: i.title, state: i.state },
+        issueKey: i.key,
+      }),
+    );
+  }
+  return {
+    milestoneId: result.milestoneId,
+    created: result.created,
+    updated: result.updated,
+    unchanged: result.unchanged,
+    canceled: result.canceled,
+  };
 }

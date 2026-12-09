@@ -42,6 +42,7 @@ export const TENANT_TABLES: Record<string, TenantTablePolicy> = {
   github_repos: { export: true },
   intake_events: { export: true },
   plan_imports: { export: true },
+  repo_plan_sources: { export: true },
   // public-intake keys: hash only, never exported as usable credentials
   intake_credentials: { export: true, redact: ["key_hash"] },
   // reporter handles: capability tokens, hash only, never exported as usable

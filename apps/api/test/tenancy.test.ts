@@ -112,6 +112,11 @@ const TABLE_ENDPOINTS: Record<string, { ops: string[]; reason?: string }> = {
       "POST /v1/workspaces/{ws}/projects/{id}/glitchtip/sync",
     ],
   },
+  repo_plan_sources: {
+    ops: [],
+    reason:
+      "written only by the in-process repo sync (system actor) for a workspace's own enabled repos; read routes are registered with the repo sync status API",
+  },
   plan_imports: {
     ops: [
       "POST /v1/workspaces/{ws}/import/plan",
@@ -419,7 +424,7 @@ describe("tenancy: static coverage", () => {
     const stale = Object.keys(TABLE_ENDPOINTS).filter((t) => !tenantTables.includes(t));
     expect(missing, "tenant-scoped tables with no entry in TABLE_ENDPOINTS").toEqual([]);
     expect(stale, "TABLE_ENDPOINTS entries for tables that no longer have workspace_id").toEqual([]);
-    expect(tenantTables.length).toBe(51);
+    expect(tenantTables.length).toBe(52);
   });
 
   it("the export/purge table list (src/services/tenant-tables.ts) is exactly the tenant tables", () => {
