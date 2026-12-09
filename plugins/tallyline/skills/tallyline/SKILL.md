@@ -69,10 +69,18 @@ You cannot import history: done and in-progress state from `--evidence` needs
 a human owner/admin token, and an agent key gets `403 FORBIDDEN_HISTORICAL`.
 Do not work around it. See `docs/import.md`.
 
+## Repo-synced issues are one-way
+
+Issues mirrored from a repo's `docs/plans/*.md` or `ROADMAP.md` refuse state,
+title, description and milestone edits with `REPO_OWNED`. Edit the repo file
+instead; comments, labels and assignees still work. Enabling sync is a dry run
+by default (`enable_repo_sync`, `tallyline repos enable`) and applying needs an
+owner/admin human. See `docs/repo-sync.md`.
+
 ## Reference
 
 - Branch convention: `<KEY>-slug` — e.g. `ENG-42-rate-limit-responses`.
 - Commits: conventional (`feat:`, `fix:`) and reference the key.
-- CLI: `tallyline ready|next|claim|start|done|state|comment|create|list|search|show|triage|import-plan|events` — `--json` on everything for machine reads; `events --follow` streams the live board.
-- MCP: `whoami, list_issues, ready, get_issue, create_issue, update_issue, triage_issue, comment, claim, list_agents, list_teams, create_team, list_labels, list_projects, list_cycles, create_cycle, assign_cycle, list_events, create_project, update_project, import_plan` — setup per harness in `docs/agents.md`.
+- CLI: `tallyline ready|next|claim|start|done|state|comment|create|list|search|show|triage|import-plan|repos|events` — `--json` on everything for machine reads; `events --follow` streams the live board.
+- MCP: `whoami, list_issues, ready, get_issue, create_issue, update_issue, triage_issue, comment, claim, list_agents, list_teams, create_team, list_labels, list_projects, list_cycles, create_cycle, assign_cycle, list_events, create_project, update_project, import_plan, list_repos, get_repo_status, enable_repo_sync, link_repo_project, resync_repo` — setup per harness in `docs/agents.md`.
 - REST: `GET /openapi.json` on the API host. Errors carry `{error:{code,message}}` — surface the code, don't guess.

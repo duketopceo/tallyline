@@ -1,19 +1,19 @@
 {
   "milestones": [
     {
-      "id": "f1a770b0-cc63-4d19-ab43-3983c123629f",
-      "workspaceId": "7789b0c1-55bc-44a1-a970-4268af9668ef",
-      "projectId": "f44b1676-9878-4f02-8b44-c98952db201a",
-      "title": "Milestone tlysentinelios-contracte4dc41ee",
-      "targetDate": null,
+      "id": "0d6c5f4e-6f0a-4a77-a1d0-7a1d5a4f9e11",
+      "workspaceId": "aa7562ca-2b9f-49b3-99c0-c1bf9ea90cec",
+      "projectId": "5cf829ba-0b66-4168-b67b-48254bbb9873",
+      "title": "Beta",
+      "targetDate": "2026-12-01T00:00:00.000Z",
       "sortOrder": 0,
       "done": false,
+      "createdAt": "2026-11-04T09:56:40.390Z",
       "sourceRepoId": null,
       "sourcePath": null,
-      "createdAt": "2026-12-09T04:34:21.170Z",
       "progress": {
-        "total": 0,
-        "done": 0
+        "total": 3,
+        "done": 1
       }
     }
   ]
