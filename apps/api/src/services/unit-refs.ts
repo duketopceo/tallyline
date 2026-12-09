@@ -1,0 +1,198 @@
+// Which plan units does a merged pull request name? (KTD3, R10)
+//
+// Pure: no database, no network. Callers pass merged PRs in merge order and the
+// plans of one repo. A first call without `changedFiles` reports which PRs need
+// their changed files fetched; the caller fetches them and calls again.
+//
+// - `<SCOPE>-U<N>` or `<SCOPE> U<N>` names unit N of the plan with that scope (via "scoped")
+// - a bare `U<N>` needs a disambiguator: the body cites the plan path ("path"),
+//   only one plan in the repo has that unit ("sole_plan"), the changed files hold
+//   exactly one candidate plan ("files"), or exactly one candidate is still
+//   active, not landed or superseded ("active_plan")
+// - anything still ambiguous warns and changes nothing
+// - a PR whose body says `This reverts commit <sha>` removes the evidence of the
+//   PR with that merge sha; a later PR naming the unit again restores it
+
+export type EvidenceVia = "scoped" | "path" | "files" | "sole_plan" | "active_plan";
+
+export interface UnitRefPr {
+  number: number;
+  title: string;
+  body: string | null;
+  mergeCommitSha: string | null;
+  mergedAt: string;
+  /** omit on the first pass; supply for the PRs listed in needsChangedFiles */
+  changedFiles?: string[];
+}
+
+export interface UnitRefPlan {
+  path: string;
+  scope: string;
+  status?: string | null | undefined;
+  unitIds: string[];
+}
+
+export interface UnitEvidence {
+  prNumber: number;
+  mergeSha: string | null;
+  mergedAt: string;
+  via: EvidenceVia;
+}
+
+export interface UnitRefWarning {
+  code: "ambiguous_unit_ref" | "unknown_unit_ref";
+  prNumber: number;
+  unit: string;
+  candidates?: string[];
+}
+
+export interface UnitRefResult {
+  /** plan path -> unit id (upper-case, `U3`) -> the latest surviving evidence */
+  evidence: Record<string, Record<string, UnitEvidence>>;
+  /** PR numbers whose bare refs stay ambiguous until changed files are supplied */
+  needsChangedFiles: number[];
+  warnings: UnitRefWarning[];
+}
+
+const BARE_RE = /(?<![A-Za-z0-9_\-/.=#:@])U(\d+)(?![A-Za-z0-9_\-/])/gi;
+const REVERT_RE = /This reverts commit ([0-9a-f]{7,40})\b/gi;
+const CLOSED_STATUSES = new Set(["landed", "superseded"]);
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const unitKey = (n: string) => `U${Number(n)}`;
+
+function bareUnits(text: string): string[] {
+  const out = new Set<string>();
+  for (const m of text.matchAll(BARE_RE)) out.add(unitKey(m[1]!));
+  return [...out];
+}
+
+function scopedUnits(text: string, scope: string): string[] {
+  if (!scope) return [];
+  const re = new RegExp(String.raw`(?<![A-Za-z0-9])${escapeRe(scope)}[-\s]U(\d+)(?![A-Za-z0-9])`, "gi");
+  const out = new Set<string>();
+  for (const m of text.matchAll(re)) out.add(unitKey(m[1]!));
+  return [...out];
+}
+
+function citesPath(body: string, path: string): boolean {
+  const re = new RegExp(String.raw`(?<![A-Za-z0-9_.\-/])${escapeRe(path)}(?![A-Za-z0-9_\-])`);
+  return re.test(body);
+}
+
+function revertedShas(body: string): string[] {
+  return [...body.matchAll(REVERT_RE)].map((m) => m[1]!.toLowerCase());
+}
+
+interface Entry extends UnitEvidence {
+  plan: string;
+  unit: string;
+}
+
+export function resolveUnitRefs(prs: UnitRefPr[], plans: UnitRefPlan[]): UnitRefResult {
+  const unitsByPlan = new Map(plans.map((p) => [p.path, new Set(p.unitIds.map((u) => unitKey(u.slice(1))))]));
+  const warnings: UnitRefWarning[] = [];
+  const needsChangedFiles: number[] = [];
+  const entries: Entry[] = [];
+
+  const warn = (w: UnitRefWarning) => {
+    if (!warnings.some((x) => x.code === w.code && x.prNumber === w.prNumber && x.unit === w.unit)) {
+      warnings.push(w);
+    }
+  };
+
+  for (const pr of prs) {
+    const body = pr.body ?? "";
+    const reverts = revertedShas(body);
+    if (reverts.length > 0) {
+      for (const sha of reverts) {
+        for (let i = entries.length - 1; i >= 0; i--) {
+          const mergeSha = entries[i]!.mergeSha?.toLowerCase();
+          if (mergeSha && mergeSha.startsWith(sha)) entries.splice(i, 1);
+        }
+      }
+      continue;
+    }
+
+    const text = `${pr.title}\n${body}`;
+    const matched = new Set<string>();
+    const add = (plan: string, unit: string, via: EvidenceVia) => {
+      const key = `${plan}\u0000${unit}`;
+      if (matched.has(key)) return;
+      matched.add(key);
+      entries.push({
+        plan,
+        unit,
+        prNumber: pr.number,
+        mergeSha: pr.mergeCommitSha,
+        mergedAt: pr.mergedAt,
+        via,
+      });
+    };
+
+    const scopedHandled = new Set<string>();
+    for (const plan of plans) {
+      for (const unit of scopedUnits(text, plan.scope)) {
+        if (unitsByPlan.get(plan.path)!.has(unit)) {
+          add(plan.path, unit, "scoped");
+          scopedHandled.add(`${plan.path}\u0000${unit}`);
+        } else {
+          warn({ code: "unknown_unit_ref", prNumber: pr.number, unit });
+        }
+      }
+    }
+
+    let pendingFiles = false;
+    for (const unit of bareUnits(text)) {
+      const candidates = plans.filter((p) => unitsByPlan.get(p.path)!.has(unit));
+      if (candidates.length === 0) {
+        warn({ code: "unknown_unit_ref", prNumber: pr.number, unit });
+        continue;
+      }
+      if (candidates.some((c) => scopedHandled.has(`${c.path}\u0000${unit}`))) continue;
+
+      const cited = candidates.filter((c) => citesPath(body, c.path));
+      if (cited.length === 1) {
+        add(cited[0]!.path, unit, "path");
+        continue;
+      }
+      if (candidates.length === 1) {
+        add(candidates[0]!.path, unit, "sole_plan");
+        continue;
+      }
+      if (!pr.changedFiles) {
+        pendingFiles = true;
+        continue;
+      }
+      const files = new Set(pr.changedFiles);
+      const touched = candidates.filter((c) => files.has(c.path));
+      if (touched.length === 1) {
+        add(touched[0]!.path, unit, "files");
+        continue;
+      }
+      const active = candidates.filter((c) => !CLOSED_STATUSES.has((c.status ?? "").trim().toLowerCase()));
+      if (active.length === 1) {
+        add(active[0]!.path, unit, "active_plan");
+        continue;
+      }
+      warn({
+        code: "ambiguous_unit_ref",
+        prNumber: pr.number,
+        unit,
+        candidates: candidates.map((c) => c.path),
+      });
+    }
+    if (pendingFiles) needsChangedFiles.push(pr.number);
+  }
+
+  const evidence: UnitRefResult["evidence"] = {};
+  for (const e of entries) {
+    (evidence[e.plan] ??= {})[e.unit] = {
+      prNumber: e.prNumber,
+      mergeSha: e.mergeSha,
+      mergedAt: e.mergedAt,
+      via: e.via,
+    };
+  }
+  return { evidence, needsChangedFiles, warnings };
+}
