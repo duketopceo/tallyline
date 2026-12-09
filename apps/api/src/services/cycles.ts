@@ -103,6 +103,8 @@ export async function completeCycle(
           : ("unscheduled" as const)
         : ("backlog" as const);
 
+    // repo-owned issues keep their state (KTD1): rollover only drops the cycle
+    let owned = new Map<string, unknown>();
     if (open.length > 0) {
       const ids = open.map((i) => i.id);
       if (destination === "next_cycle") {
@@ -111,8 +113,7 @@ export async function completeCycle(
           .set({ cycleId: next!.id, updatedAt: clock.now() })
           .where(inArray(issues.id, ids));
       } else {
-        // repo-owned issues keep their state (KTD1): rollover only drops the cycle
-        const owned = destination === "backlog" ? await repoOwnedSources(tx, workspaceId, ids) : new Map();
+        if (destination === "backlog") owned = await repoOwnedSources(tx, workspaceId, ids);
         const movable = ids.filter((id) => !owned.has(id));
         const pinned = ids.filter((id) => owned.has(id));
         if (movable.length > 0) {
@@ -150,7 +151,7 @@ export async function completeCycle(
             key: i.key,
             cycleId: destination === "next_cycle" ? next!.id : null,
             state:
-              destination === "backlog" ? ("backlog" as const) : i.state,
+              destination === "backlog" && !owned.has(i.id) ? ("backlog" as const) : i.state,
           },
         })),
       );

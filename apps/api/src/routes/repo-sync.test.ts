@@ -151,6 +151,27 @@ describe("syncRepo", () => {
     expect(left).toHaveLength(0);
   });
 
+  it("a GitHub UI revert (Reverts owner/repo#N) clears stored evidence and is not evidence itself", async () => {
+    fake.prs = [
+      mergedPr({ number: 40, title: "feat: thing (U3)", body: `touches ${X}`, mergedAt: "2026-12-03T00:00:00.000Z" }),
+    ];
+    fake.prFiles.set(40, [X]);
+    await sync();
+    expect((await byTitle("[X-U3]")).state).toBe("done");
+    fake.prs = [
+      ...fake.prs,
+      mergedPr({ number: 41, title: 'Revert "feat: thing (U3)"', body: `Reverts ${REPO}#40`, mergedAt: "2026-12-05T12:00:00.000Z" }),
+    ];
+    fake.head = "b".repeat(40);
+    deps = { ...deps, clock: { ms: () => Date.parse("2026-12-06T00:00:00.000Z"), now: () => new Date("2026-12-06T00:00:00.000Z") } };
+    const res = await sync();
+    expect(res.status).toBe("ok");
+    const u3 = await byTitle("[X-U3]");
+    expect(u3.state).toBe("backlog");
+    const prRefs = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, u3.id), eq(issueExternalRefs.system, "github_pr")));
+    expect(prRefs).toHaveLength(0);
+  });
+
   it("creates titled issues with requirement and phase labels, plan-ref identity and dependencies", async () => {
     fake.files.set(
       X,
@@ -276,6 +297,54 @@ describe("syncRepo", () => {
     expect(src.map((s) => s.path).sort()).toEqual([NEW, Y].sort());
     const [m] = await db.select().from(projectMilestones).where(eq(projectMilestones.id, src.find((s) => s.path === NEW)!.milestoneId!));
     expect(m!.sourcePath).toBe(NEW);
+  });
+
+  it("a truncated tree cancels nothing and skips removals and rename detection", async () => {
+    await sync();
+    const before = await byTitle("[X-U2]");
+    fake.files.delete(X);
+    fake.treeWarnings = [{ code: "tree_truncated", detail: "GitHub truncated the repository tree" }];
+    const res = await sync();
+    expect(res.counts.removed).toBe(0);
+    expect(res.counts.canceled).toBe(0);
+    expect(res.warnings.join("\n")).toContain("tree_truncated");
+    expect((await byTitle("[X-U2]")).state).toBe(before.state);
+    expect((await sources()).find((s) => s.path === X)!.removedAt).toBeNull();
+    fake.treeWarnings = [];
+    const full = await sync();
+    expect(full.counts.removed).toBe(1);
+    expect((await byTitle("[X-U2]")).state).toBe("canceled");
+  });
+
+  it("a capped tree (too_many_plan_files) also cancels nothing", async () => {
+    await sync();
+    fake.files.delete(X);
+    fake.treeWarnings = [{ code: "too_many_plan_files", detail: "capped" }];
+    const res = await sync();
+    expect(res.counts.removed).toBe(0);
+    expect((await byTitle("[X-U2]")).state).toBe("backlog");
+  });
+
+  it("a rename onto a previously removed path keeps the renamed issue identities", async () => {
+    await sync();
+    const before = await byTitle("[X-U2]");
+    fake.files.delete(Y);
+    await sync();
+    expect((await sources()).find((s) => s.path === Y)!.removedAt).not.toBeNull();
+    fake.files.set(Y, fake.files.get(X)!);
+    fake.files.delete(X);
+    const res = await sync();
+    expect(res.status).toBe("ok");
+    expect(res.counts.renamed).toBe(1);
+    const after = (await allIssues()).find((i) => i.id === before.id)!;
+    expect(after.state).toBe("backlog");
+    const refs = await db.select().from(issueExternalRefs).where(and(eq(issueExternalRefs.issueId, before.id), eq(issueExternalRefs.system, "plan")));
+    expect(refs[0]!.externalId).toBe(`${REPO}:${Y}:U2`);
+    const live = (await sources()).find((s) => s.path === Y)!;
+    expect(live.removedAt).toBeNull();
+    const milestones = await db.select().from(projectMilestones).where(and(eq(projectMilestones.sourceRepoId, repoId), eq(projectMilestones.sourcePath, Y)));
+    expect(milestones).toHaveLength(1);
+    expect(milestones[0]!.id).toBe(live.milestoneId);
   });
 
   it("a roadmap-only repo gets a Roadmap milestone and no unit issues", async () => {

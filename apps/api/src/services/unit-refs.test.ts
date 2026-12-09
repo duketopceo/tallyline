@@ -138,6 +138,22 @@ describe("resolveUnitRefs", () => {
     expect(resolveUnitRefs([orig, revert], plans).evidence[P]?.U3?.prNumber).toBe(52);
   });
 
+  it("a GitHub UI revert body (Reverts owner/repo#N) negates PR N and is never evidence itself", () => {
+    const plans = [plan(P, "KP", ["U3"])];
+    const orig = pr({ number: 60, title: "feat: (U3)" });
+    const revert = pr({ number: 61, title: 'Revert "feat: (U3)"', body: "Reverts duketopceo/kate#60" });
+    expect(resolveUnitRefs([orig, revert], plans, "duketopceo/kate").evidence).toEqual({});
+    const reland = pr({ number: 62, title: "feat: (U3) again" });
+    expect(resolveUnitRefs([orig, revert, reland], plans, "duketopceo/kate").evidence[P]?.U3?.prNumber).toBe(62);
+  });
+
+  it("a Reverts body naming another repo leaves evidence in place", () => {
+    const plans = [plan(P, "KP", ["U3"])];
+    const orig = pr({ number: 63, title: "feat: (U3)" });
+    const revert = pr({ number: 64, title: 'Revert "other"', body: "Reverts someone/else#63" });
+    expect(resolveUnitRefs([orig, revert], plans, "duketopceo/kate").evidence[P]?.U3?.prNumber).toBe(63);
+  });
+
   it("matches several units in one title", () => {
     const r = resolveUnitRefs([pr({ number: 10, title: "feat: x (U2, U3)" })], [plan(P, "KP", ["U1", "U2", "U3"])]);
     expect(Object.keys(r.evidence[P] ?? {}).sort()).toEqual(["U2", "U3"]);

@@ -371,6 +371,7 @@ describe("getPlanTree", () => {
     expect(r.files.map((f) => f.path).sort()).toEqual(["ROADMAP.md", "docs/plans/a.md", "plans/b.md"]);
     expect(r.files.find((f) => f.path === "docs/plans/a.md")).toEqual({ path: "docs/plans/a.md", blobSha: BLOB, size: 1200 });
     expect(r.warnings).toEqual([]);
+    expect(r.complete).toBe(true);
     expect(http.calls).toHaveLength(1);
     expect(http.calls[0]!.url).toContain(`/git/trees/${SHA}?recursive=1`);
   });
@@ -407,12 +408,14 @@ describe("getPlanTree", () => {
     expect(r.files).toHaveLength(301);
     expect(r.files.some((f) => f.path === "ROADMAP.md")).toBe(true);
     expect(r.warnings.map((w) => w.code)).toEqual(["too_many_plan_files"]);
+    expect(r.complete).toBe(false);
   });
 
   it("warns when GitHub truncated the tree", async () => {
     const { reads } = setup([{ match: /\/git\/trees\//, body: { sha: SHA, truncated: true, tree: [] } }]);
     const r = await reads.getPlanTree(scope, repo, SHA);
     expect(r.ok && r.warnings.map((w) => w.code)).toEqual(["tree_truncated"]);
+    expect(r.ok && r.complete).toBe(false);
   });
 
   it("rejects a sha that is not hex", async () => {

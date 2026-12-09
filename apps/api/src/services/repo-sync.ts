@@ -44,6 +44,7 @@ import {
   CLOSED_STATUSES,
   normStatus,
   resolveUnitRefs,
+  revertedPrNumbers,
   revertedShas,
   type UnitRefPlan,
   type UnitRefPr,
@@ -352,12 +353,33 @@ async function movePlanSource(repo: RepoRow, row: SourceRow, newPath: string, no
       .where(and(eq(repoPlanSources.id, row.id), eq(repoPlanSources.workspaceId, ws)));
     await tx
       .update(projectMilestones)
+      .set({ sourceRepoId: null, sourcePath: null })
+      .where(
+        and(
+          eq(projectMilestones.workspaceId, ws),
+          eq(projectMilestones.sourceRepoId, repo.id),
+          eq(projectMilestones.sourcePath, newPath),
+        ),
+      );
+    await tx
+      .update(projectMilestones)
       .set({ sourcePath: newPath })
       .where(
         and(
           eq(projectMilestones.workspaceId, ws),
           eq(projectMilestones.sourceRepoId, repo.id),
           eq(projectMilestones.sourcePath, row.path),
+        ),
+      );
+    const archivedPrefix = planRefPrefix(repo.fullName, `${newPath}@removed-${now.getTime()}`);
+    await tx
+      .update(issueExternalRefs)
+      .set({ externalId: sql`${archivedPrefix} || substr(${issueExternalRefs.externalId}, ${newPrefix.length + 1})` })
+      .where(
+        and(
+          eq(issueExternalRefs.workspaceId, ws),
+          eq(issueExternalRefs.system, "plan"),
+          sql`starts_with(${issueExternalRefs.externalId}, ${newPrefix})`,
         ),
       );
     await tx
@@ -521,7 +543,10 @@ export async function syncRepo(
   const rowByPath = new Map(sourceRows.map((r) => [r.path, r]));
   const treeByPath = new Map(tree.files.map((f) => [f.path, f]));
 
-  const removedRows = sourceRows.filter((r) => r.removedAt === null && !treeByPath.has(r.path));
+  // a truncated or capped tree cannot prove a path is gone: no removals, no rename detection
+  const removedRows = tree.complete
+    ? sourceRows.filter((r) => r.removedAt === null && !treeByPath.has(r.path))
+    : [];
   const addedFiles = tree.files.filter((f) => {
     const row = rowByPath.get(f.path);
     return !row || row.removedAt !== null;
@@ -651,7 +676,7 @@ export async function syncRepo(
       mergedAt: p.mergedAt,
     });
     let refPrs = windowPrs.map(toRef);
-    let resolved = resolveUnitRefs(refPrs, matcherPlans);
+    let resolved = resolveUnitRefs(refPrs, matcherPlans, repo.fullName);
     if (resolved.needsChangedFiles.length > 0) {
       const files = new Map<number, string[]>();
       for (const n of resolved.needsChangedFiles.slice(0, MAX_PR_FILE_LOOKUPS)) {
@@ -660,7 +685,7 @@ export async function syncRepo(
         files.set(n, pf.files);
       }
       refPrs = refPrs.map((p) => (files.has(p.number) ? { ...p, changedFiles: files.get(p.number)! } : p));
-      resolved = resolveUnitRefs(refPrs, matcherPlans);
+      resolved = resolveUnitRefs(refPrs, matcherPlans, repo.fullName);
     }
     evidence = resolved.evidence;
     for (const w of resolved.warnings) {
@@ -677,6 +702,7 @@ export async function syncRepo(
   // surviving evidence per plan unit = stored evidence minus reverts, plus this window's
   const stored = await loadStoredEvidence(repo);
   const revertShas = windowPrs.flatMap((p) => revertedShas(p.body));
+  const revertedPrs = new Set(windowPrs.flatMap((p) => revertedPrNumbers(p.body, repo.fullName)));
   const finalPrs = new Map<string, Map<string, SyncedPr[]>>();
   const dirtyPaths = new Set<string>();
   for (const plan of matcherPlans) {
@@ -684,7 +710,11 @@ export async function syncRepo(
     const storedPath = stored.get(renamedTo.get(plan.path)?.path ?? plan.path);
     for (const unitId of plan.unitIds) {
       const prior = storedPath?.get(unitId) ?? [];
-      const keep = prior.filter((p) => !(p.mergeSha && revertShas.some((s) => p.mergeSha!.toLowerCase().startsWith(s))));
+      const keep = prior.filter(
+        (p) =>
+          !(p.mergeSha && revertShas.some((s) => p.mergeSha!.toLowerCase().startsWith(s))) &&
+          !(p.repo.toLowerCase() === repo.fullName.toLowerCase() && revertedPrs.has(p.number)),
+      );
       const fresh = evidence[plan.path]?.[unitId];
       const merged = new Map<number, SyncedPr>(keep.map((p) => [p.number, p]));
       if (fresh) {

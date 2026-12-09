@@ -68,6 +68,8 @@ export interface PlanTreeFile {
 export interface PlanTree {
   files: PlanTreeFile[];
   warnings: SyncWarning[];
+  /** false when the tree was truncated or capped, so absent paths are not proof of deletion */
+  complete: boolean;
 }
 
 export interface BlobRead {
@@ -537,8 +539,9 @@ export function createGithubReads(deps: GithubReadDeps) {
       plans.length = MAX_PLAN_FILES;
     }
     const files = roadmap ? [roadmap, ...plans] : plans;
-    remember<PlanTree>(cacheKey, { files, warnings }, IMMUTABLE_TTL_MS);
-    return { ok: true, files, warnings };
+    const complete = !warnings.some((w) => w.code === "tree_truncated" || w.code === "too_many_plan_files");
+    remember<PlanTree>(cacheKey, { files, warnings, complete }, IMMUTABLE_TTL_MS);
+    return { ok: true, files, warnings, complete };
   }
 
   async function getBlob(scope: ReadScope, repo: BoundRepo, blobSha: string, size: number): Promise<SyncRead<BlobRead>> {

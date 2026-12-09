@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { db } from "../db/client.js";
-import { issueExternalRefs, issues } from "../db/schema.js";
+import { githubRepos, issueExternalRefs, issues } from "../db/schema.js";
 import { isRepoSyncActor } from "../lib/actor.js";
 import { HttpError } from "../lib/errors.js";
 import type { Actor } from "./issues.js";
@@ -10,6 +10,9 @@ import { parsePlanRefId } from "./plan-ref.js";
 // external ref the repo sync wrote (meta.via = "repo_sync"). The sync owns its
 // state, title, description and milestone; labels, assignees, comments and the
 // rest stay user-owned. The guard lives here so every write path shares it.
+// Ownership lasts only while the source repo (matched by full name inside the
+// same workspace) is enabled and sync_enabled: turning sync off releases the
+// lock, turning it back on restores it.
 
 export type OwnedField = "state" | "title" | "description" | "milestone";
 
@@ -38,6 +41,15 @@ export async function repoOwnedSources(
     .select({ issueId: issueExternalRefs.issueId, externalId: issueExternalRefs.externalId, key: issues.key })
     .from(issueExternalRefs)
     .innerJoin(issues, eq(issues.id, issueExternalRefs.issueId))
+    .innerJoin(
+      githubRepos,
+      and(
+        eq(githubRepos.workspaceId, issueExternalRefs.workspaceId),
+        sql`lower(${githubRepos.fullName}) = lower(split_part(${issueExternalRefs.externalId}, ':', 1))`,
+        eq(githubRepos.enabled, true),
+        eq(githubRepos.syncEnabled, true),
+      ),
+    )
     .where(
       and(
         eq(issueExternalRefs.workspaceId, workspaceId),

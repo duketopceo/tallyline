@@ -4,19 +4,25 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { app } from "../index.js";
 import { db } from "../db/client.js";
 import {
+  events,
   githubInstallations,
+  githubIssueLinks,
   githubRepos,
   issueExternalRefs,
   issueLabels,
+  issueSuggestions,
   issues,
   labels,
   projectMilestones,
   projects,
+  workflowDefinitions,
   workspaces,
 } from "../db/schema.js";
 import { REPO_SYNC_ACTOR } from "../lib/actor.js";
 import { resetClock, setClock } from "../services/clock.js";
 import { transitionIssue } from "../services/issues.js";
+import { evaluateIssueCreatedLoops } from "../services/loops.js";
+import { settleBackground } from "../services/background.js";
 import { PENDING_RESYNC, runRepoSyncTick } from "../services/repo-sync-sweep.js";
 import type { RepoSyncDeps } from "../services/repo-sync.js";
 import { fakeRepo, type FakeRepo } from "../../test/fake-repo-reads.js";
@@ -237,11 +243,15 @@ describe("sweep", () => {
   it("a disconnected repo keeps sync_enabled, is skipped, and resumes after reconnect", async () => {
     const off = await call("/github/repos/disconnect", { fullName: REPO });
     expect(off.status).toBe(200);
+    expect(off.body).toMatchObject({ fullName: REPO, enabled: false, pendingShaPresent: false, ownerAllowed: true, warningCount: 0 });
+    expect(off.body).not.toHaveProperty("pendingSha");
     expect((await repoRow()).syncEnabled).toBe(true);
     await setRepo({ pendingSha: HEAD });
     expect((await tick()).synced).toBe(0);
     const on = await call("/github/repos/connect", { fullName: REPO });
     expect(on.status).toBe(200);
+    expect(on.body).toMatchObject({ fullName: REPO, enabled: true, pendingShaPresent: true, ownerAllowed: true });
+    expect(on.body).not.toHaveProperty("pendingSha");
     expect((await repoRow()).syncEnabled).toBe(true);
     expect((await tick()).synced).toBe(1);
   });
@@ -269,6 +279,21 @@ describe("sweep", () => {
     row = await repoRow();
     expect(row.syncAttempts).toBe(0);
     expect(row.syncStatus).toBe("ok");
+  });
+
+  it("a tick failure at 40 prior attempts caps the backoff instead of overflowing", async () => {
+    await setRepo({ pendingSha: HEAD, syncAttempts: 40 });
+    const reads = {
+      ...fake.reads,
+      getDefaultBranchHead: async (): Promise<never> => {
+        throw new Error("boom");
+      },
+    };
+    const res = await runRepoSyncTick({ reads, clock: at(NOW) }, new Date(NOW), { reconcile: false, workspaceId: t.ws.id });
+    expect(res.failed).toBe(1);
+    const row = await repoRow();
+    expect(row.syncAttempts).toBe(41);
+    expect(row.nextSyncAt!.getTime()).toBe(NOW + 60 * 60_000);
   });
 
   it("a read failure from GitHub backs off the same way", async () => {
@@ -496,6 +521,115 @@ describe("REPO_OWNED guard", () => {
     expect(after).toMatchObject({ state: before.state, title: before.title, description: before.description });
   });
 
+  it("accepting a duplicate suggestion on a repo-owned issue is refused with REPO_OWNED", async () => {
+    const other = await byPrefix("[X-U2]");
+    const [sug] = await db
+      .insert(issueSuggestions)
+      .values({ workspaceId: t.ws.id, issueId, kind: "duplicate", suggestedValue: other.id, reason: "looks alike" })
+      .returning();
+    const r = await call(`/issues/${key}/suggestions/${sug!.id}`, { state: "accepted" }, "owner_pat", t, "PATCH");
+    expectOwned(r);
+    const [after] = await db.select().from(issueSuggestions).where(eq(issueSuggestions.id, sug!.id));
+    expect(after!.state).toBe("pending");
+    expect((await row()).state).not.toBe("duplicate");
+    const dismissed = await call(`/issues/${key}/suggestions/${sug!.id}`, { state: "dismissed" }, "owner_pat", t, "PATCH");
+    expect(dismissed.status).toBe(200);
+  });
+
+  it("a workflow set_field skips title and description of a repo-owned issue but applies other fields", async () => {
+    await db.insert(workflowDefinitions).values({
+      workspaceId: t.ws.id,
+      name: "retitle",
+      trigger: "issue.created",
+      condition: {},
+      action: { type: "set_field", fields: { title: "workflow title", description: "workflow body", priority: "urgent" } },
+    });
+    const before = await row();
+    const plain = (
+      await db
+        .insert(issues)
+        .values({ workspaceId: t.ws.id, teamId: t.team.id, key: "RST-9201", number: 9201, title: "plain wf", state: "backlog" })
+        .returning()
+    )[0]!;
+    expect(await evaluateIssueCreatedLoops({ workspaceId: t.ws.id, issue: before })).toBe(1);
+    expect(await evaluateIssueCreatedLoops({ workspaceId: t.ws.id, issue: plain })).toBe(1);
+    expect(await row()).toMatchObject({ title: before.title, description: before.description, priority: "urgent" });
+    const [plainAfter] = await db.select().from(issues).where(eq(issues.id, plain.id));
+    expect(plainAfter).toMatchObject({ title: "workflow title", description: "workflow body" });
+  });
+
+  it("an inbound GitHub issues.edited does not overwrite a repo-owned issue", async () => {
+    const before = await row();
+    const [link] = await db
+      .insert(githubIssueLinks)
+      .values({ workspaceId: t.ws.id, repoId, ghIssueId: 880_011, ghIssueNumber: 11, issueId, ghState: "open" })
+      .returning();
+    const status = await hook("issues", {
+      action: "edited",
+      issue: { id: link!.ghIssueId, number: 11, title: "hijacked title", body: "hijacked body", html_url: `https://github.com/${REPO}/issues/11` },
+      changes: { title: { from: before.title }, body: { from: before.description } },
+      sender: { login: "octocat" },
+    });
+    expect(status).toBe(200);
+    await settleBackground();
+    const after = await row();
+    expect(after.title).toBe(before.title);
+    expect(after.description).toBe(before.description);
+    const edited = await db.select().from(events).where(and(eq(events.entityId, issueId), eq(events.action, "edited")));
+    expect(edited).toHaveLength(0);
+  });
+
+  it("a merged PR on the issue's branch leaves a repo-owned issue's state unchanged without error", async () => {
+    const before = await row();
+    const status = await hook("pull_request", {
+      action: "closed",
+      pull_request: {
+        number: 77,
+        merged: true,
+        title: "feat: first unit",
+        html_url: `https://github.com/${REPO}/pull/77`,
+        merge_commit_sha: NEWER,
+        head: { ref: `${key}-first-unit` },
+        base: { ref: "develop" },
+      },
+    });
+    expect(status).toBe(200);
+    await settleBackground();
+    const after = await row();
+    expect(after.state).toBe(before.state);
+    const moved = await db.select().from(events).where(and(eq(events.entityId, issueId), eq(events.action, "state_changed")));
+    expect(moved).toHaveLength(0);
+  });
+
+  it("bulk update refuses a project move of a repo-owned issue and changes nothing", async () => {
+    const before = await row();
+    const plain = (
+      await db
+        .insert(issues)
+        .values({ workspaceId: t.ws.id, teamId: t.team.id, key: "RST-9101", number: 9101, title: "plain bulk", state: "backlog" })
+        .returning()
+    )[0]!;
+    const [p] = await db.insert(projects).values({ workspaceId: t.ws.id, name: "Bulk target" }).returning();
+    const r = await call("/issues/bulk", { ids: [issueId, plain.id], projectId: p!.id }, "owner_pat");
+    expectOwned(r);
+    expect((await row()).projectId).toBe(before.projectId);
+    const [plainAfter] = await db.select().from(issues).where(eq(issues.id, plain.id));
+    expect(plainAfter!.projectId).toBeNull();
+    const ok = await call("/issues/bulk", { ids: [plain.id], projectId: p!.id }, "owner_pat");
+    expect(ok.status).toBe(200);
+  });
+
+  it("a PATCH echoing the unchanged title, description and state succeeds; changing one is refused", async () => {
+    const before = await row();
+    const echo = await patch({ title: before.title, description: before.description, state: before.state, priority: "high" });
+    expect(echo.status).toBe(200);
+    expect((await row()).priority).toBe("high");
+    expectOwned(await patch({ title: before.title, description: "changed" }));
+    expectOwned(await patch({ title: before.title, state: "todo" }));
+    expectOwned(await patch({ milestoneId: null, title: "x" }));
+    expect(await row()).toMatchObject({ title: before.title, description: before.description, state: before.state });
+  });
+
   it("manual import_plan cannot overwrite a repo-owned issue", async () => {
     const [project] = await db.select().from(projects).where(eq(projects.id, (await row()).projectId!));
     const markdown = ["# X plan", "", "## Implementation Units", "", "### U1. A manual rename", "", "**Goal:** Different.", ""].join("\n");
@@ -521,6 +655,37 @@ describe("REPO_OWNED guard", () => {
     await setRepo({ pendingSha: NEWER });
     expect((await tick()).synced).toBe(1);
     expect((await row()).title).toBe("[X-U1] First unit renamed");
+  });
+
+  it("disabling sync releases the lock, and re-enabling restores it", async () => {
+    await setRepo({ syncEnabled: false, syncStatus: "disabled" });
+    const free = await patch({ title: "edited while sync is off", state: "todo" });
+    expect(free.status).toBe(200);
+    expect((await row()).title).toBe("edited while sync is off");
+    await setRepo({ syncEnabled: true });
+    expectOwned(await patch({ title: "edited again" }));
+    expect((await row()).title).toBe("edited while sync is off");
+  });
+
+  it("a disconnected repo (enabled false) also releases the lock", async () => {
+    await setRepo({ enabled: false });
+    expect((await patch({ title: "free" })).status).toBe(200);
+  });
+
+  it("a repo with the same name in another workspace does not own this workspace's issue", async () => {
+    const other = await seedTenant("rst2", "RS2");
+    await db.insert(githubRepos).values({
+      workspaceId: other.ws.id,
+      installationId: INSTALLATION + 900,
+      repoId: GH_REPO_ID + 900,
+      fullName: REPO,
+      teamId: other.team.id,
+      enabled: true,
+      syncEnabled: true,
+      syncStatus: "never_synced",
+    });
+    await setRepo({ syncEnabled: false, syncStatus: "disabled" });
+    expect((await patch({ title: "still free" })).status).toBe(200);
   });
 
   it("an issue without a sync-owned plan ref stays fully editable", async () => {

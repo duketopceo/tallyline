@@ -680,6 +680,7 @@ export const extraPaths: Record<string, PathItem> = {
       responses: {
         "200": { description: "Number updated" },
         "404": { description: "An issue is not in the workspace" },
+        "409": { description: "REPO_OWNED: moving a repo-mirrored issue to another project would strand its milestone; edit the plan file in the repo instead (not a stale write, no retry). Nothing is changed" },
         "422": { description: "Invalid project or labels" },
       },
     },
@@ -785,7 +786,7 @@ export const extraPaths: Record<string, PathItem> = {
         "413": { description: "Body over 2MB" },
         "403": { description: "Historical state from a non-owner/admin or agent credential" },
         "404": { description: "Project or team not found" },
-        "409": { description: "STALE_DIFF: the diff changed since the dry run; body carries the new diff" },
+        "409": { description: "STALE_DIFF: the diff changed since the dry run; body carries the new diff. Or REPO_OWNED: the apply would change a repo-mirrored issue (not a stale diff, no retry)" },
         "422": { description: "NO_UNITS, PLAN_TOO_LARGE, UNKNOWN_RESOLUTION, DUPLICATE_MATCH or INVALID_EVIDENCE" },
       },
     },
@@ -1287,6 +1288,7 @@ export const extraPaths: Record<string, PathItem> = {
       responses: {
         "200": { description: "Updated suggestion" },
         "404": { description: "Suggestion not found" },
+        "409": { description: "REPO_OWNED: a repo-mirrored issue's state, title, description or milestone cannot change here; edit the plan file in the repo (not a stale write, no retry); accepting a duplicate suggestion changes state" },
       },
     },
   },
@@ -1314,7 +1316,7 @@ export const extraPaths: Record<string, PathItem> = {
       }),
       responses: {
         "201": { description: "Relation created" },
-        "409": { description: "Self-relation or blocks cycle" },
+        "409": { description: "Self-relation, blocks cycle, or REPO_OWNED: a repo-mirrored issue's state, title, description or milestone cannot change here; edit the plan file in the repo (not a stale write, no retry); a duplicate relation changes state" },
       },
     },
   },

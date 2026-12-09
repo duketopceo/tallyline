@@ -127,7 +127,7 @@ async function failTick(repoId: string, workspaceId: string, nowMs: number): Pro
       syncStatus: "failed",
       syncErrorCode: "tick_error",
       syncAttempts: sql`${githubRepos.syncAttempts} + 1`,
-      nextSyncAt: sql`${new Date(nowMs).toISOString()}::timestamptz + make_interval(mins => least(power(2, ${githubRepos.syncAttempts} + 1)::int, 60))`,
+      nextSyncAt: sql`${new Date(nowMs).toISOString()}::timestamptz + make_interval(mins => least(power(2, least(${githubRepos.syncAttempts} + 1, 6))::int, 60))`,
     })
     .where(and(eq(githubRepos.id, repoId), eq(githubRepos.workspaceId, workspaceId)));
 }
@@ -160,7 +160,11 @@ async function syncClaimed(deps: RepoSyncDeps, c: Claimed): Promise<boolean> {
     return result.status === "ok" || result.status === "no_sources";
   } catch (err) {
     logger.error("sweep.repo_sync_failed", { repo_id: c.id, error_name: err instanceof Error ? err.name : "error" });
-    await failTick(c.id, c.workspaceId, deps.clock.ms());
+    try {
+      await failTick(c.id, c.workspaceId, deps.clock.ms());
+    } catch (tickErr) {
+      logger.error("sweep.repo_fail_tick_failed", { repo_id: c.id, error_name: tickErr instanceof Error ? tickErr.name : "error" });
+    }
     return false;
   }
 }

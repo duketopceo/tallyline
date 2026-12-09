@@ -90,6 +90,12 @@ async function findRepo(workspaceId: string, fullName: string): Promise<RepoRow>
   return row;
 }
 
+/** The same repo shape GET /github/repos returns, so every repo route agrees. */
+async function repoView(ws: { id: string; repoSyncAllowedOwners: readonly string[] }, row: RepoRow) {
+  const warnings = await warningCountsByRepo(ws.id);
+  return repoListSyncFields(row, ws.repoSyncAllowedOwners, warnings.get(row.id) ?? 0, clock.ms());
+}
+
 const ownerNotAllowed = (fullName: string) =>
   new HttpError(
     403,
@@ -309,7 +315,7 @@ export const githubRoutes = new Hono()
           set: { enabled: true, teamId },
         })
         .returning();
-      return c.json(row);
+      return c.json(await repoView(ws, row!));
     },
   )
   .post(
@@ -340,7 +346,7 @@ export const githubRoutes = new Hono()
         throw new HttpError(404, "NOT_FOUND", `repo '${fullName}' not linked`);
       }
       if (projectId) await fillProjectIconFromRepo(db, projectId, fullName);
-      return c.json(row);
+      return c.json(await repoView(ws, row));
     },
   )
   // dry run unless `apply: true`; `map` is repo full name -> project id
@@ -466,7 +472,7 @@ export const githubRoutes = new Hono()
       if (!row) {
         throw new HttpError(404, "NOT_FOUND", `repo '${fullName}' not linked`);
       }
-      return c.json(row);
+      return c.json(await repoView(ws, row));
     },
   );
 

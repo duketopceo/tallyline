@@ -42,7 +42,8 @@ export function fakeRepo(initial: Record<string, string> = {}): FakeRepo {
         .filter(([p]) => p === "ROADMAP.md" || PLAN_PATH_RE.test(p))
         .map(([path, c]) => ({ path, blobSha: blobShaOf(c), size: Buffer.byteLength(c) }))
         .sort((a, b) => a.path.localeCompare(b.path));
-      return { ok: true, files, warnings: f.treeWarnings };
+      const complete = !f.treeWarnings.some((w) => w.code === "tree_truncated" || w.code === "too_many_plan_files");
+      return { ok: true, files, warnings: f.treeWarnings, complete };
     },
     getBlob: async (_scope, _repo, blobSha) => {
       f.calls.blobs.push(blobSha);

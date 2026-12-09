@@ -56,6 +56,7 @@ export interface UnitRefResult {
 
 const BARE_RE = /(?<![A-Za-z0-9_\-/.=#:@])U(\d+)(?![A-Za-z0-9_\-/])/gi;
 const REVERT_RE = /This reverts commit ([0-9a-f]{7,40})\b/gi;
+const REVERT_PR_RE = /^\s*Reverts\s+([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)#(\d+)\b/gim;
 export const CLOSED_STATUSES = new Set(["landed", "superseded"]);
 
 /** Plan status as compared against CLOSED_STATUSES: trimmed, lower-case, "" when absent. */
@@ -87,12 +88,20 @@ export function revertedShas(body: string): string[] {
   return [...body.matchAll(REVERT_RE)].map((m) => m[1]!.toLowerCase());
 }
 
+/** PR numbers a GitHub UI revert body (`Reverts owner/repo#N`) negates; other repos are ignored when `repo` is given. */
+export function revertedPrNumbers(body: string, repo?: string): number[] {
+  const want = repo?.toLowerCase();
+  return [...body.matchAll(REVERT_PR_RE)]
+    .filter((m) => want === undefined || m[1]!.toLowerCase() === want)
+    .map((m) => Number(m[2]));
+}
+
 interface Entry extends UnitEvidence {
   plan: string;
   unit: string;
 }
 
-export function resolveUnitRefs(prs: UnitRefPr[], plans: UnitRefPlan[]): UnitRefResult {
+export function resolveUnitRefs(prs: UnitRefPr[], plans: UnitRefPlan[], repo?: string): UnitRefResult {
   const unitsByPlan = new Map(plans.map((p) => [p.path, new Set(p.unitIds.map((u) => unitKey(u.slice(1))))]));
   const scopedRes = new Map(plans.map((p) => [p, p.scope ? scopedRegex(p.scope) : null]));
   const pathRes = new Map<string, RegExp>();
@@ -117,11 +126,17 @@ export function resolveUnitRefs(prs: UnitRefPr[], plans: UnitRefPlan[]): UnitRef
   for (const pr of prs) {
     const body = pr.body ?? "";
     const reverts = revertedShas(body);
-    if (reverts.length > 0) {
+    const revertedPrs = revertedPrNumbers(body, repo);
+    if (reverts.length > 0 || revertedPrs.length > 0) {
       for (const sha of reverts) {
         for (let i = entries.length - 1; i >= 0; i--) {
           const mergeSha = entries[i]!.mergeSha?.toLowerCase();
           if (mergeSha && mergeSha.startsWith(sha)) entries.splice(i, 1);
+        }
+      }
+      for (const n of revertedPrs) {
+        for (let i = entries.length - 1; i >= 0; i--) {
+          if (entries[i]!.prNumber === n) entries.splice(i, 1);
         }
       }
       continue;

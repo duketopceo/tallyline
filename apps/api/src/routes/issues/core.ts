@@ -3,7 +3,7 @@ import { zValidator } from "@hono/zod-validator";
 import { and, asc, desc, eq, exists, gt, ilike, inArray, lt, not, notInArray, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Hono } from "hono";
-import { canTransition, InvalidTransitionError, type IssueState } from "@tallyline/types";
+import { canTransition, InvalidTransitionError } from "@tallyline/types";
 import { db } from "../../db/client.js";
 import { comments, events, issueExternalRefs, issueLabels, issueRelations, issues, labels, projects, teams } from "../../db/schema.js";
 import { actorFromHeaders } from "../../lib/actor.js";
@@ -36,11 +36,17 @@ export const coreIssueRoutes = new Hono()
       }
       // every id must be in this workspace, or nothing changes
       const rows = await db
-        .select({ id: issues.id, teamId: issues.teamId })
+        .select({ id: issues.id, teamId: issues.teamId, projectId: issues.projectId })
         .from(issues)
         .where(and(eq(issues.workspaceId, ws.id), inArray(issues.id, ids)));
       if (rows.length !== ids.length) {
         throw new HttpError(404, "NOT_FOUND", "issue not found");
+      }
+      // a project move strands a repo-owned issue's milestone: refuse before
+      // any row is written
+      if (body.projectId !== undefined) {
+        const moving = rows.filter((r) => r.projectId !== body.projectId).map((r) => r.id);
+        await assertNotRepoOwned(db, ws.id, moving, ["milestone"], actorFromHeaders(c));
       }
       if (body.projectId) {
         const [p] = await db
@@ -532,23 +538,33 @@ export const coreIssueRoutes = new Hono()
       // repo-owned issues (KTD1) refuse state, title, description and milestone
       // edits before anything is written; a project move that drops the
       // milestone counts as a milestone edit
+      // only a guarded field whose value actually differs counts: a client
+      // echoing the current title, description, state or milestone is not an edit
+      const nextState = body.state !== undefined && body.state !== original.state ? body.state : undefined;
       const ownedFields: OwnedField[] = [];
-      if (body.state !== undefined) ownedFields.push("state");
-      if (body.title !== undefined) ownedFields.push("title");
-      if (body.description !== undefined) ownedFields.push("description");
-      if (body.milestoneId !== undefined || clearMilestone) ownedFields.push("milestone");
+      if (nextState !== undefined) ownedFields.push("state");
+      if (body.title !== undefined && body.title !== original.title) ownedFields.push("title");
+      if (body.description !== undefined && (body.description ?? "") !== (original.description ?? "")) {
+        ownedFields.push("description");
+      }
+      if (
+        (body.milestoneId !== undefined && body.milestoneId !== original.milestoneId) ||
+        (clearMilestone && original.milestoneId !== null)
+      ) {
+        ownedFields.push("milestone");
+      }
       await assertNotRepoOwned(db, ws.id, [original.id], ownedFields, actor);
       // a state change is validated before the team move too: a refused
       // transition (409) or human-only review decision (403) must not leave
       // the issue moved but not transitioned
-      if (body.state !== undefined) {
-        if (!canTransition(original.state, body.state as IssueState)) {
-          throw new InvalidTransitionError(original.state, body.state as IssueState);
+      if (nextState !== undefined) {
+        if (!canTransition(original.state, nextState)) {
+          throw new InvalidTransitionError(original.state, nextState);
         }
         if (
           c.get("agentAuth") &&
           original.state === "in_review" &&
-          (body.state === "done" || body.state === "in_progress")
+          (nextState === "done" || nextState === "in_progress")
         ) {
           requireHumanReviewer(c);
         }
@@ -559,30 +575,31 @@ export const coreIssueRoutes = new Hono()
         const result = await moveIssueToTeam(ws.id, original.id, targetTeamId, actor);
         key = result.issue.key;
       }
-      if (body.state !== undefined) {
+      if (nextState !== undefined) {
         // approving (-> done) or sending back (-> in_progress) a review item
         // is a human decision; agents may only move work INTO in_review
         if (c.get("agentAuth")) {
           const current = await findIssue(ws.id, key);
           if (
             current.state === "in_review" &&
-            (body.state === "done" || body.state === "in_progress")
+            (nextState === "done" || nextState === "in_progress")
           ) {
             requireHumanReviewer(c);
           }
         }
-        await transitionIssue(ws.id, key, body.state as IssueState, actor);
+        await transitionIssue(ws.id, key, nextState, actor);
         // terminal transition → resolution reply in the linked slack thread
-        if (["done", "canceled", "duplicate"].includes(body.state)) {
+        if (["done", "canceled", "duplicate"].includes(nextState)) {
           const updated = await findIssue(ws.id, key);
-          slack.notifyResolution(updated.id, body.state, actor).catch(() => {});
+          slack.notifyResolution(updated.id, nextState, actor).catch(() => {});
         }
       }
 
       const fields: Partial<typeof issues.$inferInsert> = {};
-      if (body.title !== undefined) fields.title = body.title;
-      if (body.description !== undefined)
+      if (body.title !== undefined && body.title !== original.title) fields.title = body.title;
+      if (body.description !== undefined && (body.description ?? "") !== (original.description ?? "")) {
         fields.description = body.description;
+      }
       if (body.priority !== undefined) fields.priority = body.priority;
       if (body.estimate !== undefined) fields.estimate = body.estimate;
       if (body.dueDate !== undefined)
@@ -595,8 +612,9 @@ export const coreIssueRoutes = new Hono()
       if (body.delegateId !== undefined) fields.delegateId = body.delegateId;
       if (body.cycleId !== undefined) fields.cycleId = body.cycleId;
       if (body.projectId !== undefined) fields.projectId = body.projectId;
-      if (body.milestoneId !== undefined) fields.milestoneId = body.milestoneId;
-      else if (clearMilestone) fields.milestoneId = null;
+      if (body.milestoneId !== undefined) {
+        if (body.milestoneId !== original.milestoneId) fields.milestoneId = body.milestoneId;
+      } else if (clearMilestone) fields.milestoneId = null;
       if (body.parentId !== undefined) fields.parentId = body.parentId;
 
       // prior assignee / delegate for the change-detection below — one extra

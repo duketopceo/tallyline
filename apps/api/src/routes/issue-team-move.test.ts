@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { app } from "../index.js";
 import { db } from "../db/client.js";
 import { config_ } from "../env.js";
-import { events, issueKeyAliases, issues, teams } from "../db/schema.js";
-import { mkCycle, mkIssue, mkProject, seedTenant, type Tenant } from "../../test/tenants.js";
+import { events, githubRepos, issueExternalRefs, issueKeyAliases, issues, projects, teams } from "../db/schema.js";
+import { mkCycle, mkIssue, mkMilestone, mkProject, seedTenant, type Tenant } from "../../test/tenants.js";
 
 // U4: changing an issue's team re-keys it, keeps the old key resolving, writes
 // one event, and every issue representation carries a computed `url`.
@@ -182,5 +182,49 @@ describe("issue url (U4)", () => {
     const issue = await mkIssue(t);
     const moved = await call("PATCH", `/issues/${issue.key}`, { teamId: team2.id });
     expect(moved.body.url).toBe(`${config_.webUrl}/issues/${moved.body.key}`);
+  });
+});
+
+describe("team move of a repo-owned issue", () => {
+  async function ownedIssue(projectTeamId: string | null) {
+    const project = await mkProject(t);
+    await db.update(projects).set({ teamId: projectTeamId }).where(eq(projects.id, project.id));
+    const milestone = await mkMilestone(t, project.id);
+    const issue = await mkIssue(t, { projectId: project.id, milestoneId: milestone.id });
+    await db.insert(githubRepos).values({
+      workspaceId: t.ws.id,
+      installationId: 990_001,
+      repoId: 990_001,
+      fullName: "duketopceo/tm",
+      enabled: true,
+      syncEnabled: true,
+      syncStatus: "ok",
+    });
+    await db.insert(issueExternalRefs).values({
+      workspaceId: t.ws.id,
+      issueId: issue.id,
+      system: "plan",
+      externalId: "duketopceo/tm:docs/plans/x-plan.md:U1",
+      meta: { via: "repo_sync" },
+    });
+    return { issue, milestone, project };
+  }
+
+  it("is refused with 409 REPO_OWNED when the move would clear the milestone, and nothing moves", async () => {
+    const { issue, milestone } = await ownedIssue(t.team.id);
+    const r = await call("PATCH", `/issues/${issue.key}`, { teamId: team2.id });
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe("REPO_OWNED");
+    const [row] = await db.select().from(issues).where(eq(issues.id, issue.id));
+    expect(row).toMatchObject({ teamId: t.team.id, key: issue.key, milestoneId: milestone.id });
+    expect(await moveEvents(issue.id)).toHaveLength(0);
+  });
+
+  it("is allowed when the milestone survives the move", async () => {
+    const { issue, milestone } = await ownedIssue(null);
+    const r = await call("PATCH", `/issues/${issue.key}`, { teamId: team2.id });
+    expect(r.status).toBe(200);
+    const [row] = await db.select().from(issues).where(eq(issues.id, issue.id));
+    expect(row).toMatchObject({ teamId: team2.id, milestoneId: milestone.id });
   });
 });
