@@ -21,13 +21,13 @@ export interface TypeStep {
 
 /** Keys are Tailwind `--text-*` names. */
 export const TYPE: Record<string, TypeStep> = {
-  micro: { size: 11, lineHeight: 1.3, letterSpacing: 0.4, aliases: ["2xs"] },
-  xs: { size: 12, lineHeight: 1.4, letterSpacing: 0.1 },
-  body: { size: 13, lineHeight: 1.5, letterSpacing: 0 },
-  sm: { size: 14, lineHeight: 1.55, letterSpacing: 0 },
-  title: { size: 15, lineHeight: 1.4, letterSpacing: -0.1 },
-  headline: { size: 17, lineHeight: 1.35, letterSpacing: -0.2 },
-  "2xl": { size: 24, lineHeight: 1.25, letterSpacing: -0.4 },
+  micro: { size: 11, lineHeight: 1.3, letterSpacing: 0.35, aliases: ["2xs"] },
+  xs: { size: 12, lineHeight: 1.4, letterSpacing: 0.05 },
+  body: { size: 13, lineHeight: 1.5, letterSpacing: -0.05 },
+  sm: { size: 14, lineHeight: 1.55, letterSpacing: -0.08 },
+  title: { size: 15, lineHeight: 1.38, letterSpacing: -0.2 },
+  headline: { size: 17, lineHeight: 1.3, letterSpacing: -0.35 },
+  "2xl": { size: 24, lineHeight: 1.18, letterSpacing: -0.65 },
 };
 
 export const FONT_SCALE_PX: readonly number[] = Object.values(TYPE)

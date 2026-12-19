@@ -15,16 +15,16 @@ const find = (o: Partial<NavInput>, id: string) => allItems(nav(o)).find((i) => 
 const currentIds = (o: Partial<NavInput>) => allItems(nav(o)).filter((i) => i.current).map((i) => i.id);
 
 describe("buildSidebarNav", () => {
-  it("builds the four sections of DESIGN.md in order", () => {
-    expect(nav({ role: "owner" }).map((s) => s.id)).toEqual(["following", "work", "planning", "settings"]);
-    expect(nav({ role: "owner" }).map((s) => s.label)).toEqual(["Following", "Work", "Planning", "Settings"]);
-    expect(nav()[0]!.items.map((i) => i.label)).toEqual(["Overview"]);
-    expect(nav()[1]!.items.map((i) => i.label)).toEqual(["My issues", "Inbox", "Triage", "Review", "Board", "Issues", "Support"]);
-    expect(nav()[2]!.items.map((i) => i.label)).toEqual(["Roadmap", "Cycles", "Insights", "Activity"]);
+  it("builds the three focused workspace sections plus Settings for admins", () => {
+    expect(nav({ role: "owner" }).map((s) => s.id)).toEqual(["inbox", "work", "following", "settings"]);
+    expect(nav({ role: "owner" }).map((s) => s.label)).toEqual(["Inbox", "Work", "Repos & Projects", "Settings"]);
+    expect(nav()[0]!.items.map((i) => i.label)).toEqual(["Inbox", "Triage", "Review"]);
+    expect(nav()[1]!.items.map((i) => i.label)).toEqual(["My issues", "Issues", "Cycles", "Roadmap"]);
+    expect(nav()[2]!.items.map((i) => i.label)).toEqual(["Portfolio"]);
   });
 
   it("drops the Settings section for members, who have no Settings item", () => {
-    expect(nav({ role: "member" }).map((s) => s.id)).toEqual(["following", "work", "planning"]);
+    expect(nav({ role: "member" }).map((s) => s.id)).toEqual(["inbox", "work", "following"]);
     expect(nav({ role: "admin" }).at(-1)!.items.map((i) => i.id)).toEqual(["settings"]);
   });
 
@@ -109,11 +109,11 @@ describe("buildSidebarNav", () => {
     expect(runBadges(undefined)).toEqual([]);
   });
 
-  it("lists saved views after Support, capped", () => {
+  it("lists saved views after Roadmap, capped", () => {
     const views = Array.from({ length: SAVED_VIEWS_IN_SIDEBAR + 3 }, (_, i) => ({ id: `v${i}`, name: `V${i}`, filters: { state: ["todo"] } }));
     const work = nav({ views }).find((s) => s.id === "work")!;
     const ids = work.items.map((i) => i.id);
-    expect(ids.indexOf("support")).toBe(ids.findIndex((x) => x.startsWith("view-")) - 1);
+    expect(ids.indexOf("roadmap")).toBe(ids.findIndex((x) => x.startsWith("view-")) - 1);
     expect(ids.filter((x) => x.startsWith("view-"))).toHaveLength(SAVED_VIEWS_IN_SIDEBAR);
   });
 

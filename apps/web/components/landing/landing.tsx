@@ -7,14 +7,24 @@ import { TallyHero } from "@/components/landing/tally-hero";
 import { LegalLinks } from "@/components/legal-links";
 
 function Key({ children }: { children: ReactNode }) {
-  return <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-xs border border-lining-strong bg-surface-2 px-1 font-mono text-micro text-ink-muted">{children}</kbd>;
+  return (
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded-xs border border-lining-strong bg-surface-2 px-1 font-mono text-micro text-ink-muted">
+      {children}
+    </kbd>
+  );
 }
 
 // Real captures of the product on the seeded demo workspace (tools/e2e/scripts/
 // landing-shots.mjs). Dark and light variants follow the system theme.
 function Shot({ name, alt, priority = false }: { name: string; alt: string; priority?: boolean }) {
   return (
-    <div className="overflow-hidden rounded-sm border border-lining bg-surface-1">
+    <div className="overflow-hidden rounded-lg border border-lining bg-surface-1">
+      <div className="flex h-7 items-center gap-1.5 border-b border-lining-faint bg-surface-2 px-3" aria-hidden>
+        <span className="size-2 rounded-full bg-lining-strong" />
+        <span className="size-2 rounded-full bg-lining" />
+        <span className="size-2 rounded-full bg-lining" />
+        <span className="ml-2 font-mono text-micro text-ink-subtle">tallyline.app</span>
+      </div>
       <picture>
         <source media="(prefers-color-scheme: light)" srcSet={`/landing/${name}-light.webp`} />
         <img
@@ -51,166 +61,306 @@ curl -X POST $API/v1/workspaces/$WS/agents \\
 curl -X POST $API/v1/workspaces/$WS/agents/$ID/keys \\
   -d '{"name":"laptop","scopes":["read","write"]}'`;
 
-function Row({ id, eyebrow, title, children, shot, flip }: { id?: string; eyebrow: string; title: string; children: ReactNode; shot: ReactNode; flip?: boolean }) {
+// Apple / Macro gallery band: calm centered header above a generous product frame,
+// alternating canvas and surface-1 with crisp 1px hairlines and zero chrome clutter.
+function GalleryBand({
+  id,
+  eyebrow,
+  title,
+  children,
+  shot,
+  surface = false,
+}: {
+  id?: string;
+  eyebrow: string;
+  title: string;
+  children: ReactNode;
+  shot: ReactNode;
+  surface?: boolean;
+}) {
   return (
-    <section id={id} className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-16 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-      <div className={flip ? "lg:order-2" : ""}>
-        <p className="text-micro font-medium uppercase text-ink-subtle">{eyebrow}</p>
-        <h2 className="mt-2 text-2xl font-semibold leading-tight">{title}</h2>
-        <div className="mt-3 space-y-3 text-sm leading-relaxed text-ink-muted">{children}</div>
+    <section id={id} className={surface ? "border-y border-lining-faint bg-surface-1" : "bg-canvas"}>
+      <div className="mx-auto max-w-6xl px-6 py-20">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-micro font-medium uppercase tracking-widest text-ink-subtle">{eyebrow}</p>
+          <h2 className="mt-2.5 text-2xl font-semibold leading-tight tracking-tight">{title}</h2>
+          <div className="mt-3 space-y-2 text-sm leading-relaxed text-ink-muted">{children}</div>
+        </div>
+        <div className="mt-10">{shot}</div>
       </div>
-      <div className={flip ? "lg:order-1" : ""}>{shot}</div>
     </section>
   );
 }
 
 export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
-  const accountCta = () => <ButtonLink href={signedIn ? "/workspaces" : "/login"}>{signedIn ? "Open app" : "Sign in"}</ButtonLink>;
+  const accountCta = () => (
+    <ButtonLink href={signedIn ? "/workspaces" : "/login"}>{signedIn ? "Open app" : "Sign in"}</ButtonLink>
+  );
   return (
     <div className="min-h-screen bg-canvas text-ink">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-sm focus:bg-surface-3 focus:px-3 focus:py-2">Skip to content</a>
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:rounded-sm focus:bg-surface-3 focus:px-3 focus:py-2"
+      >
+        Skip to content
+      </a>
+
       <header className="sticky top-0 z-20 border-b border-lining-faint bg-canvas">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-6 px-6">
+        <div className="mx-auto flex h-12 max-w-6xl items-center gap-6 px-6">
           <Link href="/" className="flex items-center gap-2" aria-label="Tallyline home">
-            <TallyMark size={20} />
+            <TallyMark size={18} />
             <span className="text-title font-semibold tracking-tight">tallyline</span>
           </Link>
           <nav aria-label="Site" className="hidden items-center gap-5 text-body text-ink-muted sm:flex">
-            <a href="#jobs" className="hover:text-ink">Product</a>
-            <a href="#provenance" className="hover:text-ink">Agents</a>
-            <a href="#connect" className="hover:text-ink">Connect</a>
-            <a href="#self-host" className="hover:text-ink">Self-host</a>
-            <a href="#pricing" className="hover:text-ink">Pricing</a>
-            <a href={REPO} className="hover:text-ink" target="_blank" rel="noreferrer">GitHub</a>
+            <a href="#jobs" className="transition-colors hover:text-ink">Product</a>
+            <a href="#provenance" className="transition-colors hover:text-ink">Agents</a>
+            <a href="#connect" className="transition-colors hover:text-ink">Connect</a>
+            <a href="#self-host" className="transition-colors hover:text-ink">Self-host</a>
+            <a href="#pricing" className="transition-colors hover:text-ink">Pricing</a>
+            <a href={REPO} className="transition-colors hover:text-ink" target="_blank" rel="noreferrer">GitHub</a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
             {accountCta()}
-            <ButtonLink variant="primary" href={REPO} target="_blank" rel="noreferrer">Self-host free</ButtonLink>
+            <ButtonLink variant="primary" href={REPO} target="_blank" rel="noreferrer">
+              Self-host free
+            </ButtonLink>
           </div>
         </div>
       </header>
 
       <main id="main">
-        <section className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 pb-16 pt-14 sm:pt-20 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <div>
-            <p className="inline-flex items-center gap-2 rounded-full border border-lining-strong bg-surface-1 px-3 py-1 text-xs text-ink-muted">{HERO.eyebrow}</p>
-            <h1 className="mt-6 max-w-2xl text-2xl font-semibold leading-tight">One board for humans <span className="text-ink-subtle">and</span> agents.</h1>
-            <p className="mt-4 max-w-xl text-title leading-relaxed text-ink-muted">{HERO.lede}</p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <ButtonLink variant="primary" href={REPO} target="_blank" rel="noreferrer">{HERO.primary}</ButtonLink>
+        <section className="mx-auto max-w-6xl px-6 pb-16 pt-16 sm:pt-24">
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="inline-flex items-center gap-2 rounded-full border border-lining bg-surface-1 px-3 py-1 font-mono text-micro text-ink-muted">
+              {HERO.eyebrow}
+            </p>
+            <h1 className="mt-6 text-2xl font-semibold leading-tight tracking-tight">
+              One board for humans <span className="text-ink-subtle">and</span> agents.
+            </h1>
+            <p className="mx-auto mt-4 max-w-xl text-title leading-relaxed text-ink-muted">{HERO.lede}</p>
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+              <ButtonLink variant="primary" href={REPO} target="_blank" rel="noreferrer">
+                {HERO.primary}
+              </ButtonLink>
               {accountCta()}
             </div>
-            <p className="mt-4 max-w-xl text-xs text-ink-subtle">{HERO.note}</p>
+            <p className="mt-4 text-xs text-ink-subtle">{HERO.note}</p>
           </div>
-          <TallyHero />
+
+          <div className="mx-auto mt-12 max-w-4xl overflow-hidden rounded-xl border border-lining bg-surface-1 p-2">
+            <TallyHero />
+          </div>
         </section>
 
         <section aria-label="States" className="border-y border-lining-faint bg-surface-1">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2 gap-y-2 px-6 py-4 text-xs">
-            <span className="mr-2 text-micro font-medium uppercase text-ink-subtle">One state machine for everyone</span>
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2 gap-y-2 px-6 py-3.5 text-xs">
+            <span className="mr-2 font-mono text-micro uppercase tracking-wider text-ink-subtle">
+              One state machine
+            </span>
             {STATES.map((s, i) => (
               <span key={s} className="flex items-center gap-2">
-                <span className="rounded-full border border-lining-strong bg-surface-2 px-2.5 py-0.5 text-ink-muted">{s}</span>
-                {i < STATES.length - 1 && <span aria-hidden className="text-ink-subtle">→</span>}
+                <span className="rounded-full border border-lining bg-surface-2 px-2.5 py-0.5 text-ink-muted">
+                  {s}
+                </span>
+                {i < STATES.length - 1 && (
+                  <span aria-hidden className="text-ink-subtle">
+                    →
+                  </span>
+                )}
               </span>
             ))}
           </div>
         </section>
 
         <div id="jobs">
-          <Row eyebrow="Give agents a board" title="Agents work the board, not around it." shot={<Shot name="list" alt="The issue list with the peek panel open on an issue assigned to an agent, showing its running session" />}>
-            <p>Register an agent, mint a scoped key, and it claims, moves and comments under its own name. Same rules, same event log, same state machine as everyone else.</p>
-            <p>Assign an issue to an agent and a durable dispatch starts its session. The list shows who holds what, and <Key>Space</Key> peeks at the session without leaving the list.</p>
-          </Row>
-          <Row eyebrow="Keep a human in the loop" title="Review is a first-class view." flip shot={<Shot name="review" alt="The review queue: finished agent work on the left, the agent's report and session on the right, with Approve and Send back actions" />}>
-            <p>Finished agent work lands in one queue, oldest first, with what the agent reported, its session log and the pull request. <Key>a</Key> approves. <Key>r</Key> sends it back with a note the agent receives.</p>
+          <GalleryBand
+            eyebrow="Give agents a board"
+            title="Agents work the board, not around it."
+            shot={
+              <Shot
+                name="list"
+                priority
+                alt="The issue list with the peek panel open on an issue assigned to an agent, showing its running session"
+              />
+            }
+          >
+            <p>
+              Register an agent, mint a scoped key, and it claims, moves and comments under its own name.
+              Same rules, same event log, same state machine as everyone else.
+            </p>
+            <p>
+              Assign an issue to an agent and a durable dispatch starts its session. Press <Key>Space</Key> to
+              peek without losing list context.
+            </p>
+          </GalleryBand>
+
+          <GalleryBand
+            eyebrow="Keep a human in the loop"
+            title="Review is a first-class view."
+            surface
+            shot={
+              <Shot
+                name="review"
+                alt="The review queue: finished agent work on the left, the agent's report and session on the right, with Approve and Send back actions"
+              />
+            }
+          >
+            <p>
+              Finished agent work lands in one queue, oldest first, with the agent&apos;s report, session log
+              and pull request. <Key>a</Key> approves. <Key>r</Key> sends it back with a note.
+            </p>
             <p>Approvals are held for eight seconds with Undo, so there is no confirm dialog to click through.</p>
-          </Row>
-          <Row id="provenance" eyebrow="Everything attributable" title="Know which agent changed what." shot={<Shot name="issue" alt="An issue with its properties, an agent session card and an activity log showing who changed the state" />}>
-            <p>The glint appears wherever an agent acted. It names the agent, links to its session, and the activity log shows before and after with a Revert on each agent change.</p>
-            <p>When an agent makes fifty changes in a minute, they collapse into one entry you can expand.</p>
-          </Row>
+          </GalleryBand>
+
+          <GalleryBand
+            id="provenance"
+            eyebrow="Everything attributable"
+            title="Know which agent changed what."
+            shot={
+              <Shot
+                name="issue"
+                alt="An issue with its properties, an agent session card and an activity log showing who changed the state"
+              />
+            }
+          >
+            <p>
+              The glint marks every change made by an agent, links straight to its session, and records before
+              and after with one-click Revert.
+            </p>
+            <p>Rapid bursts collapse cleanly into a single expandable timeline entry.</p>
+          </GalleryBand>
         </div>
 
         <section aria-label="Keyboard" className="border-y border-lining-faint bg-surface-1">
-          <div className="mx-auto max-w-6xl px-6 py-14">
-            <h2 className="text-headline font-semibold">Fast enough to leave open all day</h2>
-            <p className="mt-2 max-w-2xl text-sm text-ink-muted">Every action is reachable from the keyboard and from <Key>⌘K</Key>. Changes apply instantly and roll back visibly if the server says no.</p>
-            <dl className="mt-8 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mx-auto max-w-6xl px-6 py-16">
+            <div className="max-w-2xl">
+              <p className="text-micro font-medium uppercase tracking-widest text-ink-subtle">Built for speed</p>
+              <h2 className="mt-2 text-headline font-semibold tracking-tight">Fast enough to leave open all day.</h2>
+              <p className="mt-2 text-sm text-ink-muted">
+                Every action is reachable from the keyboard and from <Key>⌘K</Key>. Changes apply instantly and
+                roll back visibly if the server says no.
+              </p>
+            </div>
+            <dl className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
                 ["j k  x  Space", "Move, select, peek"],
-                ["s  p  a", "State, priority, assignee on any issue"],
+                ["s  p  a  l", "State, priority, assignee, label"],
                 ["g b  g t  g r", "Board, triage, review"],
-                ["⌘Z", "Undo the last change, for eight seconds"],
+                ["⌘Z", "Undo the last change, eight seconds"],
               ].map(([k, d]) => (
-                <div key={k}>
-                  <dt className="flex flex-wrap gap-1">{k!.split(/\s+/).map((x, i) => <Key key={i}>{x}</Key>)}</dt>
-                  <dd className="mt-2 text-body text-ink-muted">{d}</dd>
+                <div key={k} className="rounded-md border border-lining-faint bg-canvas p-4">
+                  <dt className="flex flex-wrap gap-1">
+                    {k!.split(/\s+/).map((x, i) => (
+                      <Key key={i}>{x}</Key>
+                    ))}
+                  </dt>
+                  <dd className="mt-2.5 text-body text-ink-muted">{d}</dd>
                 </div>
               ))}
             </dl>
           </div>
         </section>
 
-        <section id="connect" className="mx-auto max-w-6xl px-6 py-16">
-          <p className="text-micro font-medium uppercase text-ink-subtle">Route work in and out</p>
-          <h2 className="mt-2 text-2xl font-semibold leading-tight">Three ways in for agents.</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-muted">An MCP server for Claude Code, Cursor and Codex, a CLI with stable exit codes and <span className="font-mono text-xs">--json</span>, and a REST API with an OpenAPI document. Intake from GitHub, Slack and the API lands in triage; signed webhooks go out.</p>
+        <section id="connect" className="mx-auto max-w-6xl px-6 py-20">
+          <div className="max-w-2xl">
+            <p className="text-micro font-medium uppercase tracking-widest text-ink-subtle">Route work in and out</p>
+            <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-tight">Three ways in for agents.</h2>
+            <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+              An MCP server for Claude Code, Cursor and Codex, a CLI with stable exit codes and{" "}
+              <span className="font-mono text-xs">--json</span>, and a REST API with OpenAPI. Intake from GitHub,
+              Slack and webhooks lands in triage.
+            </p>
+          </div>
           <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <figure className="min-w-0 rounded-sm border border-lining bg-surface-1">
-              <figcaption className="border-b border-lining-faint px-4 py-2 text-xs text-ink-subtle">MCP config for Claude Code or Cursor</figcaption>
-              <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted"><code>{MCP_CONFIG}</code></pre>
+            <figure className="min-w-0 overflow-hidden rounded-lg border border-lining bg-surface-1">
+              <figcaption className="border-b border-lining-faint bg-surface-2 px-4 py-2 font-mono text-micro text-ink-subtle">
+                MCP config for Claude Code or Cursor
+              </figcaption>
+              <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted">
+                <code>{MCP_CONFIG}</code>
+              </pre>
             </figure>
-            <figure className="min-w-0 rounded-sm border border-lining bg-surface-1">
-              <figcaption className="border-b border-lining-faint px-4 py-2 text-xs text-ink-subtle">Create an agent and its key</figcaption>
-              <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted"><code>{MINT}</code></pre>
+            <figure className="min-w-0 overflow-hidden rounded-lg border border-lining bg-surface-1">
+              <figcaption className="border-b border-lining-faint bg-surface-2 px-4 py-2 font-mono text-micro text-ink-subtle">
+                Create an agent and its key
+              </figcaption>
+              <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted">
+                <code>{MINT}</code>
+              </pre>
             </figure>
           </div>
         </section>
 
         <section id="self-host" className="border-y border-lining-faint bg-surface-1">
-          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-16 lg:grid-cols-2">
+          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-20 lg:grid-cols-2">
             <div>
-              <h2 className="text-2xl font-semibold leading-tight">{SELF_HOST.heading}</h2>
+              <p className="text-micro font-medium uppercase tracking-widest text-ink-subtle">Own your tracker</p>
+              <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-tight">{SELF_HOST.heading}</h2>
               <p className="mt-3 text-sm leading-relaxed text-ink-muted">{SELF_HOST.body}</p>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <ButtonLink href={`${REPO}/blob/main/docs/deploy.md`} target="_blank" rel="noreferrer">Read the deploy guide</ButtonLink>
-                <ButtonLink variant="primary" href={REPO} target="_blank" rel="noreferrer">Star on GitHub</ButtonLink>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <ButtonLink href={`${REPO}/blob/main/docs/deploy.md`} target="_blank" rel="noreferrer">
+                  Read the deploy guide
+                </ButtonLink>
+                <ButtonLink variant="primary" href={REPO} target="_blank" rel="noreferrer">
+                  Star on GitHub
+                </ButtonLink>
               </div>
             </div>
-            <figure className="min-w-0 rounded-sm border border-lining bg-canvas">
-              <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted"><code>{`git clone ${REPO}
+            <figure className="min-w-0 overflow-hidden rounded-lg border border-lining bg-canvas">
+              <figcaption className="border-b border-lining-faint bg-surface-2 px-4 py-2 font-mono text-micro text-ink-subtle">
+                Quickstart
+              </figcaption>
+              <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted">
+                <code>{`git clone ${REPO}
 cd tallyline
 docker compose -f docker-compose.selfhost.yml up -d
-# open http://localhost:3100 and create the first workspace`}</code></pre>
+# open http://localhost:3100 and create the first workspace`}</code>
+              </pre>
             </figure>
           </div>
         </section>
 
-        <section id="pricing" aria-labelledby="pricing-heading" className="mx-auto max-w-6xl px-6 py-16">
-          <h2 id="pricing-heading" className="text-headline font-semibold">{PRICING.heading}</h2>
-          <p className="mt-2 max-w-2xl text-sm text-ink-muted">{PRICING.body}</p>
+        <section id="pricing" aria-labelledby="pricing-heading" className="mx-auto max-w-6xl px-6 py-20">
+          <div className="max-w-2xl">
+            <h2 id="pricing-heading" className="text-headline font-semibold tracking-tight">
+              {PRICING.heading}
+            </h2>
+            <p className="mt-2 text-sm text-ink-muted">{PRICING.body}</p>
+          </div>
           <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PRICING.plans.map((plan) => (
-              <li key={plan.name} className="flex flex-col rounded-sm border border-lining bg-surface-1 p-5 text-left">
+              <li
+                key={plan.name}
+                className="flex flex-col rounded-lg border border-lining bg-surface-1 p-5 text-left"
+              >
                 <h3 className="text-sm font-medium text-ink">{plan.name}</h3>
                 <p className="mt-3 font-mono text-2xl font-medium tabular-nums tracking-tight">{plan.price}</p>
                 <p className="mt-1 text-xs text-ink-subtle">{plan.period}</p>
-                <p className="mt-4 text-sm leading-relaxed text-ink-muted">{plan.billed}</p>
-                <p className="mt-2 text-sm leading-relaxed text-ink-muted">{plan.limits}</p>
+                <p className="mt-4 text-body leading-relaxed text-ink-muted">{plan.billed}</p>
+                <p className="mt-2 text-body leading-relaxed text-ink-muted">{plan.limits}</p>
               </li>
             ))}
           </ul>
         </section>
       </main>
 
-      <footer className="border-t border-lining-faint">
+      <footer className="border-t border-lining-faint bg-surface-1">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-6 text-xs text-ink-subtle">
-          <span className="flex items-center gap-2"><TallyMark size={14} /> tallyline</span>
-          <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-ink">GitHub</a>
-          <a href={`${REPO}/blob/main/docs/deploy.md`} target="_blank" rel="noreferrer" className="hover:text-ink">Docs</a>
-          <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer" className="hover:text-ink">Security</a>
-          <a href={`${REPO}/blob/main/LICENSING.md`} target="_blank" rel="noreferrer" className="hover:text-ink">AGPL-3.0 license</a>
+          <span className="flex items-center gap-2">
+            <TallyMark size={14} /> tallyline
+          </span>
+          <a href={REPO} target="_blank" rel="noreferrer" className="hover:text-ink">
+            GitHub
+          </a>
+          <a href={`${REPO}/blob/main/docs/deploy.md`} target="_blank" rel="noreferrer" className="hover:text-ink">
+            Docs
+          </a>
+          <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer" className="hover:text-ink">
+            Security
+          </a>
+          <a href={`${REPO}/blob/main/LICENSING.md`} target="_blank" rel="noreferrer" className="hover:text-ink">
+            AGPL-3.0 license
+          </a>
           <LegalLinks />
           <span className="ml-auto">humans, agents, one state machine</span>
         </div>

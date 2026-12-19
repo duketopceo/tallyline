@@ -1,9 +1,11 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 // Minimal, safe markdown for issue descriptions and comments. It builds React
 // nodes (never HTML strings), so there is no injection surface; links are
-// limited to http(s) and mailto.
-const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))|((?<![*\w])\*[^*\n]+\*(?!\w))|((?<![_\w])_[^_\n]+_(?![_\w]))/g;
+// limited to http(s) and mailto. Also renders inline Macro-style pills for
+// issue keys (TLY-42), @mentions (@claude), and pull requests (PR#123).
+const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\[[^\]\n]+\]\((?:https?:\/\/|mailto:)[^)\s]+\))|((?<![*\w])\*[^*\n]+\*(?!\w))|((?<![_\w])_[^_\n]+_(?![_\w]))|(\b[A-Z]{2,8}-\d+\b)|(@[a-zA-Z0-9][a-zA-Z0-9_-]{0,39}\b)|(\bPR#\d+\b)/g;
 
 function inline(text: string, keyBase: string): ReactNode[] {
   const out: ReactNode[] = [];
@@ -19,6 +21,34 @@ function inline(text: string, keyBase: string): ReactNode[] {
     else if (t.startsWith("[")) {
       const [, label, href] = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t)!;
       out.push(<a key={key} href={href} target="_blank" rel="noopener noreferrer" className="text-accent underline underline-offset-2 hover:text-accent-hover">{label}</a>);
+    } else if (/^[A-Z]{2,8}-\d+$/.test(t)) {
+      out.push(
+        <Link
+          key={key}
+          href={`/issues/${t}`}
+          className="inline-flex items-center rounded-xs border border-lining bg-surface-2 px-1 font-mono text-xs text-accent hover:bg-surface-3 hover:underline"
+        >
+          {t}
+        </Link>,
+      );
+    } else if (t.startsWith("@")) {
+      out.push(
+        <span
+          key={key}
+          className="inline-flex items-center rounded-xs border border-lining bg-surface-2 px-1 text-xs font-medium text-ink"
+        >
+          {t}
+        </span>,
+      );
+    } else if (t.startsWith("PR#")) {
+      out.push(
+        <span
+          key={key}
+          className="inline-flex items-center rounded-xs border border-lining bg-surface-2 px-1 font-mono text-xs text-ink-muted"
+        >
+          {t}
+        </span>,
+      );
     } else out.push(<em key={key}>{t.slice(1, -1)}</em>);
     last = idx + t.length;
   }

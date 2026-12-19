@@ -102,6 +102,7 @@ export function IssueListClient({
   const [anchor, setAnchor] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
   const [density, setDensity] = useState("default");
+  const [layout, setLayout] = useState<"list" | "board">("list");
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -355,9 +356,128 @@ export function IssueListClient({
     );
   }
 
+  const setGroup = (g: string | null) => {
+    const q = new URLSearchParams(search.toString());
+    if (!g || g === "none") q.delete("group");
+    else q.set("group", g);
+    router.replace(q.size ? `${pathname}?${q}` : pathname, { scroll: false });
+  };
+
+  const boardCols: IssueState[] = ["triage", "backlog", "todo", "in_progress", "in_review", "done"];
+
   return (
     <div className="relative flex min-h-0 flex-1 flex-col" style={{ ["--row-h" as string]: `${rowH}px` }}>
+      {mode === "list" && !fixedGroups && (
+        <div className="flex flex-wrap items-center gap-2 border-b border-lining-faint bg-surface-1 px-4 py-1.5">
+          <div className="flex items-center gap-1" role="group" aria-label="View layout">
+            <Button
+              size="sm"
+              variant={layout === "list" ? "primary" : "ghost"}
+              aria-pressed={layout === "list"}
+              onClick={() => setLayout("list")}
+            >
+              List
+            </Button>
+            <Button
+              size="sm"
+              variant={layout === "board" ? "primary" : "ghost"}
+              aria-pressed={layout === "board"}
+              onClick={() => setLayout("board")}
+            >
+              Board
+            </Button>
+          </div>
+          {layout === "list" && (
+            <div className="ml-auto flex flex-wrap items-center gap-1" role="group" aria-label="Group issues">
+              <span className="mr-1 font-mono text-micro uppercase tracking-wider text-ink-subtle">Group</span>
+              {(["none", "state", "priority", "project", "assignee"] as const).map((g) => {
+                const active = (filters.group ?? "none") === g;
+                const label = g === "none" ? "None" : g === "state" ? "Status" : g[0]!.toUpperCase() + g.slice(1);
+                return (
+                  <Button
+                    key={g}
+                    size="sm"
+                    variant={active ? "primary" : "ghost"}
+                    aria-pressed={active}
+                    onClick={() => setGroup(g === "none" ? null : g)}
+                  >
+                    {label}
+                  </Button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
       <NewPill count={live.count} down={live.down} onShow={() => { live.reset(); router.refresh(); }} />
+      {layout === "board" && mode === "list" ? (
+        <div className="scroll-quiet flex min-h-0 flex-1 gap-3 overflow-x-auto p-4" data-issue-board>
+          {boardCols.map((col) => {
+            const colIssues = flat.filter((i) => (overrides[i.key]?.state ?? i.state) === col);
+            return (
+              <section
+                key={col}
+                aria-label={STATE_LABEL[col]}
+                className="flex w-72 shrink-0 flex-col rounded-md border border-lining-faint bg-surface-1"
+              >
+                <header className="flex h-9 shrink-0 items-center gap-2 border-b border-lining-faint px-3">
+                  <StateGlyph state={col} labelled={false} />
+                  <h2 className="text-xs font-semibold text-ink">{STATE_LABEL[col]}</h2>
+                  <span className="ml-auto font-mono text-micro tabular-nums text-ink-subtle">{colIssues.length}</span>
+                </header>
+                <div className="scroll-quiet flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+                  {colIssues.length === 0 ? (
+                    <p className="px-2 py-4 text-center text-xs text-ink-subtle">Empty</p>
+                  ) : (
+                    colIssues.map((issue) => {
+                      const m = { ...issue, ...overrides[issue.key] };
+                      const project = meta.projects.find((p) => p.id === m.projectId);
+                      const assignee = names.assignee(m.assigneeType, m.assigneeId);
+                      return (
+                        <article
+                          key={issue.key}
+                          className="flex flex-col gap-1.5 rounded-sm border border-lining bg-canvas p-2.5 transition-colors hover:bg-surface-2"
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <PriorityGlyph priority={m.priority} size={12} />
+                            <span className="font-mono text-micro text-ink-subtle">{issue.key}</span>
+                            {project && (
+                              <span className="ml-auto flex shrink-0 items-center" title={project.name}>
+                                <ProjectIcon name={project.name} iconUrl={project.iconUrl} size={14} />
+                              </span>
+                            )}
+                          </div>
+                          <Link
+                            href={`/issues/${issue.key}`}
+                            className="line-clamp-2 text-body font-medium text-ink hover:underline"
+                          >
+                            {m.title}
+                          </Link>
+                          <div className="mt-0.5 flex items-center gap-1.5">
+                            {issue.blocked && <BlockedBadge />}
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => peek.toggle(issue.key)}
+                              aria-label={`Peek ${issue.key}`}
+                              className="px-1.5 text-micro text-ink-subtle"
+                            >
+                              Peek
+                            </Button>
+                            <span className="ml-auto">
+                              <Assignee type={m.assigneeType} name={assignee} size={18} />
+                            </span>
+                          </div>
+                        </article>
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      ) : (
       <div ref={listRef} className="scroll-quiet min-h-0 flex-1 overflow-y-auto" data-issue-list>
         {groups
           ? groups.map((g) => (
@@ -375,6 +495,7 @@ export function IssueListClient({
           </div>
         )}
       </div>
+      )}
       {selected.size > 0 && (
         <div role="toolbar" aria-label="Bulk actions" className="absolute inset-x-0 bottom-10 z-10 flex justify-center px-2">
           <div className="flex items-center gap-1 rounded-md border border-lining-strong bg-surface-2 p-1 max-sm:flex-wrap">
