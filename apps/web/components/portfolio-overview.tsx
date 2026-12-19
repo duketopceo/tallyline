@@ -81,7 +81,7 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
   const [filter, setFilter] = useState<MatrixFilter>("all");
   const sorted = useMemo(() => sortProjects(projects), [projects]);
   const totals = useMemo(() => portfolioTotals(sorted), [sorted]);
-  const linkedCount = useMemo(() => sorted.filter((p) => p.repos.length > 0).length, [sorted]);
+  const linkedCount = useMemo(() => new Set(sorted.flatMap((p) => p.repos)).size, [sorted]);
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -102,7 +102,7 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
   const rows = useRef<(HTMLAnchorElement | null)[]>([]);
 
   function onKeyDown(e: React.KeyboardEvent<HTMLUListElement>) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || list.length === 0) return;
     const current = rows.current.findIndex((el) => el === document.activeElement);
     const next = nextRowIndex(current, e.key, list.length);
     if (next !== current && next >= 0) {
@@ -187,7 +187,7 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
                   ref={(el) => {
                     rows.current[idx] = el;
                   }}
-                  href={`/projects/${p.id}`}
+                  href={`/projects/${encodeURIComponent(p.id)}`}
                   aria-label={`${p.name}, ${p.progress.percent}% done, ${openCount(p.counts)} open tickets${p.waitingRuns > 0 ? `, ${p.waitingRuns} waiting` : ""}${p.liveRuns > 0 ? `, ${p.liveRuns} live` : ""}. Open project`}
                   className="grid gap-x-6 gap-y-2 px-4 py-3 outline-none transition-colors hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_minmax(0,1.2fr)]"
                 >

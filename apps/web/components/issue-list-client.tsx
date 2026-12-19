@@ -363,7 +363,13 @@ export function IssueListClient({
     router.replace(q.size ? `${pathname}?${q}` : pathname, { scroll: false });
   };
 
-  const boardCols: IssueState[] = ["triage", "backlog", "todo", "in_progress", "in_review", "done"];
+  const boardCols: IssueState[] = useMemo(() => {
+    const base: IssueState[] = ["triage", "backlog", "todo", "in_progress", "in_review", "done"];
+    const present = new Set(flat.map((i) => overrides[i.key]?.state ?? i.state));
+    if (present.has("canceled")) base.push("canceled");
+    if (present.has("duplicate")) base.push("duplicate");
+    return base;
+  }, [flat, overrides]);
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col" style={{ ["--row-h" as string]: `${rowH}px` }}>
@@ -411,7 +417,7 @@ export function IssueListClient({
       )}
       <NewPill count={live.count} down={live.down} onShow={() => { live.reset(); router.refresh(); }} />
       {layout === "board" && mode === "list" ? (
-        <div className="scroll-quiet flex min-h-0 flex-1 gap-3 overflow-x-auto p-4" data-issue-board>
+        <div ref={listRef} className="scroll-quiet flex min-h-0 flex-1 gap-3 overflow-x-auto p-4" data-issue-board>
           {boardCols.map((col) => {
             const colIssues = flat.filter((i) => (overrides[i.key]?.state ?? i.state) === col);
             return (
