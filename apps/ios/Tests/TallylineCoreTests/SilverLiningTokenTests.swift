@@ -53,7 +53,7 @@ final class SilverLiningTokenTests: XCTestCase {
 
     func testTypeScale() {
         XCTAssertEqual(SilverLiningType.sizes, [11, 12, 13, 14, 15, 17, 24])
-        XCTAssertEqual(SilverLiningType.body, SilverLiningTypeStep(size: 13, lineHeight: 1.5, letterSpacing: 0))
+        XCTAssertEqual(SilverLiningType.body, SilverLiningTypeStep(size: 13, lineHeight: 1.5, letterSpacing: -0.05))
         XCTAssertEqual(SilverLiningType.size2xl.size, 24)
     }
 
