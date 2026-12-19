@@ -213,13 +213,13 @@ public struct SilverLiningTypeStep: Sendable, Equatable {
 }
 
 public enum SilverLiningType {
-    public static let micro = SilverLiningTypeStep(size: 11.0, lineHeight: 1.3, letterSpacing: 0.4)
-    public static let xs = SilverLiningTypeStep(size: 12.0, lineHeight: 1.4, letterSpacing: 0.1)
-    public static let body = SilverLiningTypeStep(size: 13.0, lineHeight: 1.5, letterSpacing: 0.0)
-    public static let sm = SilverLiningTypeStep(size: 14.0, lineHeight: 1.55, letterSpacing: 0.0)
-    public static let title = SilverLiningTypeStep(size: 15.0, lineHeight: 1.4, letterSpacing: -0.1)
-    public static let headline = SilverLiningTypeStep(size: 17.0, lineHeight: 1.35, letterSpacing: -0.2)
-    public static let size2xl = SilverLiningTypeStep(size: 24.0, lineHeight: 1.25, letterSpacing: -0.4)
+    public static let micro = SilverLiningTypeStep(size: 11.0, lineHeight: 1.3, letterSpacing: 0.35)
+    public static let xs = SilverLiningTypeStep(size: 12.0, lineHeight: 1.4, letterSpacing: 0.05)
+    public static let body = SilverLiningTypeStep(size: 13.0, lineHeight: 1.5, letterSpacing: -0.05)
+    public static let sm = SilverLiningTypeStep(size: 14.0, lineHeight: 1.55, letterSpacing: -0.08)
+    public static let title = SilverLiningTypeStep(size: 15.0, lineHeight: 1.38, letterSpacing: -0.2)
+    public static let headline = SilverLiningTypeStep(size: 17.0, lineHeight: 1.3, letterSpacing: -0.35)
+    public static let size2xl = SilverLiningTypeStep(size: 24.0, lineHeight: 1.18, letterSpacing: -0.65)
     public static let sizes: [Double] = [11.0, 12.0, 13.0, 14.0, 15.0, 17.0, 24.0]
 }
 

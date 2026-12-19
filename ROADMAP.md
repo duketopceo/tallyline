@@ -29,9 +29,14 @@ PR `#286` (observability parity) is in review. The November cloud-beta units tha
 
 W3 (public pricing copy: Free, Pro $8 / Business $14 yearly, self-host free, no checkout) shipped in #283. Next slice (spec in the [intake / agent-first home plan](./docs/plans/2026-11-03-1600-feat-intake-helpdesk-agent-first-home-plan.md) U7):
 
-| Slice | What | Notes |
+| Item | Status | Notes |
 |---|---|---|
-| I5 / #238 | iOS home as an agent-first project overview (active project cards, agents-working strip, issues as a tab) | Code can land; a device check still needs Luke. |
+| I5 / #238: iOS home as an agent-first project overview | Open | Active project cards, agents-working strip, issues as a tab. Code can land; a device check still needs Luke. |
+| MS-U1: Silver Lining typography & tracking refresh | In Progress | Apple/SwiftUI + Linear tight display rhythm with full Web/Swift token parity (`feat/macro-swiftui-rewrite`). |
+| MS-U2: Landing page gallery rewrite | In Progress | Calm Apple/Macro gallery layout with alternating dark/light product frames. |
+| MS-U3: Workspace simplification (3-section sidebar) | In Progress | Focused `Inbox`, `Work`, `Repos & Projects` navigation without breaking routes. |
+| MS-U4: Per-Repo Portfolio Matrix | In Progress | Scannable sync state, plans progress, active runs, and direct Follow links. |
+| MS-U5: P0 Linear & Macro task interactions | In Progress | Inline List/Board toggle, grouping, floating bulk action bar, `@-link` pills. |
 
 Intake helpdesk, public reports, the embeddable client, and the `SECRETS_KEY_MISSING` Settings callout already shipped in #240. Issues #232–#237 and #239 are still open and look done; they need a close/keep pass, not another build.
 
@@ -43,22 +48,23 @@ None. As of 2026-11-16 there are no open pull requests on `duketopceo/tallyline`
 
 ## Open: needs Luke
 
-| Item | Action |
-|---|---|
-| Apple console (OQ4) | Enable Sign in with Apple on the iOS App ID, create the web Services ID and return URL, and set `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, and `APPLE_BUNDLE_IDS` (iOS bundle ID audience, usually `app.tallyline.ios`) on the host. Until then the web Apple button does not show, and live iOS Sign in with Apple against `api.tallyline.app` cannot be confirmed. See [docs/auth.md](./docs/auth.md). |
-| TestFlight 1.2.1 | `ios-v1.2.1` is tagged on #281 (`929142b`). The release workflow [succeeded](https://github.com/duketopceo/tallyline/actions/runs/43846459344) and [the GitHub release](https://github.com/duketopceo/tallyline/releases/tag/ios-v1.2.1) is published. Left: confirm the 1.2.1 build in TestFlight, then pairing and sync on a device. |
-| U2 backups | Age key custody, bucket object lock, enable the timer, run the restore drill (#165, #172, #178) |
-| Observability activation (#286) | Configure `SENTRY_DSN` (api, mcp-server, push-relay), `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, and `METRICS_BEARER_TOKEN` on the production host to enable hosted error reporting, cookie-free Umami analytics, and `/metrics` collection. Self-hosted installs stay zero-telemetry by default. |
-| U6 production host housekeeping | Confirm deletions: orphan redis volume, dangling swarm records, `.env.bak-*` files |
-| U11 Kate import | Provide the import credential (OQ5); approve each write |
-| U21 mobile web | Check the installed web app on a phone |
-| S1 CLI | Live check of `connect` and `doctor` against the hosted server |
-| S2 install | Publish images and make them public, host and pin the installer, Homebrew tap, Railway template, clean-machine run, S2-U6 reachability spike |
-| S3 providers | Answer open questions 4 and 5 (OpenAI interest form, which Hermes); spend cap; one live Connect OpenRouter run on a capped account. See the [provider spike](./docs/research/2026-10-ai-providers-spike.md) |
-| S5 iOS | Done 2026-11-03: S5-U1 (App IDs and App Group) and S5-U8 (the app is on TestFlight; `ios-release.yml` builds the widgets and share extension). Latest tag is `ios-v1.2.1` (2026-11-16, offline share fix #281, plus Apple sign-in fixture tests from #278). Left: confirm pairing and sync on a device with each new build |
-| S4 push | Run the production push relay with the Apple push key; send one sandbox push to a test build ([docs/push.md](./docs/push.md)) |
-| S7 App Store | External TestFlight, listing, submission |
-| Deploy ownership table | Fill the empty table in [docs/deploy.md](./docs/deploy.md#deploy-ownership) |
+| Item | Status | Notes |
+|---|---|---|
+| Apple console (OQ4) | Open (Needs Luke) | Enable Sign in with Apple on the iOS App ID, create the web Services ID and return URL, and set `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, and `APPLE_BUNDLE_IDS` (iOS bundle ID audience, usually `app.tallyline.ios`) on the host. Until then the web Apple button does not show, and live iOS Sign in with Apple against `api.tallyline.app` cannot be confirmed. See [docs/auth.md](./docs/auth.md). |
+| TestFlight 1.2.1 | Open (Needs Luke) | `ios-v1.2.1` is tagged on #281 (`929142b`). The release workflow [succeeded](https://github.com/duketopceo/tallyline/actions/runs/43846459344) and [the GitHub release](https://github.com/duketopceo/tallyline/releases/tag/ios-v1.2.1) is published. Left: confirm the 1.2.1 build in TestFlight, then pairing and sync on a device. |
+| U2 backups | Open (Needs Luke) | Age key custody, bucket object lock, enable the timer, run the restore drill (#165, #172, #178) |
+| Observability activation (#286) | Open (Needs Luke) | Configure `SENTRY_DSN` (api, mcp-server, push-relay), `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, and `METRICS_BEARER_TOKEN` on the production host to enable hosted error reporting, cookie-free Umami analytics, and `/metrics` collection. Self-hosted installs stay zero-telemetry by default. |
+| U6 production host housekeeping | Open (Needs Luke) | Confirm deletions: orphan redis volume, dangling swarm records, `.env.bak-*` files |
+| U11 Kate import | Open (Needs Luke) | Provide the import credential (OQ5); approve each write |
+| U21 mobile web | Open (Needs Luke) | Check the installed web app on a phone |
+| S1 CLI | Open (Needs Luke) | Live check of `connect` and `doctor` against the hosted server |
+| S2 install | Open (Needs Luke) | Publish images and make them public, host and pin the installer, Homebrew tap, Railway template, clean-machine run, S2-U6 reachability spike |
+| S3 providers | Open (Needs Luke) | Answer open questions 4 and 5 (OpenAI interest form, which Hermes); spend cap; one live Connect OpenRouter run on a capped account. See the [provider spike](./docs/research/2026-10-ai-providers-spike.md) |
+| S5 iOS | Open (Needs Luke) | Done 2026-11-03: S5-U1 (App IDs and App Group) and S5-U8 (the app is on TestFlight; `ios-release.yml` builds the widgets and share extension). Latest tag is `ios-v1.2.1` (2026-11-16, offline share fix #281, plus Apple sign-in fixture tests from #278). Left: confirm pairing and sync on a device with each new build |
+| S4 push | Open (Needs Luke) | Run the production push relay with the Apple push key; send one sandbox push to a test build ([docs/push.md](./docs/push.md)) |
+| S7 App Store | Open (Needs Luke) | External TestFlight, listing, submission |
+| Deploy ownership table | Open (Needs Luke) | Fill the empty table in [docs/deploy.md](./docs/deploy.md#deploy-ownership) |
+| Repo sync allowed owners | Open (Needs Luke) | Run `UPDATE workspaces SET repo_sync_allowed_owners = '{duketopceo}'::text[] WHERE slug = 'luke';` on prod Postgres and install GitHub App on remaining 11 `duketopceo` repos |
 
 U3 deploys is no longer a Luke gate. Merges to `main` auto-deploy tallyline.app through [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) on the production host (self-hosted runner labels `self-hosted,tallyline-deploy`). Docs-only, markdown-only, and `apps/ios/` commits are skipped. The last server deploy that ran was #279 (2026-11-13, 1:46 AM MST) and it succeeded; #274 and #279 fixed the backup path and backup env that had been failing those runs. #277 and #281 did not deploy (docs/prototype and iOS only). A tighter sudoers-restricted deploy user on the host remains optional hardening, not a blocker. Manual first-run `--assume-running` is superseded.
 
@@ -68,23 +74,24 @@ Ordered handoff with files and checks: [docs/next-tasks.md](./docs/next-tasks.md
 
 ## Done
 
-| Area | Units | Evidence |
+| Item | Status | Notes |
 |---|---|---|
-| Safety | U1 middleware fix, U4 webhook retention, U5 key revoke/rotate/expiry, U7 PR queue, U8 docs reconciliation; U2 and U3 repo side | #113, #142, #141, #154, #165, #188 |
-| PM-ready | U9 plan import, U10 import CLI/MCP, U12 repo-to-project binding, U13 project pages and portfolio overview, U15 weekly cycles, U16 milestone links and labels | #140, #143, #145, #147, #146, #150, #158, #197, #270 |
-| Daily use | U14 status updates (API, MCP, web feed), U17 PR-to-issue mapping, U18 search, U20 agent inbox with mentions and answers, U21 installable web app | #170, #171, #166, #169, #167, #197 |
-| Agent protocol | U19, U22, U23, U25 (re-verified, gaps fixed; web relations, blocked badge, session PR links, suggestion chips; plan import writes blocks edges), U24 automated intake | #155, #149, #207, #212, #240 |
-| S1 CLI | Home screen, grouped help, keychain config, `connect`, `doctor`, browser sign-in | #179, #180, #181, #183, #189 |
-| S2 install | `setup`, `stop`/`resume`/`backup`/`update`, installer script, Railway config, status endpoint and `/welcome` checklist | #190, #194 |
-| S3 providers | S3-U1 provider spike; S3-U2 bring-your-own provider, sealed keys, monthly spend limit; S3-U3 Connect OpenRouter (PKCE) and compatible endpoints from web and CLI; S3-U7 Settings → AI and the checklist step; S3-U6 connect a coding agent in one step; S3-U4 agent actions on the provider seam and break-down suggestions; S3-U4b status-update polish, PR-brief draft, drafted answers to agent questions | #187, #203, #200, #205, #202, #213 |
-| S4 mobile server | S4-U1 redirect schemes, S4-U2 QR pairing and devices, S4-U3 content-free push relay, S4-U4 delta reads and idempotent writes | #182, #186, #184, #206 |
-| S5 iOS | S5-U2/U3 scaffold and pairing, S5-U4 typed client, S5-U5/U6 issue loop, review queue, board tabs; S5-U7 generated theme and iPad split view; TestFlight build path | #191, #192, #193, 897088d, #208 |
-| S6 iOS | S6-U1 issue cache and offline outbox; S6-U2 push settings, registration and tap routing; S6-U3 widgets; S6-U4 share sheet (links and text; no images until attachments exist; offline share files once under the same key); S6-U5 App Shortcuts; S6-U6 accessibility pass | #211, #214, #215, #216, #217, #218, #281 |
-| Cloud beta | U1 iOS reconciliation; U3 write contract C6 (`If-Match`, `STALE_WRITE`); U4 issue team change, key aliases, issue URL; U5 iOS closers (team pill, Copy link, Blocked rotor, roadmap snap); U7 iOS extras; U8 CLI `move-team`, `link`, `STALE_WRITE` and doctor; U6 web Sign in with Apple and linked methods (code; live button waits on the Apple console); Settings redesign; the plan itself. iOS UI stack: #244, #245, #246 and #250 merged; #247 to #249 were closed unmerged and their work (Now feed, agent pulse, projects, issue detail, grouped Settings) is on `main` | #244, #245, #246, #250, #251, #252, #253, #254, #255, #256, #258, #266, #278 |
-| Hosted site | Auto-deploy on merge to `main`; deploy workflow backup path and host backup env | #264, #274, #279 |
-| Web chrome | Grouped sidebar, project switcher, public landing, project logos, landing hero rest, sidebar project order, hosted list prices on the landing page (W3; checkout still off) | #271, #280, #275, #276, #283 |
-| Account and agents | Profile, password, workspace rename and leave, credential audit; agent plugins and ticket hooks; GlitchTip error feed | #272, #268, #269 |
-| Release | v2.0.0 | #159 |
+| Safety (U1, U4, U5, U7, U8; U2/U3 repo side) | Done | #113, #142, #141, #154, #165, #188 |
+| PM-ready (U9, U10, U12, U13, U15, U16) | Done | #140, #143, #145, #147, #146, #150, #158, #197, #270 |
+| Daily use (U14, U17, U18, U20, U21) | Done | #170, #171, #166, #169, #167, #197 |
+| Agent protocol (U19, U22, U23, U24, U25) | Done | #155, #149, #207, #212, #240 |
+| S1 CLI | Done | Home screen, grouped help, keychain config, `connect`, `doctor`, browser sign-in (#179, #180, #181, #183, #189) |
+| S2 install | Done | `setup`, `stop`/`resume`/`backup`/`update`, installer script, Railway config, `/welcome` checklist (#190, #194) |
+| S3 providers | Done | BYOK provider, sealed keys, spend limit, Connect OpenRouter PKCE, break-down/status drafts (#187, #203, #200, #205, #202, #213) |
+| S4 mobile server | Done | Redirect schemes, QR pairing, content-free push relay, delta reads and idempotent writes (#182, #186, #184, #206) |
+| S5 iOS | Done | Scaffold, pairing, typed client, issue loop, review queue, board tabs, theme, iPad split view (#191, #192, #193, 897088d, #208) |
+| S6 iOS | Done | Offline cache/outbox, push routing, widgets, share sheet, App Shortcuts, accessibility (#211, #214, #215, #216, #217, #218, #281) |
+| Cloud beta | Done | Write contract C6, team moves, key aliases, web SIWA code, Settings redesign, iOS UI stack (#244–#258, #266, #278) |
+| Hosted site | Done | Auto-deploy on merge to `main`, backup path and env fixes (#264, #274, #279) |
+| Web chrome | Done | Grouped sidebar, project switcher, public landing, project logos, pricing copy (#271, #280, #275, #276, #283) |
+| Account and agents | Done | Profile, password, workspace rename/leave, audit, agent plugins, GlitchTip feed (#272, #268, #269) |
+| Design v1.0.0 & Repo sync | Done | Follow-first redesign, Silver Lining v1.0.0 zero-tolerance gates, repo roadmap sync (#289–#354) |
+| Release v2.0.0 | Done | #159 |
 
 ## Deferred
 

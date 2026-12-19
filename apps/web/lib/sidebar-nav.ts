@@ -23,7 +23,7 @@ export interface NavItem {
 }
 
 export interface NavSection {
-  id: "following" | "work" | "planning" | "settings";
+  id: "inbox" | "following" | "work" | "settings";
   label: string;
   items: NavItem[];
   /** shown when the group has no items but should still explain itself */
@@ -107,39 +107,38 @@ export function buildSidebarNav(input: NavInput): NavSection[] {
     current: activeView?.id === v.id,
   }));
 
+  // Three focused sections (Inbox, Work, Repos & Projects) plus Settings for admins.
+  // Board, Support, Insights and Activity remain reachable via g-shortcuts, the
+  // command palette, and the inline List | Board toggle on /issues.
   const sections: NavSection[] = [
     {
-      id: "following",
-      label: "Following",
-      items: [item("overview", "/overview", "Overview", onOverviewArea), ...projectRows],
-      ...(input.projects.length === 0 ? { empty: "No projects yet" } : {}),
-      ...(input.projects.length > PROJECTS_IN_SIDEBAR
-        ? { more: { href: "/overview", label: `View all ${input.projects.length}` } }
-        : {}),
+      id: "inbox",
+      label: "Inbox",
+      items: [
+        item("inbox", "/notifications", "Inbox", inArea("/notifications"), input.counts.unread),
+        item("triage", "/triage", "Triage", inArea("/triage"), input.counts.triage),
+        item("review", "/review", "Review", inArea("/review"), input.counts.review),
+      ],
     },
     {
       id: "work",
       label: "Work",
       items: [
         item("my-issues", "/my-issues", "My issues", inArea("/my-issues")),
-        item("inbox", "/notifications", "Inbox", inArea("/notifications"), input.counts.unread),
-        item("triage", "/triage", "Triage", inArea("/triage"), input.counts.triage),
-        item("review", "/review", "Review", inArea("/review"), input.counts.review),
-        item("board", "/board", "Board", inArea("/board")),
         item("issues", "/issues", "Issues", (pathname === "/issues" && !activeView) || pathname.startsWith("/issues/")),
-        item("support", "/support", "Support", inArea("/support")),
+        item("cycle", "/cycle", "Cycles", inArea("/cycle")),
+        item("roadmap", "/roadmap", "Roadmap", inArea("/roadmap")),
         ...savedViews,
       ],
     },
     {
-      id: "planning",
-      label: "Planning",
-      items: [
-        item("roadmap", "/roadmap", "Roadmap", inArea("/roadmap")),
-        item("cycle", "/cycle", "Cycles", inArea("/cycle")),
-        item("insights", "/insights", "Insights", inArea("/insights")),
-        item("activity", "/activity", "Activity", inArea("/activity")),
-      ],
+      id: "following",
+      label: "Repos & Projects",
+      items: [item("overview", "/overview", "Portfolio", onOverviewArea), ...projectRows],
+      ...(input.projects.length === 0 ? { empty: "No projects yet" } : {}),
+      ...(input.projects.length > PROJECTS_IN_SIDEBAR
+        ? { more: { href: "/overview", label: `View all ${input.projects.length}` } }
+        : {}),
     },
     {
       id: "settings",

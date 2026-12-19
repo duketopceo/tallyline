@@ -15,8 +15,8 @@
 @source "../../../packages/silver-lining/src/react";
 
 @theme inline {
-  --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "Commit Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Atkinson Hyperlegible Next", system-ui, "Segoe UI", sans-serif;
+  --font-mono: "Commit Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* Type mapping (px -> class, line-height, DESIGN token):
@@ -50,7 +50,9 @@ body {
 
 html {
   font-family: var(--font-sans);
-  font-feature-settings: "kern";
+  font-feature-settings: "kern", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 .toast-in { animation: toast-in var(--duration-slow) var(--ease-standard); }
