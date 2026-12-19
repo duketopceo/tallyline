@@ -12,8 +12,8 @@ describe("isPublicPath", () => {
       expect(isPublicPath(p), p).toBe(true);
     }
   });
-  it("treats static assets and metadata images as public", () => {
-    for (const p of ["/_next/static/a.js", "/api/auth/methods", "/favicon.ico", "/brand/mark.svg", "/manifest.webmanifest", "/landing/board-dark.webp", "/opengraph-image.png", "/twitter-image.png"]) {
+  it("treats static assets, SEO crawlers, llms.txt and metadata images as public", () => {
+    for (const p of ["/_next/static/a.js", "/api/auth/methods", "/favicon.ico", "/brand/mark.svg", "/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/llms.txt", "/landing/board-dark.webp", "/opengraph-image.png", "/twitter-image.png"]) {
       expect(isPublicPath(p), p).toBe(true);
     }
   });

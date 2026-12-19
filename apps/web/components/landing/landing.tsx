@@ -2,8 +2,10 @@ import Link from "next/link";
 import { ButtonLink } from "@tallyline/silver-lining/react";
 import type { ReactNode } from "react";
 import { TallyMark } from "@/components/tally-mark";
-import { HERO, PRICING, REPO, SELF_HOST, STATES } from "@/components/landing/copy";
-import { TallyHero } from "@/components/landing/tally-hero";
+import { FAQ, HERO, PRICING, REPO, SELF_HOST, STATES } from "@/components/landing/copy";
+import { CopyCommand } from "@/components/landing/copy-command";
+import { LiveBoardDemo } from "@/components/landing/live-board-demo";
+import { Reveal } from "@/components/landing/reveal";
 import { LegalLinks } from "@/components/legal-links";
 
 function Key({ children }: { children: ReactNode }) {
@@ -61,8 +63,6 @@ curl -X POST $API/v1/workspaces/$WS/agents \\
 curl -X POST $API/v1/workspaces/$WS/agents/$ID/keys \\
   -d '{"name":"laptop","scopes":["read","write"]}'`;
 
-// Apple / Macro gallery band: calm centered header above a generous product frame,
-// alternating canvas and surface-1 with crisp 1px hairlines and zero chrome clutter.
 function GalleryBand({
   id,
   eyebrow,
@@ -80,14 +80,14 @@ function GalleryBand({
 }) {
   return (
     <section id={id} className={surface ? "border-y border-lining-faint bg-surface-1" : "bg-canvas"}>
-      <div className="mx-auto max-w-6xl px-6 py-20">
+      <Reveal className="mx-auto max-w-6xl px-6 py-20">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-micro font-medium uppercase tracking-widest text-ink-subtle">{eyebrow}</p>
           <h2 className="mt-2.5 text-2xl font-semibold leading-tight tracking-tight">{title}</h2>
           <div className="mt-3 space-y-2 text-sm leading-relaxed text-ink-muted">{children}</div>
         </div>
         <div className="mt-10">{shot}</div>
-      </div>
+      </Reveal>
     </section>
   );
 }
@@ -112,12 +112,29 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             <span className="text-title font-semibold tracking-tight">tallyline</span>
           </Link>
           <nav aria-label="Site" className="hidden items-center gap-5 text-body text-ink-muted sm:flex">
-            <a href="#jobs" className="transition-colors hover:text-ink">Product</a>
-            <a href="#provenance" className="transition-colors hover:text-ink">Agents</a>
-            <a href="#connect" className="transition-colors hover:text-ink">Connect</a>
-            <a href="#self-host" className="transition-colors hover:text-ink">Self-host</a>
-            <a href="#pricing" className="transition-colors hover:text-ink">Pricing</a>
-            <a href={REPO} className="transition-colors hover:text-ink" target="_blank" rel="noreferrer">GitHub</a>
+            <a href="#jobs" className="transition-colors duration-(--duration-fast) ease-standard hover:text-ink">
+              Product
+            </a>
+            <a href="#connect" className="transition-colors duration-(--duration-fast) ease-standard hover:text-ink">
+              Connect
+            </a>
+            <a href="#self-host" className="transition-colors duration-(--duration-fast) ease-standard hover:text-ink">
+              Self-host
+            </a>
+            <a href="#faq" className="transition-colors duration-(--duration-fast) ease-standard hover:text-ink">
+              FAQ
+            </a>
+            <a href="#pricing" className="transition-colors duration-(--duration-fast) ease-standard hover:text-ink">
+              Pricing
+            </a>
+            <a
+              href={REPO}
+              className="transition-colors duration-(--duration-fast) ease-standard hover:text-ink"
+              target="_blank"
+              rel="noreferrer"
+            >
+              GitHub
+            </a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
             {accountCta()}
@@ -129,26 +146,28 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
       </header>
 
       <main id="main">
-        <section className="mx-auto max-w-6xl px-6 pb-16 pt-16 sm:pt-24">
+        {/* Hero with frictionless 1-liner setup + interactive active-motion product preview */}
+        <section className="mx-auto max-w-6xl px-6 pb-16 pt-14 sm:pt-20">
           <div className="mx-auto max-w-2xl text-center">
             <p className="inline-flex items-center gap-2 rounded-full border border-lining bg-surface-1 px-3 py-1 font-mono text-micro text-ink-muted">
               {HERO.eyebrow}
             </p>
-            <h1 className="mt-6 text-2xl font-semibold leading-tight tracking-tight">
+            <h1 className="mt-5 text-2xl font-semibold leading-tight tracking-tight">
               One board for humans <span className="text-ink-subtle">and</span> agents.
             </h1>
-            <p className="mx-auto mt-4 max-w-xl text-title leading-relaxed text-ink-muted">{HERO.lede}</p>
-            <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
-              <ButtonLink variant="primary" href={REPO} target="_blank" rel="noreferrer">
+            <p className="mx-auto mt-3.5 max-w-xl text-title leading-relaxed text-ink-muted">{HERO.lede}</p>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              <ButtonLink variant="primary" href="#self-host">
                 {HERO.primary}
               </ButtonLink>
               {accountCta()}
             </div>
-            <p className="mt-4 text-xs text-ink-subtle">{HERO.note}</p>
+            <CopyCommand compact />
+            <p className="mt-3 text-xs text-ink-subtle">{HERO.note}</p>
           </div>
 
-          <div className="mx-auto mt-12 max-w-4xl overflow-hidden rounded-xl border border-lining bg-surface-1 p-2">
-            <TallyHero />
+          <div className="mt-12">
+            <LiveBoardDemo />
           </div>
         </section>
 
@@ -232,7 +251,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
         </div>
 
         <section aria-label="Keyboard" className="border-y border-lining-faint bg-surface-1">
-          <div className="mx-auto max-w-6xl px-6 py-16">
+          <Reveal className="mx-auto max-w-6xl px-6 py-16">
             <div className="max-w-2xl">
               <p className="text-micro font-medium uppercase tracking-widest text-ink-subtle">Built for speed</p>
               <h2 className="mt-2 text-headline font-semibold tracking-tight">Fast enough to leave open all day.</h2>
@@ -258,41 +277,43 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                 </div>
               ))}
             </dl>
-          </div>
+          </Reveal>
         </section>
 
         <section id="connect" className="mx-auto max-w-6xl px-6 py-20">
-          <div className="max-w-2xl">
-            <p className="text-micro font-medium uppercase tracking-widest text-ink-subtle">Route work in and out</p>
-            <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-tight">Three ways in for agents.</h2>
-            <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-              An MCP server for Claude Code, Cursor and Codex, a CLI with stable exit codes and{" "}
-              <span className="font-mono text-xs">--json</span>, and a REST API with OpenAPI. Intake from GitHub,
-              Slack and webhooks lands in triage.
-            </p>
-          </div>
-          <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <figure className="min-w-0 overflow-hidden rounded-lg border border-lining bg-surface-1">
-              <figcaption className="border-b border-lining-faint bg-surface-2 px-4 py-2 font-mono text-micro text-ink-subtle">
-                MCP config for Claude Code or Cursor
-              </figcaption>
-              <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted">
-                <code>{MCP_CONFIG}</code>
-              </pre>
-            </figure>
-            <figure className="min-w-0 overflow-hidden rounded-lg border border-lining bg-surface-1">
-              <figcaption className="border-b border-lining-faint bg-surface-2 px-4 py-2 font-mono text-micro text-ink-subtle">
-                Create an agent and its key
-              </figcaption>
-              <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted">
-                <code>{MINT}</code>
-              </pre>
-            </figure>
-          </div>
+          <Reveal>
+            <div className="max-w-2xl">
+              <p className="text-micro font-medium uppercase tracking-widest text-ink-subtle">Route work in and out</p>
+              <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-tight">Three ways in for agents.</h2>
+              <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+                An MCP server for Claude Code, Cursor and Codex, a CLI with stable exit codes and{" "}
+                <span className="font-mono text-xs">--json</span>, and a REST API with OpenAPI. Intake from GitHub,
+                Slack and webhooks lands in triage.
+              </p>
+            </div>
+            <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <figure className="min-w-0 overflow-hidden rounded-lg border border-lining bg-surface-1">
+                <figcaption className="border-b border-lining-faint bg-surface-2 px-4 py-2 font-mono text-micro text-ink-subtle">
+                  MCP config for Claude Code or Cursor
+                </figcaption>
+                <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted">
+                  <code>{MCP_CONFIG}</code>
+                </pre>
+              </figure>
+              <figure className="min-w-0 overflow-hidden rounded-lg border border-lining bg-surface-1">
+                <figcaption className="border-b border-lining-faint bg-surface-2 px-4 py-2 font-mono text-micro text-ink-subtle">
+                  Create an agent and its key
+                </figcaption>
+                <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted">
+                  <code>{MINT}</code>
+                </pre>
+              </figure>
+            </div>
+          </Reveal>
         </section>
 
         <section id="self-host" className="border-y border-lining-faint bg-surface-1">
-          <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-20 lg:grid-cols-2">
+          <Reveal className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-6 py-20 lg:grid-cols-2">
             <div>
               <p className="text-micro font-medium uppercase tracking-widest text-ink-subtle">Own your tracker</p>
               <h2 className="mt-2 text-2xl font-semibold leading-tight tracking-tight">{SELF_HOST.heading}</h2>
@@ -306,45 +327,56 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                 </ButtonLink>
               </div>
             </div>
-            <figure className="min-w-0 overflow-hidden rounded-lg border border-lining bg-canvas">
-              <figcaption className="border-b border-lining-faint bg-surface-2 px-4 py-2 font-mono text-micro text-ink-subtle">
-                Quickstart
-              </figcaption>
-              <pre tabIndex={0} className="overflow-x-auto p-4 font-mono text-xs leading-6 text-ink-muted">
-                <code>{`git clone ${REPO}
-cd tallyline
-docker compose -f docker-compose.selfhost.yml up -d
-# open http://localhost:3100 and create the first workspace`}</code>
-              </pre>
-            </figure>
-          </div>
+            <CopyCommand />
+          </Reveal>
         </section>
 
-        <section id="pricing" aria-labelledby="pricing-heading" className="mx-auto max-w-6xl px-6 py-20">
-          <div className="max-w-2xl">
-            <h2 id="pricing-heading" className="text-headline font-semibold tracking-tight">
-              {PRICING.heading}
-            </h2>
-            <p className="mt-2 text-sm text-ink-muted">{PRICING.body}</p>
-          </div>
-          <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {PRICING.plans.map((plan) => (
-              <li
-                key={plan.name}
-                className="flex flex-col rounded-lg border border-lining bg-surface-1 p-5 text-left"
-              >
-                <h3 className="text-sm font-medium text-ink">{plan.name}</h3>
-                <p className="mt-3 font-mono text-2xl font-medium tabular-nums tracking-tight">{plan.price}</p>
-                <p className="mt-1 text-xs text-ink-subtle">{plan.period}</p>
-                <p className="mt-4 text-body leading-relaxed text-ink-muted">{plan.billed}</p>
-                <p className="mt-2 text-body leading-relaxed text-ink-muted">{plan.limits}</p>
-              </li>
-            ))}
-          </ul>
+        <section id="faq" aria-labelledby="faq-heading" className="mx-auto max-w-6xl px-6 py-20">
+          <Reveal>
+            <div className="max-w-2xl">
+              <p className="text-micro font-medium uppercase tracking-widest text-ink-subtle">Answers</p>
+              <h2 id="faq-heading" className="mt-2 text-headline font-semibold tracking-tight">
+                Frequently asked questions.
+              </h2>
+            </div>
+            <dl className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+              {FAQ.map((item) => (
+                <div key={item.q} className="rounded-lg border border-lining-faint bg-surface-1 p-5">
+                  <dt className="text-sm font-semibold text-ink">{item.q}</dt>
+                  <dd className="mt-2 text-body leading-relaxed text-ink-muted">{item.a}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+        </section>
+
+        <section id="pricing" aria-labelledby="pricing-heading" className="border-t border-lining-faint bg-surface-1">
+          <Reveal className="mx-auto max-w-6xl px-6 py-20">
+            <div className="max-w-2xl">
+              <h2 id="pricing-heading" className="text-headline font-semibold tracking-tight">
+                {PRICING.heading}
+              </h2>
+              <p className="mt-2 text-sm text-ink-muted">{PRICING.body}</p>
+            </div>
+            <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PRICING.plans.map((plan) => (
+                <li
+                  key={plan.name}
+                  className="flex flex-col rounded-lg border border-lining bg-canvas p-5 text-left"
+                >
+                  <h3 className="text-sm font-medium text-ink">{plan.name}</h3>
+                  <p className="mt-3 font-mono text-2xl font-medium tabular-nums tracking-tight">{plan.price}</p>
+                  <p className="mt-1 text-xs text-ink-subtle">{plan.period}</p>
+                  <p className="mt-4 text-body leading-relaxed text-ink-muted">{plan.billed}</p>
+                  <p className="mt-2 text-body leading-relaxed text-ink-muted">{plan.limits}</p>
+                </li>
+              ))}
+            </ul>
+          </Reveal>
         </section>
       </main>
 
-      <footer className="border-t border-lining-faint bg-surface-1">
+      <footer className="border-t border-lining-faint bg-canvas">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-6 text-xs text-ink-subtle">
           <span className="flex items-center gap-2">
             <TallyMark size={14} /> tallyline
@@ -354,6 +386,9 @@ docker compose -f docker-compose.selfhost.yml up -d
           </a>
           <a href={`${REPO}/blob/main/docs/deploy.md`} target="_blank" rel="noreferrer" className="hover:text-ink">
             Docs
+          </a>
+          <a href="/llms.txt" className="hover:text-ink">
+            llms.txt
           </a>
           <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer" className="hover:text-ink">
             Security

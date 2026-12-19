@@ -170,7 +170,15 @@ function LoginInner() {
           {methods?.unavailable && <p className="mt-4 text-xs text-ink-subtle">Sign-in providers are unavailable. Use email and password.</p>}
 
           <p className="mt-8 text-xs leading-relaxed text-ink-subtle">
-            Invited? Open the invite link you were sent. Running a new instance? <Link href="/bootstrap" className="text-accent underline underline-offset-2 hover:text-accent-hover">Create the first workspace</Link>.
+            Hosted workspaces are private and invite-gated. Invited? Open the invite link you were sent. Running a new instance?{" "}
+            <Link href="/bootstrap" className="text-accent underline underline-offset-2 hover:text-accent-hover">
+              Create the first workspace
+            </Link>
+            , or{" "}
+            <Link href="/#self-host" className="text-accent underline underline-offset-2 hover:text-accent-hover">
+              self-host free in 10 minutes
+            </Link>
+            .
           </p>
           <p className="mt-2 text-xs text-ink-subtle">Hosted beta: no SLA, and data may be lost.</p>
           <LegalLinks className="mt-6 text-xs text-ink-subtle" />
