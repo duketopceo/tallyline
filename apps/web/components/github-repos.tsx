@@ -17,6 +17,25 @@ export interface ProjectOption {
   name: string;
 }
 
+function normalizeName(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function matchProject(fullName: string, projects: ProjectOption[]): ProjectOption | undefined {
+  const short = fullName.split("/")[1] ?? fullName;
+  const norm = normalizeName(short);
+  if (!norm) return undefined;
+  const exact = projects.find((p) => normalizeName(p.name) === norm);
+  if (exact) return exact;
+  // Handle Pace-Server -> Pace and similar repo-suffix conventions when unambiguous.
+  const stripped = norm.replace(/server$/, "");
+  if (stripped && stripped !== norm) {
+    const matches = projects.filter((p) => normalizeName(p.name) === stripped);
+    if (matches.length === 1) return matches[0];
+  }
+  return undefined;
+}
+
 export function GithubRepoPanel({
   repos,
   installed,
@@ -30,7 +49,9 @@ export function GithubRepoPanel({
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
   const rows = useMemo(() => {
@@ -43,18 +64,32 @@ export function GithubRepoPanel({
     );
   }, [repos, query]);
 
+  const autoCandidates = useMemo(
+    () =>
+      repos
+        .map((repo) => ({ repo, project: matchProject(repo.fullName, projects) }))
+        .filter((x): x is { repo: GithubRepoRow; project: ProjectOption } => Boolean(x.project))
+        .filter(({ repo }) => !repo.enabled || !repo.projectId),
+    [repos, projects],
+  );
+
   const enabledCount = repos.filter((r) => r.enabled).length;
+
+  async function postRepo(body: Record<string, unknown>) {
+    return fetch("/api/settings/github/repos", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+  }
 
   async function setEnabled(repo: GithubRepoRow, next: boolean) {
     setBusy(repo.id);
     setError(null);
-    const res = await fetch("/api/settings/github/repos", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        fullName: repo.fullName,
-        action: next ? "connect" : "disconnect",
-      }),
+    setNotice(null);
+    const res = await postRepo({
+      fullName: repo.fullName,
+      action: next ? "connect" : "disconnect",
     });
     setBusy(null);
     if (res.ok) {
@@ -70,20 +105,74 @@ export function GithubRepoPanel({
   async function setProject(repo: GithubRepoRow, projectId: string) {
     setBusy(repo.id);
     setError(null);
-    const res = await fetch("/api/settings/github/repos", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({
-        fullName: repo.fullName,
-        action: "project",
-        projectId: projectId || null,
-      }),
+    setNotice(null);
+    const res = await postRepo({
+      fullName: repo.fullName,
+      action: "project",
+      projectId: projectId || null,
     });
     setBusy(null);
     if (res.ok) {
       router.refresh();
     } else {
       setError(`could not set the project for ${repo.fullName}`);
+    }
+  }
+
+  async function syncRoadmap(repo: GithubRepoRow) {
+    setBusy(repo.id);
+    setError(null);
+    setNotice(null);
+    const res = await postRepo({ fullName: repo.fullName, action: "sync", enabled: true });
+    if (res.ok) {
+      await postRepo({ fullName: repo.fullName, action: "resync" });
+      setNotice(`Queued roadmap sync for ${repo.fullName}.`);
+      router.refresh();
+    } else {
+      const d = (await res.json().catch(() => null)) as {
+        error?: { message?: string };
+      } | null;
+      setError(d?.error?.message ?? `could not enable roadmap sync for ${repo.fullName}`);
+    }
+    setBusy(null);
+  }
+
+  async function autoAttachAll() {
+    if (autoCandidates.length === 0 || bulkBusy) return;
+    setBulkBusy(true);
+    setError(null);
+    setNotice(null);
+    let attached = 0;
+    const failed: string[] = [];
+    for (const { repo, project } of autoCandidates) {
+      try {
+        if (!repo.enabled) {
+          const c = await postRepo({ fullName: repo.fullName, action: "connect" });
+          if (!c.ok) {
+            failed.push(repo.fullName);
+            continue;
+          }
+        }
+        if (!repo.projectId) {
+          const l = await postRepo({ fullName: repo.fullName, action: "project", projectId: project.id });
+          if (!l.ok) {
+            failed.push(repo.fullName);
+            continue;
+          }
+        }
+        await postRepo({ fullName: repo.fullName, action: "sync", enabled: true });
+        await postRepo({ fullName: repo.fullName, action: "resync" });
+        attached += 1;
+      } catch {
+        failed.push(repo.fullName);
+      }
+    }
+    setBulkBusy(false);
+    router.refresh();
+    if (failed.length > 0) {
+      setError(`Attached ${attached}, failed on: ${failed.join(", ")}`);
+    } else {
+      setNotice(`Attached and queued sync for ${attached} ${attached === 1 ? "repository" : "repositories"}.`);
     }
   }
 
@@ -116,7 +205,12 @@ export function GithubRepoPanel({
           <Notice tone="error" title={error} />
         </div>
       )}
-      <div className="mb-3 flex items-center gap-3">
+      {notice && (
+        <div className="mb-3">
+          <Notice tone="healthy" title={notice} />
+        </div>
+      )}
+      <div className="mb-3 flex flex-wrap items-center gap-3">
         <div className="w-64">
           <Input
             type="search"
@@ -130,6 +224,29 @@ export function GithubRepoPanel({
         <span className="font-mono text-micro tabular-nums text-ink-tertiary">
           {enabledCount} connected · {repos.length} available
         </span>
+        <div className="ml-auto flex flex-wrap items-center gap-2">
+          {autoCandidates.length > 0 && (
+            <Button
+              variant="primary"
+              size="sm"
+              loading={bulkBusy}
+              loadingLabel="Attaching"
+              onClick={() => void autoAttachAll()}
+            >
+              Auto-attach matching ({autoCandidates.length})
+            </Button>
+          )}
+          {installUrl && (
+            <a
+              href={installUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-accent hover:text-accent-hover hover:underline"
+            >
+              Add repos in GitHub ↗
+            </a>
+          )}
+        </div>
       </div>
       <table className="w-full text-sm">
         <thead>
@@ -161,7 +278,7 @@ export function GithubRepoPanel({
                   label={`Project for ${r.fullName}`}
                   labelHidden
                   value={r.projectId ?? ""}
-                  disabled={busy === r.id}
+                  disabled={busy === r.id || bulkBusy}
                   onChange={(e) => setProject(r, e.target.value)}
                 >
                   <option value="">No project</option>
@@ -173,9 +290,26 @@ export function GithubRepoPanel({
                 </Select>
               </td>
               <td className="py-2.5 text-right">
-                <Button variant="ghost" size="sm" onClick={() => setEnabled(r, !r.enabled)} disabled={busy === r.id}>
-                  {r.enabled ? "disconnect" : "connect"}
-                </Button>
+                <div className="flex items-center justify-end gap-1">
+                  {r.enabled && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => void syncRoadmap(r)}
+                      disabled={busy === r.id || bulkBusy}
+                    >
+                      Sync roadmap
+                    </Button>
+                  )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setEnabled(r, !r.enabled)}
+                    disabled={busy === r.id || bulkBusy}
+                  >
+                    {r.enabled ? "disconnect" : "connect"}
+                  </Button>
+                </div>
               </td>
             </tr>
           ))}

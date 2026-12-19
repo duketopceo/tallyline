@@ -7,17 +7,22 @@ export async function POST(req: Request) {
     action?: string;
     teamKey?: string;
     projectId?: string | null;
+    enabled?: boolean;
   } | null;
   const action = body?.action ?? "connect";
   if (
     !body?.fullName ||
-    (action !== "connect" && action !== "disconnect" && action !== "project")
+    (action !== "connect" &&
+      action !== "disconnect" &&
+      action !== "project" &&
+      action !== "sync" &&
+      action !== "resync")
   ) {
     return NextResponse.json(
       {
         error: {
           code: "BAD_REQUEST",
-          message: "expected {fullName, action: 'connect'|'disconnect'|'project'}",
+          message: "expected {fullName, action: 'connect'|'disconnect'|'project'|'sync'|'resync'}",
         },
       },
       { status: 400 },
@@ -25,16 +30,18 @@ export async function POST(req: Request) {
   }
   // rebuild the upstream body — the client's `action` discriminator is not
   // part of the API schema
+  const payload =
+    action === "connect"
+      ? { fullName: body.fullName, teamKey: body.teamKey }
+      : action === "project"
+        ? { fullName: body.fullName, projectId: body.projectId ?? null }
+        : action === "sync"
+          ? { fullName: body.fullName, enabled: body.enabled ?? true, mode: "apply" }
+          : { fullName: body.fullName };
   const upstream = new Request(req.url, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(
-      action === "connect"
-        ? { fullName: body.fullName, teamKey: body.teamKey }
-        : action === "project"
-          ? { fullName: body.fullName, projectId: body.projectId ?? null }
-          : { fullName: body.fullName },
-    ),
+    body: JSON.stringify(payload),
   });
   return proxy(upstream, `/github/repos/${action}`);
 }
