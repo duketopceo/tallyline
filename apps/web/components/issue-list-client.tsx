@@ -325,6 +325,14 @@ export function IssueListClient({
     );
   };
 
+  const boardCols: IssueState[] = useMemo(() => {
+    const base: IssueState[] = ["triage", "backlog", "todo", "in_progress", "in_review", "done"];
+    const present = new Set(flat.map((i) => overrides[i.key]?.state ?? i.state));
+    if (present.has("canceled")) base.push("canceled");
+    if (present.has("duplicate")) base.push("duplicate");
+    return base;
+  }, [flat, overrides]);
+
   if (flat.length === 0) {
     // §16 empty flavors: filtered-empty offers a one-click clear; a truly empty
     // workspace gets the first-run hint instead.
@@ -362,14 +370,6 @@ export function IssueListClient({
     else q.set("group", g);
     router.replace(q.size ? `${pathname}?${q}` : pathname, { scroll: false });
   };
-
-  const boardCols: IssueState[] = useMemo(() => {
-    const base: IssueState[] = ["triage", "backlog", "todo", "in_progress", "in_review", "done"];
-    const present = new Set(flat.map((i) => overrides[i.key]?.state ?? i.state));
-    if (present.has("canceled")) base.push("canceled");
-    if (present.has("duplicate")) base.push("duplicate");
-    return base;
-  }, [flat, overrides]);
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col" style={{ ["--row-h" as string]: `${rowH}px` }}>
