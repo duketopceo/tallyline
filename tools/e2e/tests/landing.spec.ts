@@ -24,7 +24,7 @@ test.describe("logged out", () => {
     await expect(page.getByRole("link", { name: "AGPL-3.0 license" })).toBeVisible();
   });
 
-  test("hero: lazy three.js scene when motion is allowed, static mark otherwise", async ({ browser }) => {
+  test("hero: interactive motion preview when motion is allowed, static snapshot otherwise", async ({ browser }) => {
     const errors: string[] = [];
     const baseURL = test.info().project.use.baseURL;
     const run = async (reducedMotion: "reduce" | "no-preference") => {
@@ -40,7 +40,7 @@ test.describe("logged out", () => {
       expect(html).toContain('data-hero="static"');
       await page.waitForLoadState("networkidle");
       const hero = page.locator("[data-hero]");
-      if (reducedMotion === "reduce") await page.waitForTimeout(2200); // idle callback timeout is 1.5s: nothing may start
+      if (reducedMotion === "reduce") await page.waitForTimeout(400);
       else await expect(hero).toHaveAttribute("data-hero", /^(live|fallback)$/, { timeout: 20_000 });
       const state = await hero.getAttribute("data-hero");
       const canvases = await page.locator("canvas").count();
@@ -50,11 +50,8 @@ test.describe("logged out", () => {
     const reduced = await run("reduce");
     expect(reduced).toEqual({ state: "static", canvases: 0 });
     const moving = await run("no-preference");
-    // headless CI may have no WebGL: then the static mark stays and says so
-    expect(["live", "fallback"]).toContain(moving.state);
-    expect(moving.canvases).toBe(moving.state === "live" ? 1 : 0);
-    // a headless browser without WebGL logs its own context error on the fallback path; anything else is a bug
-    expect(errors.filter((e) => !/webgl|gpu|context/i.test(e))).toEqual([]);
+    expect(moving).toEqual({ state: "live", canvases: 0 });
+    expect(errors).toEqual([]);
   });
 
   test("@hydration landing and login log no hydration warnings", async ({ page }) => {

@@ -78,6 +78,34 @@ export const PRICING = {
   ] satisfies LandingPlan[],
 };
 
+export interface FaqItem {
+  q: string;
+  a: string;
+}
+
+export const FAQ: readonly FaqItem[] = [
+  {
+    q: "How is Tallyline different from Linear?",
+    a: "Tallyline gives coding agents first-class identities, scoped keys, a review queue, and one-way GitHub repo roadmap sync inside a self-hostable AGPL-3.0 stack. Every change by a person or an agent lands in the same state machine and event log.",
+  },
+  {
+    q: "Is self-hosting really free?",
+    a: "Yes. Self-hosting under AGPL-3.0 costs nothing and has no seat, workspace, agent, or run limits. Run it with npx @tallyline/cli setup or Docker Compose and keep your issues in your own Postgres database.",
+  },
+  {
+    q: "How do coding agents connect to Tallyline?",
+    a: "Agents connect through three interfaces using scoped tly_agt_* keys: the MIT-licensed MCP server (stdio and Streamable HTTP) for Claude Code, Cursor, and Codex, the tallyline CLI with --json output and stable exit codes, or the REST API with OpenAPI.",
+  },
+  {
+    q: "How does GitHub repo roadmap sync work?",
+    a: "Connect a GitHub repo and Tallyline mirrors docs/plans/*.md, plans/*.md, ROADMAP.md, and merged pull request evidence into projects and milestones automatically. Sync is one-way: the repository stays the source of truth.",
+  },
+  {
+    q: "Can strangers view my workspaces?",
+    a: "No. Every workspace route, issue, project, and API endpoint requires an authenticated session cookie or scoped token. The home page shows Open app only when your browser holds a valid session cookie; otherwise visitors see Sign in.",
+  },
+];
+
 /** Every string above, flattened, for the copy test. */
 export function allCopy(): string[] {
   const out: string[] = [];
@@ -86,6 +114,6 @@ export function allCopy(): string[] {
     else if (Array.isArray(v)) v.forEach(walk);
     else if (v && typeof v === "object") Object.values(v).forEach(walk);
   };
-  [META, HERO, STATES, SELF_HOST, PRICING].forEach(walk);
+  [META, HERO, STATES, SELF_HOST, PRICING, FAQ].forEach(walk);
   return out;
 }

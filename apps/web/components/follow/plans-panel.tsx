@@ -10,6 +10,11 @@ import { FollowRow, Panel, PanelEmpty, PanelError, PanelSkeleton, type RowNav } 
 
 const IMPORT_COMMAND = "tallyline import-plan <path> --project <name> --scope <SCOPE>";
 
+export function shortUnitId(id: string): string {
+  const parts = id.split("/").filter(Boolean);
+  return parts.length > 1 ? parts[parts.length - 1]! : id;
+}
+
 function CopyCommand() {
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
   return (
@@ -60,7 +65,7 @@ function UnitRow({ plan, unit, run, nav, firstKey }: { plan: FollowPlan; unit: F
         ) : null
       }
     >
-      <span className="w-6 shrink-0 font-mono text-xs tabular-nums text-ink-subtle">{unit.id}</span>
+      <span className="w-16 shrink-0 truncate whitespace-nowrap font-mono text-xs tabular-nums text-ink-subtle" title={unit.id}>{shortUnitId(unit.id)}</span>
       <span className="min-w-0 flex-1 truncate text-ink" title={unit.title}>
         {unit.title}
       </span>

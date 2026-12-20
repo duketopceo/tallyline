@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Input } from "@tallyline/silver-lining/react";
+import { Button, ButtonLink, Input } from "@tallyline/silver-lining/react";
 import Link from "next/link";
 import { useMemo, useRef, useState } from "react";
 import { RelativeTime } from "@/components/primitives";
@@ -139,15 +139,22 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
             </Button>
           ))}
         </div>
-        <div className="ml-auto w-full sm:w-64">
-          <Input
-            label="Filter repos or projects"
-            labelHidden
-            placeholder="Filter repos or projects…"
-            size="sm"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+        <div className="ml-auto flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {sorted.some((p) => p.repos.length === 0) && (
+            <ButtonLink href="/settings/integrations" size="sm">
+              Attach repos
+            </ButtonLink>
+          )}
+          <div className="w-full sm:w-64">
+            <Input
+              label="Filter repos or projects"
+              labelHidden
+              placeholder="Filter repos or projects…"
+              size="sm"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
         </div>
       </div>
 
