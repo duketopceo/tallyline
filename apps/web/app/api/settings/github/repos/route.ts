@@ -38,9 +38,12 @@ export async function POST(req: Request) {
         : action === "sync"
           ? { fullName: body.fullName, enabled: body.enabled ?? true, mode: "apply" }
           : { fullName: body.fullName };
+  const headers = new Headers(req.headers);
+  headers.delete("content-length");
+  headers.set("content-type", "application/json");
   const upstream = new Request(req.url, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers,
     body: JSON.stringify(payload),
   });
   return proxy(upstream, `/github/repos/${action}`);

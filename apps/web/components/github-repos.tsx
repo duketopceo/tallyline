@@ -25,8 +25,9 @@ function matchProject(fullName: string, projects: ProjectOption[]): ProjectOptio
   const short = fullName.split("/")[1] ?? fullName;
   const norm = normalizeName(short);
   if (!norm) return undefined;
-  const exact = projects.find((p) => normalizeName(p.name) === norm);
-  if (exact) return exact;
+  const exactMatches = projects.filter((p) => normalizeName(p.name) === norm);
+  if (exactMatches.length === 1) return exactMatches[0];
+  if (exactMatches.length > 1) return undefined;
   // Handle Pace-Server -> Pace and similar repo-suffix conventions when unambiguous.
   const stripped = norm.replace(/server$/, "");
   if (stripped && stripped !== norm) {
@@ -87,18 +88,23 @@ export function GithubRepoPanel({
     setBusy(repo.id);
     setError(null);
     setNotice(null);
-    const res = await postRepo({
-      fullName: repo.fullName,
-      action: next ? "connect" : "disconnect",
-    });
-    setBusy(null);
-    if (res.ok) {
-      router.refresh();
-    } else {
-      const d = (await res.json().catch(() => null)) as {
-        error?: { message?: string };
-      } | null;
-      setError(d?.error?.message ?? `could not ${next ? "connect" : "disconnect"} ${repo.fullName}`);
+    try {
+      const res = await postRepo({
+        fullName: repo.fullName,
+        action: next ? "connect" : "disconnect",
+      });
+      if (res.ok) {
+        router.refresh();
+      } else {
+        const d = (await res.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        setError(d?.error?.message ?? `could not ${next ? "connect" : "disconnect"} ${repo.fullName}`);
+      }
+    } catch {
+      setError(`could not ${next ? "connect" : "disconnect"} ${repo.fullName}`);
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -106,16 +112,21 @@ export function GithubRepoPanel({
     setBusy(repo.id);
     setError(null);
     setNotice(null);
-    const res = await postRepo({
-      fullName: repo.fullName,
-      action: "project",
-      projectId: projectId || null,
-    });
-    setBusy(null);
-    if (res.ok) {
-      router.refresh();
-    } else {
+    try {
+      const res = await postRepo({
+        fullName: repo.fullName,
+        action: "project",
+        projectId: projectId || null,
+      });
+      if (res.ok) {
+        router.refresh();
+      } else {
+        setError(`could not set the project for ${repo.fullName}`);
+      }
+    } catch {
       setError(`could not set the project for ${repo.fullName}`);
+    } finally {
+      setBusy(null);
     }
   }
 
@@ -123,18 +134,31 @@ export function GithubRepoPanel({
     setBusy(repo.id);
     setError(null);
     setNotice(null);
-    const res = await postRepo({ fullName: repo.fullName, action: "sync", enabled: true });
-    if (res.ok) {
-      await postRepo({ fullName: repo.fullName, action: "resync" });
+    try {
+      const res = await postRepo({ fullName: repo.fullName, action: "sync", enabled: true });
+      if (!res.ok) {
+        const d = (await res.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        setError(d?.error?.message ?? `could not enable roadmap sync for ${repo.fullName}`);
+        return;
+      }
+      const resyncRes = await postRepo({ fullName: repo.fullName, action: "resync" });
+      if (!resyncRes.ok) {
+        const d = (await resyncRes.json().catch(() => null)) as {
+          error?: { message?: string };
+        } | null;
+        setError(d?.error?.message ?? `could not queue roadmap sync for ${repo.fullName}`);
+        router.refresh();
+        return;
+      }
       setNotice(`Queued roadmap sync for ${repo.fullName}.`);
       router.refresh();
-    } else {
-      const d = (await res.json().catch(() => null)) as {
-        error?: { message?: string };
-      } | null;
-      setError(d?.error?.message ?? `could not enable roadmap sync for ${repo.fullName}`);
+    } catch {
+      setError(`could not sync roadmap for ${repo.fullName}`);
+    } finally {
+      setBusy(null);
     }
-    setBusy(null);
   }
 
   async function autoAttachAll() {
@@ -160,8 +184,16 @@ export function GithubRepoPanel({
             continue;
           }
         }
-        await postRepo({ fullName: repo.fullName, action: "sync", enabled: true });
-        await postRepo({ fullName: repo.fullName, action: "resync" });
+        const s = await postRepo({ fullName: repo.fullName, action: "sync", enabled: true });
+        if (!s.ok) {
+          failed.push(`${repo.fullName} (sync)`);
+          continue;
+        }
+        const r = await postRepo({ fullName: repo.fullName, action: "resync" });
+        if (!r.ok) {
+          failed.push(`${repo.fullName} (sync)`);
+          continue;
+        }
         attached += 1;
       } catch {
         failed.push(repo.fullName);

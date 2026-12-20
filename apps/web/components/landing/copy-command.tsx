@@ -1,31 +1,76 @@
 "use client";
 
 import { Button } from "@tallyline/silver-lining/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const COMMANDS = [
   { id: "cli", label: "CLI wizard", cmd: "npx @tallyline/cli setup" },
   {
     id: "docker",
     label: "Docker",
-    cmd: "git clone https://github.com/duketopceo/tallyline && cd tallyline && docker compose -f docker-compose.selfhost.yml up -d",
+    cmd: 'git clone https://github.com/duketopceo/tallyline && cd tallyline && printf \'POSTGRES_PASSWORD=%s\\nJWT_SECRET=%s\\n\' "$(openssl rand -hex 16)" "$(openssl rand -hex 32)" > .env && docker compose -f docker-compose.selfhost.yml up -d',
   },
 ] as const;
 
+type CommandId = (typeof COMMANDS)[number]["id"];
+
 export function CopyCommand({ compact = false }: { compact?: boolean }) {
-  const [mode, setMode] = useState<"cli" | "docker">("cli");
-  const [copied, setCopied] = useState(false);
+  const [mode, setMode] = useState<CommandId>("cli");
+  const [copiedId, setCopiedId] = useState<CommandId | null>(null);
+  const [copyFailedId, setCopyFailedId] = useState<CommandId | null>(null);
+  const modeRef = useRef<CommandId>("cli");
+  const timerRef = useRef<number | null>(null);
   const current = COMMANDS.find((c) => c.id === mode)!;
 
+  useEffect(() => {
+    modeRef.current = mode;
+  }, [mode]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
+  }, []);
+
+  function clearFeedback() {
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    setCopiedId(null);
+    setCopyFailedId(null);
+  }
+
   async function onCopy() {
+    const targetId = current.id;
+    const targetCmd = current.cmd;
+    clearFeedback();
     try {
-      await navigator.clipboard.writeText(current.cmd);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      await navigator.clipboard.writeText(targetCmd);
+      if (modeRef.current !== targetId) return;
+      setCopiedId(targetId);
+      timerRef.current = window.setTimeout(() => {
+        setCopiedId((prev) => (prev === targetId ? null : prev));
+        timerRef.current = null;
+      }, 1800);
     } catch {
-      // Clipboard unavailable (insecure context): command stays selectable.
+      if (modeRef.current !== targetId) return;
+      setCopyFailedId(targetId);
+      timerRef.current = window.setTimeout(() => {
+        setCopyFailedId((prev) => (prev === targetId ? null : prev));
+        timerRef.current = null;
+      }, 2500);
     }
   }
+
+  const label =
+    copiedId === current.id
+      ? "Copied"
+      : copyFailedId === current.id
+        ? "Select to copy"
+        : "Copy";
 
   return (
     <div className={compact ? "mx-auto mt-6 max-w-xl" : "w-full"}>
@@ -39,7 +84,7 @@ export function CopyCommand({ compact = false }: { compact?: boolean }) {
               aria-pressed={mode === c.id}
               onClick={() => {
                 setMode(c.id);
-                setCopied(false);
+                clearFeedback();
               }}
             >
               {c.label}
@@ -47,7 +92,7 @@ export function CopyCommand({ compact = false }: { compact?: boolean }) {
           ))}
           <div className="ml-auto">
             <Button size="sm" variant="ghost" onClick={() => void onCopy()}>
-              {copied ? "Copied" : "Copy"}
+              {label}
             </Button>
           </div>
         </div>
