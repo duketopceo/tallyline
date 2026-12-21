@@ -317,6 +317,7 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
                         </span>
                         {nextMilestone && ms && (
                           <span className={`truncate ${MILESTONE_TONE[ms.tone]}`}>
+                            {ms.tone === "late" ? "! late · " : ms.tone === "soon" ? "▲ soon · " : ""}
                             {nextMilestone.title}
                           </span>
                         )}
@@ -327,15 +328,23 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
                   </div>
 
                   <div className="flex min-w-0 items-center justify-start gap-2 md:justify-end">
-                    {p.errors.openCount > 0 && (
-                      <span
-                        className="shrink-0 rounded-full border border-lining bg-surface-2 px-1.5 font-mono text-micro font-medium tabular-nums text-urgent"
-                        title={`${p.errors.openCount}${p.errors.openCapped ? "+" : ""} open errors`}
-                      >
-                        ! {p.errors.openCount}
-                        {p.errors.openCapped ? "+" : ""}
-                      </span>
-                    )}
+                    {p.errors.openCount > 0 && (() => {
+                      const isStaleError =
+                        p.errors.stale || (p.errors.status !== null && p.errors.status !== "ok");
+                      const countText = `${p.errors.openCount}${p.errors.openCapped ? "+" : ""}`;
+                      const title = isStaleError
+                        ? `${countText} open errors (last known — count may be out of date)`
+                        : `${countText} open errors`;
+                      return (
+                        <span
+                          className="shrink-0 rounded-full border border-lining bg-surface-2 px-1.5 font-mono text-micro font-medium tabular-nums text-urgent"
+                          title={title}
+                        >
+                          ! {countText}
+                          {isStaleError ? " last known" : ""}
+                        </span>
+                      );
+                    })()}
                     {p.lastActivityAt ? (
                       <span className="font-mono text-xs tabular-nums text-ink-subtle">
                         <RelativeTime iso={p.lastActivityAt} />
