@@ -5,6 +5,7 @@ import {
   errorChip,
   nextRowIndex,
   portfolioTotals,
+  sortPortfolioProjects,
   sortProjects,
   type PortfolioErrors,
   type PortfolioProject,
@@ -52,6 +53,65 @@ describe("sortProjects", () => {
     const input = [project({ id: "b", name: "B" }), project({ id: "a", name: "A" })];
     sortProjects(input);
     expect(input.map((p) => p.id)).toEqual(["b", "a"]);
+  });
+});
+
+describe("sortPortfolioProjects", () => {
+  it("smart sorts terminal last, then runs, linked repos, tickets, activity, open count, and name", () => {
+    const items = [
+      project({ id: "done", name: "Alpha", status: "completed", repos: ["o/alpha"], liveRuns: 2 }),
+      project({ id: "unlinked-empty", name: "Cairn" }),
+      project({ id: "unlinked-tickets", name: "Dixi", counts: { todo: 3 } }),
+      project({ id: "linked-empty", name: "EmptyLinked", repos: ["o/empty"] }),
+      project({ id: "linked-old", name: "OldLinked", repos: ["o/old"], counts: { todo: 5 }, lastActivityAt: "2026-12-01T00:00:00Z" }),
+      project({ id: "linked-new", name: "NewLinked", repos: ["o/new"], counts: { todo: 1 }, lastActivityAt: "2026-12-10T00:00:00Z" }),
+      project({ id: "live", name: "Live", repos: ["o/live"], liveRuns: 1 }),
+      project({ id: "waiting", name: "Waiting", waitingRuns: 1 }),
+    ];
+    expect(sortPortfolioProjects(items, "smart").map((p) => p.id)).toEqual([
+      "waiting",
+      "live",
+      "linked-new",
+      "linked-old",
+      "linked-empty",
+      "unlinked-tickets",
+      "unlinked-empty",
+      "done",
+    ]);
+  });
+
+  it("sorts by progress percent desc, then total desc, then name", () => {
+    const items = [
+      project({ id: "small", name: "B", progress: { total: 5, done: 5, percent: 100 } }),
+      project({ id: "large", name: "C", progress: { total: 20, done: 20, percent: 100 } }),
+      project({ id: "mid", name: "A", progress: { total: 10, done: 5, percent: 50 } }),
+    ];
+    expect(sortPortfolioProjects(items, "progress").map((p) => p.id)).toEqual(["large", "small", "mid"]);
+  });
+
+  it("sorts by open count desc, then active count desc, then name", () => {
+    const items = [
+      project({ id: "b", name: "B", counts: { todo: 2, in_progress: 1 } }),
+      project({ id: "a", name: "A", counts: { todo: 2, in_progress: 4 } }),
+      project({ id: "c", name: "C", counts: { backlog: 5 } }),
+    ];
+    expect(sortPortfolioProjects(items, "open").map((p) => p.id)).toEqual(["c", "a", "b"]);
+  });
+
+  it("sorts by updated timestamp desc with nulls last", () => {
+    const items = [
+      project({ id: "none-b", name: "B", lastActivityAt: null }),
+      project({ id: "old", name: "Old", lastActivityAt: "2026-11-01T00:00:00Z" }),
+      project({ id: "new", name: "New", lastActivityAt: "2026-12-15T00:00:00Z" }),
+      project({ id: "none-a", name: "A", lastActivityAt: null }),
+    ];
+    expect(sortPortfolioProjects(items, "updated").map((p) => p.id)).toEqual(["new", "old", "none-a", "none-b"]);
+  });
+
+  it("sorts by name ascending without mutating input", () => {
+    const input = [project({ id: "z", name: "Zeta" }), project({ id: "a", name: "Alpha" })];
+    expect(sortPortfolioProjects(input, "name").map((p) => p.id)).toEqual(["a", "z"]);
+    expect(input.map((p) => p.id)).toEqual(["z", "a"]);
   });
 });
 

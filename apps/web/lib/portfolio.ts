@@ -72,6 +72,68 @@ export function sortProjects(projects: readonly PortfolioProject[]): PortfolioPr
   });
 }
 
+export type PortfolioSort = "smart" | "progress" | "open" | "updated" | "name";
+
+function activityTimestamp(iso: string | null): number {
+  if (!iso) return -Infinity;
+  const ms = new Date(iso).getTime();
+  return Number.isNaN(ms) ? -Infinity : ms;
+}
+
+function hasAnyTickets(p: PortfolioProject): boolean {
+  return openCount(p.counts) + activeCount(p.counts) + (p.counts["done"] ?? 0) > 0;
+}
+
+export function sortPortfolioProjects(
+  projects: readonly PortfolioProject[],
+  mode: PortfolioSort,
+): PortfolioProject[] {
+  return [...projects].sort((a, b) => {
+    if (mode === "name") {
+      return a.name.localeCompare(b.name);
+    }
+    if (mode === "progress") {
+      if (b.progress.percent !== a.progress.percent) return b.progress.percent - a.progress.percent;
+      if (b.progress.total !== a.progress.total) return b.progress.total - a.progress.total;
+      return a.name.localeCompare(b.name);
+    }
+    if (mode === "open") {
+      const oa = openCount(a.counts);
+      const ob = openCount(b.counts);
+      if (ob !== oa) return ob - oa;
+      const aa = activeCount(a.counts);
+      const ab = activeCount(b.counts);
+      if (ab !== aa) return ab - aa;
+      return a.name.localeCompare(b.name);
+    }
+    if (mode === "updated") {
+      const ta = activityTimestamp(a.lastActivityAt);
+      const tb = activityTimestamp(b.lastActivityAt);
+      if (ta !== tb) return tb - ta;
+      return a.name.localeCompare(b.name);
+    }
+    // "smart": live non-terminal projects with runs, linked repos, tickets, and recent activity first
+    const termA = TERMINAL.has(a.status) ? 1 : 0;
+    const termB = TERMINAL.has(b.status) ? 1 : 0;
+    if (termA !== termB) return termA - termB;
+    if (b.waitingRuns !== a.waitingRuns) return b.waitingRuns - a.waitingRuns;
+    if (b.liveRuns !== a.liveRuns) return b.liveRuns - a.liveRuns;
+    const linkedA = a.repos.length > 0 ? 1 : 0;
+    const linkedB = b.repos.length > 0 ? 1 : 0;
+    if (linkedA !== linkedB) return linkedB - linkedA;
+    const ticketsA = hasAnyTickets(a) ? 1 : 0;
+    const ticketsB = hasAnyTickets(b) ? 1 : 0;
+    if (ticketsA !== ticketsB) return ticketsB - ticketsA;
+    const actA = activityTimestamp(a.lastActivityAt);
+    const actB = activityTimestamp(b.lastActivityAt);
+    if (actA !== actB) return actB - actA;
+    const openA = openCount(a.counts);
+    const openB = openCount(b.counts);
+    if (openA !== openB) return openB - openA;
+    return a.name.localeCompare(b.name);
+  });
+}
+
 export interface PortfolioTotals {
   projects: number;
   open: number;
