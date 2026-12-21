@@ -24,7 +24,8 @@ const GROUPS = ["none", "state", "assignee", "priority", "project", "cycle"];
 const SORTS = [["created", "Newest"], ["updated", "Recently updated"], ["priority", "Priority"]];
 const DENSITIES = ["compact", "default", "comfortable"];
 
-export function FilterBar({ title, count, hint, dims, display: showDisplay = true }: { title: string; count: number; hint?: string; dims?: Dim[]; display?: boolean }) {
+export function FilterBar({ title, count, hint, dims, display: showDisplay = true, layout: showLayout }: { title: string; count: number; hint?: string; dims?: Dim[]; display?: boolean; layout?: boolean }) {
+  const layoutEnabled = showLayout ?? showDisplay;
   const meta = useMeta();
   const picker = usePicker();
   const toast = useToast();
@@ -32,6 +33,7 @@ export function FilterBar({ title, count, hint, dims, display: showDisplay = tru
   const pathname = usePathname();
   const search = useSearchParams();
   const filters = useMemo(() => parseFilters(search), [search]);
+  const layout: "list" | "board" = search.get("layout") === "board" ? "board" : "list";
   const [, startTransition] = useTransition();
   const [saving, setSaving] = useState(false);
   const [q, setQ] = useState(filters.q ?? "");
@@ -41,7 +43,16 @@ export function FilterBar({ title, count, hint, dims, display: showDisplay = tru
 
   const go = (next: Partial<Filters>) => {
     const merged = { ...filters, ...next };
-    startTransition(() => router.replace(`${pathname}${filtersToQuery(merged) ? `?${filtersToQuery(merged)}` : ""}`, { scroll: false }));
+    const qs = new URLSearchParams(filtersToQuery(merged));
+    if (layout === "board") qs.set("layout", "board");
+    startTransition(() => router.replace(`${pathname}${qs.size ? `?${qs.toString()}` : ""}`, { scroll: false }));
+  };
+
+  const setLayout = (next: "list" | "board") => {
+    const qs = new URLSearchParams(search.toString());
+    if (next === "board") qs.set("layout", "board");
+    else qs.delete("layout");
+    startTransition(() => router.replace(`${pathname}${qs.size ? `?${qs.toString()}` : ""}`, { scroll: false }));
   };
 
   useEffect(() => setQ(filters.q ?? ""), [filters.q]);
@@ -176,6 +187,30 @@ export function FilterBar({ title, count, hint, dims, display: showDisplay = tru
       <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
         <h1 className="text-title font-semibold">{matchingView ? matchingView.name : title}</h1>
         <span className="text-xs tabular-nums text-ink-subtle">{count}{hint ? ` ${hint}` : ""}</span>
+        {layoutEnabled && (
+          <div
+            className="inline-flex items-center gap-0.5 rounded-sm border border-lining-faint bg-surface-1 p-0.5"
+            role="group"
+            aria-label="View layout"
+          >
+            <Button
+              size="sm"
+              variant={layout === "list" ? "primary" : "ghost"}
+              aria-pressed={layout === "list"}
+              onClick={() => setLayout("list")}
+            >
+              List
+            </Button>
+            <Button
+              size="sm"
+              variant={layout === "board" ? "primary" : "ghost"}
+              aria-pressed={layout === "board"}
+              onClick={() => setLayout("board")}
+            >
+              Board
+            </Button>
+          </div>
+        )}
         <div className="ml-auto flex items-center gap-1.5">
           <div className="relative w-36 focus-within:w-52 max-sm:w-28">
             <Input
