@@ -102,7 +102,7 @@ export function IssueListClient({
   const [anchor, setAnchor] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
   const [density, setDensity] = useState("default");
-  const [layout, setLayout] = useState<"list" | "board">("list");
+  const layout: "list" | "board" = search.get("layout") === "board" ? "board" : "list";
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -364,57 +364,8 @@ export function IssueListClient({
     );
   }
 
-  const setGroup = (g: string | null) => {
-    const q = new URLSearchParams(search.toString());
-    if (!g || g === "none") q.delete("group");
-    else q.set("group", g);
-    router.replace(q.size ? `${pathname}?${q}` : pathname, { scroll: false });
-  };
-
   return (
     <div className="relative flex min-h-0 flex-1 flex-col" style={{ ["--row-h" as string]: `${rowH}px` }}>
-      {mode === "list" && !fixedGroups && (
-        <div className="flex flex-wrap items-center gap-2 border-b border-lining-faint bg-surface-1 px-4 py-1.5">
-          <div className="flex items-center gap-1" role="group" aria-label="View layout">
-            <Button
-              size="sm"
-              variant={layout === "list" ? "primary" : "ghost"}
-              aria-pressed={layout === "list"}
-              onClick={() => setLayout("list")}
-            >
-              List
-            </Button>
-            <Button
-              size="sm"
-              variant={layout === "board" ? "primary" : "ghost"}
-              aria-pressed={layout === "board"}
-              onClick={() => setLayout("board")}
-            >
-              Board
-            </Button>
-          </div>
-          {layout === "list" && (
-            <div className="ml-auto flex flex-wrap items-center gap-1" role="group" aria-label="Group issues">
-              <span className="mr-1 font-mono text-micro uppercase tracking-wider text-ink-subtle">Group</span>
-              {(["none", "state", "priority", "project", "assignee"] as const).map((g) => {
-                const active = (filters.group ?? "none") === g;
-                const label = g === "none" ? "None" : g === "state" ? "Status" : g[0]!.toUpperCase() + g.slice(1);
-                return (
-                  <Button
-                    key={g}
-                    size="sm"
-                    variant={active ? "primary" : "ghost"}
-                    aria-pressed={active}
-                    onClick={() => setGroup(g === "none" ? null : g)}
-                  >
-                    {label}
-                  </Button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      )}
       <NewPill count={live.count} down={live.down} onShow={() => { live.reset(); router.refresh(); }} />
       {layout === "board" && mode === "list" ? (
         <div ref={listRef} className="scroll-quiet flex min-h-0 flex-1 gap-3 overflow-x-auto p-4" data-issue-board>

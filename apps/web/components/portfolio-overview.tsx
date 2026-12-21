@@ -2,11 +2,10 @@
 
 import { Button, ButtonLink, Input, Select } from "@tallyline/silver-lining/react";
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { RelativeTime } from "@/components/primitives";
 import {
   activeCount,
-  nextRowIndex,
   openCount,
   portfolioTotals,
   sortPortfolioProjects,
@@ -14,6 +13,7 @@ import {
   type PortfolioSort,
 } from "@/lib/portfolio";
 import { milestoneStatus } from "@/lib/roadmap-pulse";
+import { useListCursor } from "@/lib/use-list-cursor";
 
 const STATUS_LABEL: Record<string, string> = {
   backlog: "backlog",
@@ -160,34 +160,20 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
     });
   }, [sorted, query, filter]);
 
-  const rows = useRef<(HTMLAnchorElement | null)[]>([]);
-
-  function onKeyDown(e: React.KeyboardEvent<HTMLUListElement>) {
-    if (e.metaKey || e.ctrlKey || e.altKey || list.length === 0) return;
-    const current = rows.current.findIndex((el) => el === document.activeElement);
-    const next = nextRowIndex(current, e.key, list.length);
-    if (next !== current && next >= 0) {
-      e.preventDefault();
-      rows.current[next]?.focus();
-    }
-  }
+  const { itemRef, onKeyDown } = useListCursor<HTMLAnchorElement>(list.length);
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto">
-      <dl
-        className="flex flex-wrap divide-x divide-lining-faint border-b border-lining-faint bg-surface-1 px-4 py-2"
-        aria-label="Totals across all projects"
-      >
-        <Stat label="projects" value={totals.projects} />
-        <Stat label="repos linked" value={linkedRepoCount} />
-        <Stat label="open" value={totals.open} />
-        <Stat label="in progress" value={totals.inProgress} />
-        <Stat label="done" value={totals.done} />
-        {totals.errors > 0 && <Stat label="errors" value={totals.errors} />}
-      </dl>
-
-      <div className="flex flex-wrap items-center gap-2 border-b border-lining-faint bg-canvas px-4 py-2">
-        <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Filter projects">
+    <div className="flex min-h-0 flex-1 flex-col">
+      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-lining-faint bg-canvas px-4 py-1.5">
+        <div className="flex items-center gap-2">
+          <h1 className="text-title font-semibold">Portfolio</h1>
+          <span className="text-xs tabular-nums text-ink-subtle">{totals.projects}</span>
+        </div>
+        <div
+          className="inline-flex flex-wrap items-center gap-0.5 rounded-sm border border-lining-faint bg-surface-1 p-0.5"
+          role="group"
+          aria-label="Filter projects"
+        >
           {filters.map((f) => (
             <Button
               key={f.id}
@@ -220,7 +206,7 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
               Attach repos
             </ButtonLink>
           )}
-          <div className="w-full sm:w-56">
+          <div className="w-full sm:w-48">
             <Input
               label="Filter projects or repos"
               labelHidden
@@ -231,134 +217,169 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
             />
           </div>
         </div>
-      </div>
+      </header>
 
-      <div
-        aria-hidden
-        className="hidden border-b border-lining-faint bg-surface-1 px-4 py-1.5 font-mono text-micro uppercase tracking-wider text-ink-subtle md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.25fr)_minmax(0,0.55fr)] md:gap-x-4"
-      >
-        <span>Project</span>
-        <span>Progress</span>
-        <span>Roadmap</span>
-        <span className="text-right">Updated</span>
-      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <dl
+          className="flex flex-wrap divide-x divide-lining-faint border-b border-lining-faint bg-surface-1 px-4 py-1.5"
+          aria-label="Totals across all projects"
+        >
+          <Stat label="projects" value={totals.projects} />
+          <Stat label="repos linked" value={linkedRepoCount} />
+          <Stat label="open" value={totals.open} />
+          <Stat label="in progress" value={totals.inProgress} />
+          <Stat label="done" value={totals.done} />
+          {totals.errors > 0 && <Stat label="errors" value={totals.errors} />}
+        </dl>
 
-      {list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
-          <p className="text-sm font-medium text-ink">No matching projects</p>
-          <p className="text-xs text-ink-subtle">Clear the search or switch filter pills to see all repositories.</p>
-          <Button
-            size="sm"
-            onClick={() => {
-              setQuery("");
-              setFilter("all");
-            }}
-          >
-            Reset filters
-          </Button>
+        <div
+          aria-hidden
+          className="hidden border-b border-lining-faint bg-surface-1 px-4 py-1.5 font-mono text-micro uppercase tracking-wider text-ink-subtle md:flex md:items-center"
+        >
+          <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.25fr)_minmax(0,0.55fr)] md:gap-x-4">
+            <span>Project</span>
+            <span>Progress</span>
+            <span>Roadmap</span>
+            <span className="text-right">Updated</span>
+          </div>
+          <span className="hidden w-36 shrink-0 lg:block" />
         </div>
-      ) : (
-        <ul className="flex flex-col" onKeyDown={onKeyDown} aria-label="Projects">
-          {list.map((p, idx) => {
-            const open = openCount(p.counts);
-            const active = activeCount(p.counts);
-            const done = p.counts["done"] ?? 0;
-            const nextMilestone = p.milestones.items.find((m) => !m.done) ?? null;
-            const ms = nextMilestone ? milestoneStatus(nextMilestone, now) : null;
-            const showStatus = p.status !== "started";
-            return (
-              <li key={p.id} className="border-b border-lining-faint">
-                <Link
-                  ref={(el) => {
-                    rows.current[idx] = el;
-                  }}
-                  href={`/projects/${encodeURIComponent(p.id)}`}
-                  aria-label={`${p.name}, ${p.progress.percent}% done, ${open} open tickets${p.waitingRuns > 0 ? `, ${p.waitingRuns} waiting` : ""}${p.liveRuns > 0 ? `, ${p.liveRuns} live` : ""}. Open project`}
-                  className="grid items-center gap-x-4 gap-y-1.5 px-4 py-2.5 outline-none transition-colors hover:bg-surface-2 focus-visible:bg-surface-2 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.25fr)_minmax(0,0.55fr)]"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <ProgressRing percent={p.progress.percent} />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex min-w-0 items-center gap-2">
-                        <span className="truncate text-sm font-medium text-ink">{p.name}</span>
-                        {showStatus && (
-                          <span className="shrink-0 rounded-full border border-lining bg-surface-1 px-1.5 py-0 font-mono text-micro uppercase text-ink-subtle">
-                            {STATUS_LABEL[p.status] ?? p.status}
-                          </span>
-                        )}
-                        <RunBadges live={p.liveRuns} waiting={p.waitingRuns} />
+
+        {list.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center">
+            <p className="text-sm font-medium text-ink">No matching projects</p>
+            <p className="text-xs text-ink-subtle">Clear the search or switch filter pills to see all repositories.</p>
+            <Button
+              size="sm"
+              onClick={() => {
+                setQuery("");
+                setFilter("all");
+              }}
+            >
+              Reset filters
+            </Button>
+          </div>
+        ) : (
+          <ul className="flex flex-col" onKeyDown={onKeyDown} aria-label="Projects">
+            {list.map((p, idx) => {
+              const open = openCount(p.counts);
+              const active = activeCount(p.counts);
+              const done = p.counts["done"] ?? 0;
+              const nextMilestone = p.milestones.items.find((m) => !m.done) ?? null;
+              const ms = nextMilestone ? milestoneStatus(nextMilestone, now) : null;
+              const showStatus = p.status !== "started";
+              const projectQ = encodeURIComponent(p.id);
+              return (
+                <li key={p.id} className="border-b border-lining-faint">
+                  <div className="group flex items-center transition-colors duration-(--duration-fast) ease-standard hover:bg-surface-2 focus-within:bg-surface-2">
+                    <Link
+                      ref={itemRef(idx)}
+                      href={`/projects/${projectQ}`}
+                      aria-label={`${p.name}, ${p.progress.percent}% done, ${open} open tickets${p.waitingRuns > 0 ? `, ${p.waitingRuns} waiting` : ""}${p.liveRuns > 0 ? `, ${p.liveRuns} live` : ""}. Open project`}
+                      className="grid min-w-0 flex-1 items-center gap-x-4 gap-y-1.5 px-4 py-2.5 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.25fr)_minmax(0,0.55fr)]"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <ProgressRing percent={p.progress.percent} />
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="truncate text-sm font-medium text-ink">{p.name}</span>
+                            {showStatus && (
+                              <span className="shrink-0 rounded-full border border-lining bg-surface-1 px-1.5 py-0 font-mono text-micro uppercase text-ink-subtle">
+                                {STATUS_LABEL[p.status] ?? p.status}
+                              </span>
+                            )}
+                            <RunBadges live={p.liveRuns} waiting={p.waitingRuns} />
+                          </div>
+                          <p className="truncate font-mono text-micro text-ink-subtle">
+                            {p.repos.length === 0 ? "Unlinked" : p.repos.join(", ")}
+                          </p>
+                        </div>
                       </div>
-                      <p className="truncate font-mono text-micro text-ink-subtle">
-                        {p.repos.length === 0 ? "Unlinked" : p.repos.join(", ")}
-                      </p>
+
+                      <div className="min-w-0">
+                        {p.progress.total > 0 ? (
+                          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0">
+                            <span className="font-mono text-xs font-medium tabular-nums text-ink">
+                              {p.progress.percent}%
+                            </span>
+                            <span className="truncate text-xs tabular-nums text-ink-subtle">
+                              {open} open{active > 0 ? ` · ${active} active` : ""} · {done} done
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="font-mono text-xs text-ink-subtle">—</span>
+                        )}
+                      </div>
+
+                      <div className="min-w-0">
+                        {p.milestones.total > 0 ? (
+                          <div className="flex min-w-0 items-center gap-2 text-xs">
+                            <span className="shrink-0 font-mono tabular-nums text-ink-muted">
+                              {p.milestones.completed}/{p.milestones.total}
+                            </span>
+                            {nextMilestone && ms && (
+                              <span className={`truncate ${MILESTONE_TONE[ms.tone]}`}>
+                                {ms.tone === "late" ? "! late · " : ms.tone === "soon" ? "▲ soon · " : ""}
+                                {nextMilestone.title}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="font-mono text-xs text-ink-subtle">—</span>
+                        )}
+                      </div>
+
+                      <div className="flex min-w-0 items-center justify-start gap-2 md:justify-end">
+                        {p.errors.openCount > 0 && (() => {
+                          const isStaleError =
+                            p.errors.stale || (p.errors.status !== null && p.errors.status !== "ok");
+                          const countText = `${p.errors.openCount}${p.errors.openCapped ? "+" : ""}`;
+                          const title = isStaleError
+                            ? `${countText} open errors (last known — count may be out of date)`
+                            : `${countText} open errors`;
+                          return (
+                            <span
+                              className="shrink-0 rounded-full border border-lining bg-surface-2 px-1.5 font-mono text-micro font-medium tabular-nums text-urgent"
+                              title={title}
+                            >
+                              ! {countText}
+                              {isStaleError ? " last known" : ""}
+                            </span>
+                          );
+                        })()}
+                        {p.lastActivityAt ? (
+                          <span className="font-mono text-xs tabular-nums text-ink-subtle">
+                            <RelativeTime iso={p.lastActivityAt} />
+                          </span>
+                        ) : (
+                          <span className="font-mono text-xs text-ink-subtle">—</span>
+                        )}
+                      </div>
+                    </Link>
+
+                    <div className="hidden w-36 shrink-0 items-center justify-end gap-1 pr-3 opacity-0 transition-opacity duration-(--duration-fast) ease-standard group-hover:opacity-100 group-focus-within:opacity-100 lg:flex">
+                      {p.repos.length === 0 ? (
+                        <ButtonLink href="/settings/integrations" size="sm" variant="ghost">
+                          Link repo
+                        </ButtonLink>
+                      ) : (
+                        <>
+                          <ButtonLink href={`/issues?project=${projectQ}`} size="sm" variant="ghost">
+                            Issues
+                          </ButtonLink>
+                          <ButtonLink href={`/roadmap?project=${projectQ}`} size="sm" variant="ghost">
+                            Roadmap
+                          </ButtonLink>
+                        </>
+                      )}
                     </div>
                   </div>
-
-                  <div className="min-w-0">
-                    {p.progress.total > 0 ? (
-                      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0">
-                        <span className="font-mono text-xs font-medium tabular-nums text-ink">
-                          {p.progress.percent}%
-                        </span>
-                        <span className="truncate text-xs tabular-nums text-ink-subtle">
-                          {open} open{active > 0 ? ` · ${active} active` : ""} · {done} done
-                        </span>
-                      </div>
-                    ) : (
-                      <span className="font-mono text-xs text-ink-subtle">—</span>
-                    )}
-                  </div>
-
-                  <div className="min-w-0">
-                    {p.milestones.total > 0 ? (
-                      <div className="flex min-w-0 items-center gap-2 text-xs">
-                        <span className="shrink-0 font-mono tabular-nums text-ink-muted">
-                          {p.milestones.completed}/{p.milestones.total}
-                        </span>
-                        {nextMilestone && ms && (
-                          <span className={`truncate ${MILESTONE_TONE[ms.tone]}`}>
-                            {ms.tone === "late" ? "! late · " : ms.tone === "soon" ? "▲ soon · " : ""}
-                            {nextMilestone.title}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="font-mono text-xs text-ink-subtle">—</span>
-                    )}
-                  </div>
-
-                  <div className="flex min-w-0 items-center justify-start gap-2 md:justify-end">
-                    {p.errors.openCount > 0 && (() => {
-                      const isStaleError =
-                        p.errors.stale || (p.errors.status !== null && p.errors.status !== "ok");
-                      const countText = `${p.errors.openCount}${p.errors.openCapped ? "+" : ""}`;
-                      const title = isStaleError
-                        ? `${countText} open errors (last known — count may be out of date)`
-                        : `${countText} open errors`;
-                      return (
-                        <span
-                          className="shrink-0 rounded-full border border-lining bg-surface-2 px-1.5 font-mono text-micro font-medium tabular-nums text-urgent"
-                          title={title}
-                        >
-                          ! {countText}
-                          {isStaleError ? " last known" : ""}
-                        </span>
-                      );
-                    })()}
-                    {p.lastActivityAt ? (
-                      <span className="font-mono text-xs tabular-nums text-ink-subtle">
-                        <RelativeTime iso={p.lastActivityAt} />
-                      </span>
-                    ) : (
-                      <span className="font-mono text-xs text-ink-subtle">—</span>
-                    )}
-                  </div>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }
