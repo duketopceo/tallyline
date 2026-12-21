@@ -15,15 +15,15 @@ export default async function OverviewPage() {
   if (!res.ok || !res.data) {
     return (
       <main className="flex min-h-0 flex-1 flex-col">
-        <PageHeader title="Overview" />
-        <div className="p-4"><ErrorState title="The overview did not load" detail="The API did not answer. Nothing was changed." actionLabel="Retry" actionHref="/overview" /></div>
+        <PageHeader title="Portfolio" />
+        <div className="p-4"><ErrorState title="The portfolio did not load" detail="The API did not answer. Nothing was changed." actionLabel="Retry" actionHref="/overview" /></div>
       </main>
     );
   }
   const projects = res.data.projects ?? [];
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <PageHeader title="Overview" count={projects.length} hint={projects.length === 1 ? "project" : "projects"} />
+      <PageHeader title="Portfolio" count={projects.length} hint={projects.length === 1 ? "project" : "projects"} />
       {projects.length === 0 ? (
         <EmptyState title="No projects yet" detail="When a project is created it shows up here with its tickets, progress and recent activity." />
       ) : (
