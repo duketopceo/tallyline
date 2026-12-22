@@ -272,6 +272,21 @@ describe("the test button and the ledger", () => {
     expect(u.body.recent[0].status).toBe("error");
   });
 
+  it("does not call an OpenRouter 403 a rejected key", async () => {
+    await put(orBody);
+    fakeFetch({ status: 403, body: JSON.stringify({ error: { message: `guardrail blocked ${KEY}` } }) });
+    const r = await call(A, "/provider/test", { method: "POST", cookie: admin });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ ok: false, code: "AI_UPSTREAM" });
+    expect(r.body.message).toContain("403");
+    expect(r.body.message).toContain("permission");
+    expect(r.body.message).not.toContain("didn't accept the API key");
+    expect(r.text).not.toContain(KEY);
+    expect(r.text).not.toContain("guardrail blocked");
+    const u = await call(A, "/usage", { cookie: admin });
+    expect(u.body.recent[0].status).toBe("error");
+  });
+
   it("redacts the key from a network failure", async () => {
     await put(orBody);
     fakeFetch(new Error(`connect failed for ${KEY}`));
