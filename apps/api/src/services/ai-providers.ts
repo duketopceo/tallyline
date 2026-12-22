@@ -493,15 +493,17 @@ export async function complete(workspaceId: string, action: string, input: Compl
   if (res.status < 200 || res.status >= 300) {
     await ledger(workspaceId, action, served, { tokensIn, tokensOut, costMicros }, "error");
     const reason =
-      res.status === 401 || res.status === 403
+      res.status === 401
         ? "it didn't accept the API key"
-        : res.status === 402
-          ? "it says the account is out of credit"
-          : res.status === 404
-            ? "it doesn't know that model or address"
-            : res.status === 429
-              ? "it is rate limiting requests"
-              : `it answered with an error (${res.status})`;
+        : res.status === 403
+          ? "it refused the request (403); check permissions, provider policies, and guardrails"
+          : res.status === 402
+            ? "it says the account is out of credit"
+            : res.status === 404
+              ? "it doesn't know that model or address"
+              : res.status === 429
+                ? "it is rate limiting requests"
+                : `it answered with an error (${res.status})`;
     throw new AiError(502, "AI_UPSTREAM", `${p.label} didn't complete the request: ${reason}.`);
   }
   const text = typeof parsed?.choices?.[0]?.message?.content === "string" ? parsed.choices[0]!.message!.content.trim() : "";
