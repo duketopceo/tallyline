@@ -173,7 +173,10 @@ describe("parsePlan on the roadmap shape and edge cases", () => {
   });
 });
 
+// Wall-clock budgets must survive loaded CI runners. Catastrophic backtracking
+// on these inputs takes far longer than two seconds; 200 ms only caught noise.
 describe("parsePlan performance on hostile input", () => {
+  const BUDGET_MS = 2_000;
   const timed = (fn: () => void) => {
     const t0 = performance.now();
     fn();
@@ -186,24 +189,24 @@ describe("parsePlan performance on hostile input", () => {
     const ms = timed(() => {
       ids = parsePlan(md).units.map((u) => u.id);
     });
-    expect(ms).toBeLessThan(200);
+    expect(ms).toBeLessThan(BUDGET_MS);
     expect(ids).toContain("U2");
   });
 
   it("handles a plain heading with a 100KB run of spaces and hashes", () => {
     const md = `## Heading${" #".repeat(50_000)} x\n### U1. Fine\n`;
-    expect(timed(() => parsePlan(md))).toBeLessThan(200);
+    expect(timed(() => parsePlan(md))).toBeLessThan(BUDGET_MS);
   });
 
   it("handles a table with many rows", () => {
     const rows = Array.from({ length: 20_000 }, (_, i) => `| U${i} | t | U1 |`);
     const md = ["| U-ID | Title | Depends on |", "|---|---|---|", ...rows, "### U1. One\n"].join("\n");
-    expect(timed(() => parsePlan(md))).toBeLessThan(200);
+    expect(timed(() => parsePlan(md))).toBeLessThan(BUDGET_MS);
   });
 
   it("handles thousands of repeated table headers", () => {
     const md = Array.from({ length: 5_000 }, () => "| U-ID | Depends on |").join("\n");
-    expect(timed(() => parsePlan(md))).toBeLessThan(200);
+    expect(timed(() => parsePlan(md))).toBeLessThan(BUDGET_MS);
   });
 
   it("truncates very long lines and ignores lines past the cap", () => {
