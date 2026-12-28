@@ -212,7 +212,7 @@ export function ReviewQueue({ queue }: { queue: QueueRow[] }) {
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
                     rows={3}
-                    onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setSendBack(false); } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); if (note.trim()) decide([cur], "send_back", note.trim()); } }}
+                    onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); e.currentTarget.blur(); setSendBack(false); } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") { e.preventDefault(); if (note.trim()) decide([cur], "send_back", note.trim()); } }}
                     className="h-auto resize-y py-2"
                   />
                   <div className="mt-2 flex items-center gap-2">
