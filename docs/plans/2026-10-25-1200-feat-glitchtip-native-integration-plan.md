@@ -14,7 +14,7 @@ origin: docs/plans/2026-10-17-0000-feat-tallyline-full-roadmap-plan.md (R21, U24
 
 - **Objective:** Errors that GlitchTip at `https://errors.pacehq.io` raises for Pace services, Wisp and Kate show up in the matching team's triage queue on the Tallyline instance, once per GlitchTip issue, with repeat alerts raising an occurrence count instead of duplicating, and Luke can reach that state by running one script.
 - **Means:** A public GlitchTip-shaped webhook receiver in the API that feeds the existing intake service, a per-workspace hashed secret managed from admin API and web, and an idempotent operator script that creates the teams and configures GlitchTip (KTD1, KTD2, KTD6).
-- **Authority:** User request (session-settled decisions below) > this plan > the intake plan `plans/2026-10-16-0100-automated-intake-decision-model-plan.md` > repo conventions in `AGENTS.md`.
+- **Authority:** User request (session-settled decisions below) > this plan > the intake plan `docs/plans/2026-10-16-0100-automated-intake-decision-model-plan.md` > repo conventions in `AGENTS.md`.
 - **Stop conditions:** Stop if `ingestIntake` cannot take an options argument without changing `POST /v1/workspaces/:ws/intake` behavior. Never write to the live instance or to GlitchTip from the agent; the script is delivered, not run with `--apply`.
 - **Execution profile:** One PR. API, web card, docs, operator script. Deploy and `--apply` stay with Luke.
 

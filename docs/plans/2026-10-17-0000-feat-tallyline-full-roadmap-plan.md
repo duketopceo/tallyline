@@ -5,8 +5,8 @@ date: 2026-10-17
 artifact_contract: ce-unified-plan/v1
 product_contract_source: ce-plan-bootstrap
 execution: code
-supersedes: ROADMAP.md, plans/2026-10-10-program-roadmap-plan.md (status ledger only; its product contract stays plans/2026-10-08-1647-feat-docketry-plan.md)
-consolidates: docs/plans/2026-10-13-1535-feat-next-tier-plan.md, docs/plans/2026-10-10-1506-feat-oauth-org-identity-plan.md, docs/plans/2026-10-12-2107-feat-ios-app-plan.md, plans/2026-10-15-1030-edge-states-loading-identity-plan.md, the Linear teardown plan (PR #132), the automated intake plan (PR #138)
+supersedes: ROADMAP.md, docs/plans/2026-10-10-program-roadmap-plan.md (status ledger only; its product contract stays docs/plans/2026-10-08-1647-feat-docketry-plan.md)
+consolidates: docs/plans/2026-10-13-1535-feat-next-tier-plan.md, docs/plans/2026-10-10-1506-feat-oauth-org-identity-plan.md, docs/plans/2026-10-12-2107-feat-ios-app-plan.md, docs/plans/2026-10-15-1030-edge-states-loading-identity-plan.md, the Linear teardown plan (PR #132), the automated intake plan (PR #138)
 ---
 
 # Tallyline Full Roadmap, PM-Ready - Plan
@@ -549,8 +549,8 @@ No deploy of a unit that touches the database, auth or the web shell until all o
 ## Sources
 
 - Status and storage audit of 2026-10-17 (code, prod containers, SELECT-only database counts, API surface).
-- `plans/2026-10-10-program-roadmap-plan.md`, `docs/plans/2026-10-13-1535-feat-next-tier-plan.md`, `docs/plans/2026-10-10-1506-feat-oauth-org-identity-plan.md`, `docs/plans/2026-10-12-2107-feat-ios-app-plan.md`, `plans/2026-10-15-1030-edge-states-loading-identity-plan.md`.
-- Linear teardown plan on PR #132 (`docs/plans/2026-10-16-001-feat-linear-teardown-agent-protocol-plan.md`) and intake plan on PR #138 (`plans/2026-10-16-0100-automated-intake-decision-model-plan.md`).
+- `docs/plans/2026-10-10-program-roadmap-plan.md`, `docs/plans/2026-10-13-1535-feat-next-tier-plan.md`, `docs/plans/2026-10-10-1506-feat-oauth-org-identity-plan.md`, `docs/plans/2026-10-12-2107-feat-ios-app-plan.md`, `docs/plans/2026-10-15-1030-edge-states-loading-identity-plan.md`.
+- Linear teardown plan on PR #132 (`docs/plans/2026-10-16-001-feat-linear-teardown-agent-protocol-plan.md`) and intake plan on PR #138 (`docs/plans/2026-10-16-0100-automated-intake-decision-model-plan.md`).
 - Kate plans in `duketopceo/kate`: `docs/plans/2026-10-15-2155-feat-kate-production-launch-plan.md`, `docs/plans/2026-10-16-0000-feat-kate-monetization-growth-plan.md`, `docs/plans/2026-10-16-0100-feat-kate-idea-marketplace-plan.md`, and Luke's GTM plan.
 - Code anchors: `apps/api/src/routes/resources.ts` (projects, milestones, cycles, views, insights), `apps/api/src/services/cycles.ts`, `apps/api/src/services/github-automation.ts` (`issueForBranch`), `apps/api/src/services/import.ts`, `apps/api/src/db/schema.ts` (`issue_external_refs`, `github_webhook_events`), `ops/backup.sh`, `docs/agents.md`.
 - Competitor grounding: Linear (cycles with auto-creation and roll-over, project updates with health, initiatives, triage, relations, issue templates) and Plane (cycles, modules, views, pages), as summarized in `docs/research/2026-10-10-landscape.md`. This plan adopts the Linear behaviors a solo operator uses (cycles, project updates, relations, triage) and leaves out the team-scale ones.

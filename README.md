@@ -188,7 +188,7 @@ Research on competing tools:
 - [docs/glitchtip.md](./docs/glitchtip.md) — GlitchTip alerts into triage, per-project team routing
 - [docs/security-review.md](./docs/security-review.md) — security model + audit
 - [SKILL.md](./SKILL.md) — board rules for agents working the tracker
-- [plans/](./plans/) — implementation plans
+- [docs/plans/](./docs/plans/) — implementation plans
 
 ## Contributing
 
