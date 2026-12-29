@@ -233,7 +233,7 @@ export function IssueDetailView({
       const before = (e.before as { state?: IssueState } | null)?.state;
       if (before) void apply([{ key: issue.key, version: issue.version, patch: { state: before }, prior: { state: issue.state } }], `Reverted ${names.actor(e.actorType, e.actorId)}'s change: back to ${STATE_LABEL[before]}`);
     },
-    [apply, issue.key, issue.state, names],
+    [apply, issue.key, issue.state, issue.version, names],
   );
 
   const actorLine = (type: string, id: string | null, at: string, extra?: ReactNode) => (

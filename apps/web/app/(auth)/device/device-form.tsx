@@ -63,13 +63,16 @@ export function DeviceForm({
     }
   }
 
+  const lookupRef = useRef(lookup);
+  lookupRef.current = lookup;
+
   // arriving from the CLI with the code already in the address: check it straight away
   useEffect(() => {
     if (initialCode && first && !autoLooked.current) {
       autoLooked.current = true;
-      void lookup(initialCode);
+      void lookupRef.current(initialCode);
     }
-  }, []);
+  }, [initialCode, first]);
 
   async function decide(approve: boolean) {
     if (step.kind !== "review") return;
