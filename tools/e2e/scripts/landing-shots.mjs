@@ -47,6 +47,18 @@ try {
       await p.waitForSelector('[aria-label^="Peek"]');
       await p.waitForTimeout(800);
     }],
+    ["board", "/board", async (p) => {
+      await p.getByText("Board", { exact: true }).first().waitFor();
+      await p.waitForTimeout(800);
+    }],
+    ["triage", "/triage", async (p) => {
+      await p.getByText("Triage", { exact: true }).first().waitFor();
+      await p.waitForTimeout(600);
+    }],
+    ["roadmap", "/roadmap", async (p) => {
+      await p.getByText("Roadmap", { exact: true }).first().waitFor();
+      await p.waitForTimeout(800);
+    }],
   ];
   for (const theme of ["dark", "light"]) {
     const ctx = await browser.newContext({

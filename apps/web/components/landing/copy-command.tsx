@@ -14,7 +14,7 @@ const COMMANDS = [
 
 type CommandId = (typeof COMMANDS)[number]["id"];
 
-export function CopyCommand({ compact = false }: { compact?: boolean }) {
+export function CopyCommand() {
   const [mode, setMode] = useState<CommandId>("cli");
   const [copiedId, setCopiedId] = useState<CommandId | null>(null);
   const [copyFailedId, setCopyFailedId] = useState<CommandId | null>(null);
@@ -73,39 +73,37 @@ export function CopyCommand({ compact = false }: { compact?: boolean }) {
         : "Copy";
 
   return (
-    <div className={compact ? "mx-auto mt-6 w-full max-w-xl" : "w-full"}>
-      <div className="sl-bezel-deco w-full overflow-hidden rounded-sm bg-surface-1">
-        <div className="sl-sheen-gold flex flex-wrap items-center gap-1.5 border-b border-[var(--sl-gold-hairline)] bg-surface-2 px-2 py-1.5">
-          <div
-            role="group"
-            aria-label="Setup command"
-            className="flex items-center gap-0.5 rounded-xs border border-lining-faint bg-canvas p-0.5"
-          >
-            {COMMANDS.map((c) => (
-              <Button
-                key={c.id}
-                size="sm"
-                variant={mode === c.id ? "primary" : "ghost"}
-                aria-pressed={mode === c.id}
-                onClick={() => {
-                  setMode(c.id);
-                  clearFeedback();
-                }}
-              >
-                {c.label}
-              </Button>
-            ))}
-          </div>
-          <div className="ml-auto">
-            <Button size="sm" variant="ghost" onClick={() => void onCopy()}>
-              {label}
+    <div className="w-full bg-canvas">
+      <div className="flex flex-wrap items-center gap-2 bg-surface-2 px-3 py-2">
+        <div role="group" aria-label="Setup command" className="flex flex-wrap items-center gap-1">
+          {COMMANDS.map((c) => (
+            <Button
+              key={c.id}
+              size="sm"
+              variant={mode === c.id ? "primary" : "ghost"}
+              sheen={false}
+              aria-pressed={mode === c.id}
+              onClick={() => {
+                setMode(c.id);
+                clearFeedback();
+              }}
+            >
+              {c.label}
             </Button>
-          </div>
+          ))}
         </div>
-        <pre className="overflow-x-auto bg-canvas px-4 py-2.5 text-left font-mono text-xs leading-relaxed text-ink">
-          <code>$ {current.cmd}</code>
-        </pre>
+        <div className="ml-auto">
+          <Button size="sm" variant="ghost" onClick={() => void onCopy()}>
+            {label}
+          </Button>
+        </div>
       </div>
+      <pre
+        tabIndex={0}
+        className="overflow-x-auto bg-canvas px-4 py-4 text-left font-mono text-body leading-6 text-ink"
+      >
+        <code>$ {current.cmd}</code>
+      </pre>
     </div>
   );
 }

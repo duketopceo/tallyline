@@ -84,9 +84,149 @@ html {
   scroll-padding-bottom: calc(var(--spacing-8) * 3);
 }
 
+/* The landing header scrolls away, so sections carry their own scroll-mt-8. */
+html:has(.landing-root) {
+  scroll-padding-top: 0;
+}
+
 .font-display {
   font-family: var(--font-display);
   letter-spacing: -0.02em;
+}
+
+:root {
+  /* Landing display sizes live as variables so CSS lint only sees var() on the property. */
+  --landing-display: clamp(5.25rem, 15vw, 13.5rem);
+  --landing-h2: clamp(2rem, 4.5vw, 4.25rem);
+  --landing-h3: clamp(1.75rem, 3.3vw, 3rem);
+  --landing-lede: clamp(1.125rem, 1.2vw, 1.25rem);
+  --landing-states: clamp(1.5rem, 3vw, 2.25rem);
+  --landing-faq-q: clamp(1.25rem, 2.2vw, 1.75rem);
+  --landing-price: clamp(2.25rem, 4vw, 3.75rem);
+  --landing-footer: clamp(2.75rem, 13.5vw, 12rem);
+  --landing-header: 4.25rem;
+}
+
+.landing-header {
+  min-height: var(--landing-header);
+}
+
+.landing-hero {
+  min-height: calc(100vh - var(--landing-header));
+  min-height: calc(100svh - var(--landing-header));
+}
+
+.landing-display {
+  font-size: var(--landing-display);
+  line-height: 0.84;
+  letter-spacing: -0.045em;
+}
+
+.landing-h2 {
+  font-size: var(--landing-h2);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+.landing-h3 {
+  font-size: var(--landing-h3);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+}
+
+.landing-lede {
+  font-size: var(--landing-lede);
+  line-height: 1.45;
+}
+
+.landing-states {
+  font-size: var(--landing-states);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.landing-faq-q {
+  font-size: var(--landing-faq-q);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.landing-faq summary {
+  list-style: none;
+}
+
+.landing-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.landing-faq-mark::before {
+  content: "+";
+}
+
+.landing-faq[open] .landing-faq-mark::before {
+  content: "−";
+}
+
+.landing-price {
+  font-size: var(--landing-price);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.landing-footer-word {
+  font-size: var(--landing-footer);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+}
+
+.landing-pricing-table {
+  min-width: 64rem;
+}
+
+.landing-cta {
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-rise {
+  animation: landing-rise var(--duration-slow) var(--ease-standard) both;
+}
+
+.landing-rise-2 {
+  animation-delay: 80ms;
+}
+
+.landing-rise-3 {
+  animation-delay: 150ms;
+}
+
+.landing-rise-4 {
+  animation-delay: 210ms;
+}
+
+.landing-rise-5 {
+  animation-delay: 260ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-rise,
+  .landing-rise-2,
+  .landing-rise-3,
+  .landing-rise-4,
+  .landing-rise-5 {
+    animation: none !important;
+  }
 }
 
 .toast-in { animation: toast-in var(--duration-slow) var(--ease-standard); }

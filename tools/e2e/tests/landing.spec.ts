@@ -2,17 +2,23 @@ import { expect, test, type Page } from "@playwright/test";
 
 const EMAIL = process.env.E2E_EMAIL ?? "e2e@tallyline.test";
 const PASSWORD = process.env.E2E_PASSWORD ?? "e2e-test-password-42";
-const landingHero = (page: Page) => page.getByRole("heading", { level: 1, name: /One board for humans and agents/ });
+const HERO_NAME = /Tallyline, a self-hostable, agent-native issue tracker/;
+const landingHero = (page: Page) => page.getByRole("heading", { level: 1, name: HERO_NAME });
 
 test.describe("logged out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   test("landing explains humans and agents on one board with real product screenshots", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: /One board for humans and agents/ })).toBeVisible();
-    // the hero is the tally mark: static markup first, a lazy canvas after
-    await expect(page.locator("[data-hero]")).toBeVisible();
-    for (const alt of [/issue list with the peek panel/, /review queue/, /activity log showing who changed the state/]) {
+    await expect(landingHero(page)).toBeVisible();
+    for (const alt of [
+      /Board view with issues in columns/,
+      /Review queue with an agent report/,
+      /Issue detail with an agent session card/,
+      /Issue list with the peek panel open/,
+      /Triage queue listing incoming issues/,
+      /Roadmap showing the Public beta project timeline,/
+    ]) {
       const img = page.getByRole("img", { name: alt });
       await expect(img).toHaveCount(1);
       expect(await img.getAttribute("width")).toBe("1280");
@@ -20,12 +26,12 @@ test.describe("logged out", () => {
       expect(await img.getAttribute("src")).toMatch(/^\/landing\/.*-dark\.webp$/);
     }
     // light variants are served to light-scheme browsers
-    expect(await page.locator('picture source[media="(prefers-color-scheme: light)"]').count()).toBeGreaterThanOrEqual(3);
+    expect(await page.locator('picture source[media="(prefers-color-scheme: light)"]').count()).toBeGreaterThanOrEqual(6);
     await expect(page.getByRole("link", { name: "Sign in" }).first()).toHaveAttribute("href", "/login");
     await expect(page.getByRole("link", { name: "AGPL-3.0 license" })).toBeVisible();
   });
 
-  test("hero: interactive motion preview when motion is allowed, static snapshot otherwise", async ({ browser }) => {
+  test("hero: server-rendered typography, no canvas, motion respects reduced motion", async ({ browser }) => {
     const errors: string[] = [];
     const baseURL = test.info().project.use.baseURL;
     const run = async (reducedMotion: "reduce" | "no-preference") => {
@@ -36,38 +42,35 @@ test.describe("logged out", () => {
       const res = await page.goto("/");
       // server-rendered and indexable: the copy and title are in the HTML itself
       const html = (await res!.text());
-      expect(html).toContain("One board for humans");
+      expect(html).toContain("Tallyline, a self-hostable, agent-native issue tracker");
       expect(html).toMatch(/<title>[^<]*issue tracker[^<]*<\/title>/);
-      expect(html).toContain('data-hero="static"');
       await page.waitForLoadState("networkidle");
-      const hero = page.locator("[data-hero]");
-      if (reducedMotion === "reduce") await page.waitForTimeout(400);
-      else await expect(hero).toHaveAttribute("data-hero", /^(live|fallback)$/, { timeout: 20_000 });
-      const state = await hero.getAttribute("data-hero");
+      const animation = await page
+        .locator(".landing-rise")
+        .first()
+        .evaluate((el) => getComputedStyle(el).animationName);
       const canvases = await page.locator("canvas").count();
       await ctx.close();
-      return { state, canvases };
+      return { animation, canvases };
     };
     const reduced = await run("reduce");
-    expect(reduced).toEqual({ state: "static", canvases: 0 });
+    expect(reduced).toEqual({ animation: "none", canvases: 0 });
     const moving = await run("no-preference");
-    expect(moving).toEqual({ state: "live", canvases: 0 });
+    expect(moving).toEqual({ animation: "landing-rise", canvases: 0 });
     expect(errors).toEqual([]);
   });
 
-  test("section anchors land headings below the sticky frosted header", async ({ page }) => {
+  test("section anchors land headings in view", async ({ page }) => {
     await page.goto("/");
-    const header = page.locator("header").first();
     for (const id of ["jobs", "connect", "self-host", "faq", "pricing"]) {
       await page.locator(`header nav a[href="#${id}"]`).click();
       await expect(page).toHaveURL(new RegExp(`#${id}$`));
       const heading = page.locator(`#${id} h2`).first();
       await expect(heading).toBeVisible();
-      const headerBox = await header.boundingBox();
       const headingBox = await heading.boundingBox();
-      expect(headerBox).not.toBeNull();
       expect(headingBox).not.toBeNull();
-      expect(headingBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height - 1);
+      expect(headingBox!.y).toBeGreaterThanOrEqual(0);
+      expect(headingBox!.y).toBeLessThan(220);
     }
   });
 
@@ -153,7 +156,7 @@ test.describe("logged out", () => {
 test.describe("logged in", () => {
   test("landing stays reachable and links back into the app", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1, name: /One board for humans and agents/ })).toBeVisible();
+    await expect(landingHero(page)).toBeVisible();
     const open = page.getByRole("link", { name: "Open app" }).first();
     await expect(open).toHaveAttribute("href", "/workspaces");
     await open.click();

@@ -60,12 +60,9 @@ async function issueKey(page: Page): Promise<string> {
   return match![0];
 }
 
-// The landing hero loads after idle. Scan only once it has settled: mounted
-// (live), fell back (no WebGL) or, with reduced motion, never starts (static).
+// The landing is server-rendered typography. Wait for its heading before scanning.
 async function heroSettled(page: Page) {
-  const motionOff = await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
-  if (motionOff) return;
-  await expect(page.locator("[data-hero]")).toHaveAttribute("data-hero", /^(live|fallback)$/, { timeout: 15_000 });
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 }
 
 async function scan(page: Page) {
@@ -167,7 +164,7 @@ for (const vp of VIEWPORTS) {
   });
 }
 
-// landing with the hero in each state: motion allowed (canvas or fallback) and reduced motion (static mark)
+// landing with motion allowed and with reduced motion
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   for (const vp of VIEWPORTS) {
     test.describe(`axe landing ${reducedMotion} @${vp.name}`, () => {

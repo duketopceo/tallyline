@@ -66,6 +66,10 @@ describe("Button variants and sizes", () => {
     expect(cls).toContain("aria-disabled:bg-none");
     expect(cls).toContain("disabled:bg-none");
     expect(buttonClass({ variant: "primary", sheen: false })).not.toContain("sl-sheen-gold");
+    render(<Button variant="primary" sheen={false}>Save</Button>);
+    const flat = screen.getByRole("button", { name: "Save" });
+    expect(flat.getAttribute("class")).not.toContain("sl-sheen-gold");
+    cleanup();
     render(<Button variant="primary" disabled>Save</Button>);
     const el = screen.getByRole("button", { name: "Save" });
     expect(el.getAttribute("class")).not.toContain("sl-sheen-gold");
@@ -140,10 +144,15 @@ describe("ButtonLink", () => {
     expect(el.getAttribute("class")).toContain("sl-sheen-gold");
   });
 
-  it("drops the sheen when the link is aria-disabled", () => {
+  it("drops the sheen when the link is aria-disabled or opted out", () => {
     render(<ButtonLink href="/x" variant="primary" aria-disabled>Open</ButtonLink>);
     const el = screen.getByRole("link", { name: "Open" });
     expect(el.getAttribute("class")).not.toContain("sl-sheen-gold");
+    cleanup();
+    render(<ButtonLink href="/x" variant="primary" sheen={false}>Open</ButtonLink>);
+    const flat = screen.getByRole("link", { name: "Open" });
+    expect(flat.getAttribute("class")).not.toContain("sl-sheen-gold");
+    expect(flat.getAttribute("class")).toContain("bg-accent");
   });
 });
 

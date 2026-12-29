@@ -42,10 +42,12 @@ export interface ButtonStyle {
   size?: Size;
   /** Danger only: solid urgent fill, for the confirm button of a confirmation dialog. */
   solid?: boolean;
+  /** Primary only: decorative burnished-gold sheen. Turn off on flat editorial surfaces. */
+  sheen?: boolean;
 }
 
 /** Class list of a kit button. Exported so legacy class-string call sites can adopt it. */
-export function buttonClass({ variant = "secondary", size = "md", solid = false, sheen = true }: ButtonStyle & { sheen?: boolean } = {}): string {
+export function buttonClass({ variant = "secondary", size = "md", solid = false, sheen = true }: ButtonStyle = {}): string {
   return cx(
     BASE,
     TOUCH_HIT,
@@ -77,6 +79,7 @@ export function Button({
   variant = "secondary",
   size = "md",
   solid = false,
+  sheen = true,
   disabled = false,
   loading = false,
   loadingLabel = "Working…",
@@ -107,7 +110,7 @@ export function Button({
       aria-disabled={inert || undefined}
       aria-busy={loading || undefined}
       onClick={inert ? undefined : onClick}
-      className={cx(buttonClass({ variant, size, solid, sheen: !inert }), loading && "relative", className)}
+      className={cx(buttonClass({ variant, size, solid, sheen: sheen && !inert }), loading && "relative", className)}
     >
       {loading ? (
         <>
@@ -130,7 +133,7 @@ export interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>
 }
 
 /** A link that looks like a button: navigation, not an action. */
-export function ButtonLink({ variant = "secondary", size = "md", solid = false, icon, className, children, ...rest }: ButtonLinkProps) {
+export function ButtonLink({ variant = "secondary", size = "md", solid = false, sheen = true, icon, className, children, ...rest }: ButtonLinkProps) {
   const ariaDisabled = rest["aria-disabled"] === true || rest["aria-disabled"] === "true";
   return (
     <a
@@ -138,7 +141,7 @@ export function ButtonLink({ variant = "secondary", size = "md", solid = false, 
       data-sl-control="button"
       data-variant={variant}
       data-size={size}
-      className={cx(buttonClass({ variant, size, solid, sheen: !ariaDisabled }), className)}
+      className={cx(buttonClass({ variant, size, solid, sheen: sheen && !ariaDisabled }), className)}
     >
       {icon ? <span aria-hidden className="inline-flex size-4 shrink-0 items-center justify-center">{icon}</span> : null}
       {children}
