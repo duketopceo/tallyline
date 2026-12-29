@@ -2,6 +2,20 @@
 
 Goal: Tallyline is the tracker Luke runs his projects on (Kate first, then Cairn and the rest), and a serious self-hosted Linear replacement with a non-technical setup path, bring-your-own AI, and an iPhone app.
 
+## Revenue-ready gate (100% definition)
+
+Status: **Open**. Public pricing copy is shipped, but hosted checkout and a compliant iOS purchase path are not live; Stripe/billing is deferred. 100% means every existing roadmap item plus every row below is Done with linked evidence. Self-hosted installs remain free and zero-telemetry by default.
+
+| Gate | Done when | Status | Evidence |
+|---|---|---|---|
+| R1 Offer and entitlement | Hosted Free/Pro/Business limits, seat/workspace rules, feature gates, invoice/refund policy, and server-side entitlements are fixed and tested; self-host boundaries are documented. | Open | Pricing copy W3 only |
+| R2 Checkout and purchase | Hosted web checkout and a compliant iOS purchase path are live; purchase, renewal, cancel, refund, tax, payout, webhook idempotency, and receipt tests pass. | Open | Stripe/billing deferred |
+| R3 Conversion optimization | Landing/pricing → trial or free workspace → activation → upgrade is baselined; onboarding and package variants have an experiment log and retention guardrails. | Open | None |
+| R4 Ad-ready acquisition funnel | Campaign/UTM and attribution links connect click → signup → workspace activation → upgrade → retained across web and iOS; landing gallery, ASO, and creative are final. | Open | Landing/pricing exist; no paid-funnel instrumentation |
+| R5 Telemetry infrastructure | Hosted analytics, error reporting, and reliability env vars are active; versioned funnel and entitlement events, dashboards, alerts, retention, consent, and PII scrubbing pass tests. Self-host telemetry stays off by default. | Open | Observability code exists; production activation open |
+| R6 Operating readiness | Tax/payout, invoices/refunds, support path, cost caps, deploy/rollback, and secret-rotation runbooks are verified. | Open | Partial runbooks |
+| R7 Store and revenue smoke | App Store approval where distributed, live checkout/purchase, entitlement, cancel/refund, and analytics receipt evidence are linked. | Open | S7 open |
+
 **Living cloud Linear-parity ledger (API · web · iOS + pricing/COGS):** [docs/plans/CE-PLAN.md](./docs/plans/CE-PLAN.md) (updated 2026-11-16). Use that for SIWA identity, undercut-Linear pricing, and next execution slices. This file keeps the shipped U/S status and Luke-gated ops list.
 
 Status is read from `main` and open PR `#286` as of **2026-11-27** (previous full sweep 2026-11-16 at `52cda96`). The cloud beta roadmap is [docs/plans/2026-11-04-1847-feat-tallyline-cloud-beta-roadmap-plan.md](./docs/plans/2026-11-04-1847-feat-tallyline-cloud-beta-roadmap-plan.md); the cloud beta runs without Stripe. Unit specs live in two plans:
