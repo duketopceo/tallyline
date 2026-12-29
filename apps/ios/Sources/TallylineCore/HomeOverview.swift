@@ -121,7 +121,7 @@ public enum HomeOverview {
                 guard let projectId = merge.projectId else { return nil }
                 return (projectId, merge)
             },
-            uniquingKeysWith: { a, b in a.at >= b.at ? a : b }
+            uniquingKeysWith: { a, b in a.at.timeIntervalSinceReferenceDate >= b.at.timeIntervalSinceReferenceDate ? a : b }
         )
         return projects.filter(isActive).map { project in
             let counts = summary?.counts(forProject: project.id) ?? .zero(project.id)
@@ -157,7 +157,7 @@ public enum HomeOverview {
             else if issue.delegateType == "agent" { agentId = issue.delegateId }
             else { agentId = nil }
             guard let agentId else { continue }
-            if let existing = best[agentId], existing.updatedAt >= issue.updatedAt { continue }
+            if let existing = best[agentId], existing.updatedAt.timeIntervalSinceReferenceDate >= issue.updatedAt.timeIntervalSinceReferenceDate { continue }
             best[agentId] = issue
         }
         return best.keys.sorted().compactMap { id in

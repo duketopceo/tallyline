@@ -212,7 +212,7 @@ public actor Outbox {
         for entry in entries {
             if let workspaceSlug, entry.workspaceSlug != workspaceSlug { continue }
             guard seen.insert(entry.orderingKey).inserted else { continue }
-            if entry.status == .pending, entry.nextAttemptAt <= t { out.append(entry) }
+            if entry.status == .pending, entry.nextAttemptAt.timeIntervalSinceReferenceDate <= t.timeIntervalSinceReferenceDate { out.append(entry) }
         }
         return out
     }

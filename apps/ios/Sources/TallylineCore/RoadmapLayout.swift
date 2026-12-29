@@ -33,7 +33,7 @@ public enum RoadmapLayout {
     ) -> [RoadmapSpan] {
         var out: [RoadmapSpan] = []
         for cycle in cycles {
-            guard let start = cycle.startsAt, let end = cycle.endsAt, end >= start else { continue }
+            guard let start = cycle.startsAt, let end = cycle.endsAt, end.timeIntervalSinceReferenceDate >= start.timeIntervalSinceReferenceDate else { continue }
             out.append(RoadmapSpan(id: "cycle:\(cycle.id)", lane: .cycles, title: cycle.name ?? cycle.number.map { "Cycle \($0)" } ?? "Cycle", start: start, end: end, done: nil, total: nil))
         }
         for project in projects {
@@ -68,7 +68,7 @@ public enum RoadmapLayout {
         let last = calendar.date(byAdding: .month, value: 1, to: monthStart(hi)) ?? monthStart(hi)
         var months: [Date] = []
         var cursor = first
-        while cursor <= last, months.count < 120 {
+        while cursor.timeIntervalSinceReferenceDate <= last.timeIntervalSinceReferenceDate, months.count < 120 {
             months.append(cursor)
             guard let next = calendar.date(byAdding: .month, value: 1, to: cursor) else { break }
             cursor = next
@@ -82,7 +82,7 @@ public enum RoadmapLayout {
         guard let first = months.first else { return 0 }
         let clamped = max(date, first)
         var index = 0
-        for (i, month) in months.enumerated() where month <= clamped { index = i }
+        for (i, month) in months.enumerated() where month.timeIntervalSinceReferenceDate <= clamped.timeIntervalSinceReferenceDate { index = i }
         let start = months[index]
         let end = calendar.date(byAdding: .month, value: 1, to: start) ?? start
         let span = end.timeIntervalSince(start)
