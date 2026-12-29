@@ -1,11 +1,13 @@
 name: publish
 
-# Publishes @tallyline/mcp-server and @tallyline/cli to npm with provenance
-# when a v* tag is pushed. Needs one-time owner setup (npm scope + trusted
-# publishing or NPM_TOKEN); see docs/releasing.md.
+# Publishes @tallyline/mcp-server and @tallyline/cli to npm with provenance.
+# Runs on a v* tag push or by manual dispatch from the branch being released.
+# Needs one-time owner setup (npm scope + trusted publishing or NPM_TOKEN);
+# see docs/releasing.md.
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,6 +20,24 @@ jobs:
     permissions:
       contents: read
       id-token: write # npm provenance / trusted publishing
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: tallyline_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d tallyline_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    # test harnesses refuse to run unless DATABASE_URL is explicit and
+    # not the default dev stack (apps/api/test/db-guard.ts); the db name below
+    # is deliberately not `tallyline`
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/tallyline_test
+      JWT_SECRET: ci-only-not-a-secret-0123456789abcdef
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -29,13 +49,19 @@ jobs:
           cache: pnpm
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
-      - name: Tag must match package versions
+      - name: Resolve release version
+        id: version
         run: |
-          tag="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            version=$(node -p "require('./apps/mcp-server/package.json').version")
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
           for d in apps/mcp-server tools/cli; do
             v=$(node -p "require('./$d/package.json').version")
-            [ "$v" = "$tag" ] || { echo "$d is $v, tag is $tag"; exit 1; }
+            [ "$v" = "$version" ] || { echo "$d is $v, release is $version"; exit 1; }
           done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: pnpm turbo run build typecheck lint
       - run: pnpm turbo run test --filter=@tallyline/mcp-server --filter=@tallyline/cli --concurrency=1
       - name: Publish
@@ -52,7 +78,7 @@ jobs:
   # The first push creates the packages as private; the owner makes them public once
   # (see docs/releasing.md) so a fresh install can pull without signing in.
   images:
-    needs: publish # same tag checks and tests must pass first
+    needs: publish # same version checks and tests must pass first
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -73,9 +99,9 @@ jobs:
         run: printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
       - name: Build and push api and web
         run: |
-          v="${GITHUB_REF_NAME#v}"
-          cli="$(sed -n 's/.*VERSION = "\(.*\)".*/\1/p' tools/cli/src/version.ts)"
-          [ "$cli" = "$v" ] || { echo "tools/cli/src/version.ts is $cli, tag is $v"; exit 1; }
+          v=$(node -p "require('./apps/mcp-server/package.json').version")
+          cli="$(sed -n 's/.*VERSION = \"\(.*\)\".*/\1/p' tools/cli/src/version.ts)"
+          [ "$cli" = "$v" ] || { echo "tools/cli/src/version.ts is $cli, package version is $v"; exit 1; }
           for svc in api web; do
             img="ghcr.io/duketopceo/tallyline-$svc:$v"
             docker buildx build --platform linux/amd64,linux/arm64 --push -f "apps/$svc/Dockerfile" -t "$img" \

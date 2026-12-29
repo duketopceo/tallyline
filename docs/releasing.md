@@ -1,7 +1,8 @@
 # Releasing the npm packages
 
 `@tallyline/mcp-server` and `@tallyline/cli` publish from
-`.github/workflows/publish.yml` when a `v*` tag is pushed, with npm provenance.
+`.github/workflows/publish.yml` when a `v*` tag is pushed, or by manual
+`workflow_dispatch` from the branch being released, with npm provenance.
 
 One-time owner steps (not done by the repo):
 
@@ -15,9 +16,11 @@ One-time owner steps (not done by the repo):
    environment named `npm` (add required reviewers), then delete it once trusted
    publishing works.
 4. Bump `version` in both `package.json` files plus `VERSION` in
-   `tools/cli/src/cli.ts` and `SERVER_INFO` in `apps/mcp-server/src/server.ts`,
-   merge, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The workflow fails if
-   the tag and package versions differ.
+   `tools/cli/src/version.ts` and `SERVER_INFO` in `apps/mcp-server/src/server.ts`,
+   merge, then `git tag vX.Y.Z && git push origin vX.Y.Z` (or run the publish
+   workflow by hand from `main`). The workflow fails if the tag and package
+   versions differ, and the manual run takes the version from
+   `apps/mcp-server/package.json`.
 
 Check after release: `npm view @tallyline/mcp-server dist.attestations.url` and
 `npx -y @tallyline/mcp-server --help`.
