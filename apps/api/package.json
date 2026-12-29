@@ -22,7 +22,7 @@
     "@tallyline/types": "workspace:*",
     "dotenv": "^18.0.6",
     "drizzle-orm": "^0.45.4",
-    "hono": "^4.13.13",
+    "hono": "^5.0.5",
     "openid-client": "^6.8.8",
     "papaparse": "^5.7.2",
     "pg": "^8.23.1",
