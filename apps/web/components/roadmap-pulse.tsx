@@ -198,7 +198,7 @@ export function ProgressRing({
           strokeDasharray={`${share.active} ${100 - share.active}`}
           strokeDashoffset={-share.done}
           data-band="active"
-          className="stroke-accent/55 transition-[stroke-dasharray,stroke-dashoffset] duration-(--duration-slow) ease-standard"
+          className="stroke-ink-muted/55 transition-[stroke-dasharray,stroke-dashoffset] duration-(--duration-slow) ease-standard"
         />
         <circle
           cx="50" cy="50" r="42" pathLength={100}
@@ -209,7 +209,7 @@ export function ProgressRing({
       </g>
       <text
         x="50" y="52" textAnchor="middle" dominantBaseline="central"
-        className="fill-ink font-mono"
+        className="fill-ink font-display tabular-nums"
         fontSize={total === 0 ? 20 : 28}
         fontWeight={600}
       >
@@ -233,7 +233,7 @@ export function ProgressRing({
   const body = lg ? (
     <div className="flex flex-col items-center gap-2 text-center">
       {ring}
-      <p className="max-w-full truncate text-headline font-semibold">{name}</p>
+      <p className="max-w-full truncate text-headline font-semibold" title={name}>{name}</p>
       <p className="font-mono text-title tabular-nums text-ink-muted">
         {closed}/{total} <span className="text-ink-subtle">· {active} active</span>
       </p>
@@ -243,7 +243,7 @@ export function ProgressRing({
     <div className="flex items-center gap-3">
       {ring}
       <div className="min-w-0">
-        <p className="truncate text-body font-medium text-ink">{name}</p>
+        <p className="truncate text-body font-medium text-ink" title={name}>{name}</p>
         <p className="font-mono text-micro tabular-nums text-ink-subtle">
           {closed}/{total} · {active} active
         </p>
@@ -305,7 +305,7 @@ export function MergeTicker({
                 <Link href={`/issues/${m.issueKey}`} className="shrink-0 font-mono text-xs text-accent hover:underline">
                   {m.issueKey}
                 </Link>
-                <span className="truncate text-ink">{m.issueTitle}</span>
+                <span className="truncate text-ink" title={m.issueTitle}>{m.issueTitle}</span>
               </p>
               <p className={`mt-0.5 flex flex-wrap items-center gap-x-2 text-ink-subtle ${lg ? "text-body" : "text-xs"}`}>
                 <span className="text-healthy" aria-hidden>✓</span>
@@ -334,12 +334,12 @@ export function MergeTicker({
 
 // ─── milestone strip ─────────────────────────────────────────────────────
 
-const TONE: Record<MilestoneTone, { text: string; diamond: string }> = {
-  done: { text: "text-healthy", diamond: "border-healthy bg-healthy" },
-  late: { text: "text-urgent", diamond: "border-urgent bg-urgent" },
-  soon: { text: "text-attention", diamond: "border-attention bg-attention" },
-  ahead: { text: "text-accent", diamond: "border-accent bg-canvas" },
-  undated: { text: "text-ink-subtle", diamond: "border-lining bg-canvas" },
+const TONE: Record<MilestoneTone, { text: string; diamond: string; step: string }> = {
+  done: { text: "text-healthy", diamond: "border-healthy", step: "bg-healthy" },
+  late: { text: "text-urgent", diamond: "border-urgent", step: "bg-urgent" },
+  soon: { text: "text-attention", diamond: "border-attention", step: "bg-attention" },
+  ahead: { text: "text-ink-muted", diamond: "border-ink-muted", step: "bg-ink-subtle/40" },
+  undated: { text: "text-ink-subtle", diamond: "border-lining", step: "bg-transparent" },
 };
 
 function fmtDay(t: number): string {
@@ -390,10 +390,12 @@ export function MilestoneStrip({
       <li key={m.id} data-testid="milestone" data-tone={st.tone} className={`relative shrink-0 pr-3 ${lg ? "w-52" : "w-40"}`}>
         <div className="relative h-4">
           <span className="absolute inset-x-0 top-1/2 border-t border-lining" />
-          <span aria-hidden className={`absolute left-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45 border ${tone.diamond}`} />
+          <span aria-hidden className={`absolute left-0 top-1/2 h-2.5 w-2.5 -translate-y-1/2 rotate-45 border bg-canvas ${tone.diamond}`}>
+            <span className={`absolute inset-[2px] ${tone.step}`} />
+          </span>
         </div>
         <p className={`mt-1 truncate text-ink-muted ${lg ? "text-sm" : "text-xs"}`} title={m.title}>{m.title}</p>
-        <p className={`truncate font-mono text-ink-tertiary ${lg ? "text-xs" : "text-micro"}`}>
+        <p className={`truncate font-mono text-ink-tertiary ${lg ? "text-xs" : "text-micro"}`} title={`${projectName(m.projectId) ?? "—"} · ${fmtDay(new Date(m.targetDate).getTime())}`}>
           {projectName(m.projectId) ?? "—"} · {fmtDay(new Date(m.targetDate).getTime())}
         </p>
         <p className={`font-medium ${tone.text} ${lg ? "text-body" : "text-micro"}`}>
@@ -536,7 +538,7 @@ function BigNumber({ value, label, tone }: { value: string; label: string; tone:
   return (
     <div className="min-w-0">
       <svg viewBox="0 0 220 64" role="img" aria-label={`${label}: ${value}`} className="h-16 w-auto max-w-full">
-        <text x="0" y="52" className={`font-mono ${tone}`} fontSize={60} fontWeight={600}>{value}</text>
+        <text x="0" y="52" className={`font-display tabular-nums ${tone}`} fontSize={60} fontWeight={600}>{value}</text>
       </svg>
       <p className="text-body uppercase tracking-[0.4px] text-ink-subtle">{label}</p>
     </div>
@@ -590,7 +592,7 @@ export function PushView({
   const open = summary.totals.issues - summary.totals.closed;
   return (
     <div data-testid="push-view" className="fixed inset-0 z-50 flex flex-col bg-canvas text-ink">
-      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-lining-faint px-4 py-2 sm:px-6">
+      <header className="sl-glass-chrome flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-b border-lining-faint px-4 py-2 sm:px-6">
         <h1 className="text-headline font-semibold">Push</h1>
         <LiveBadge live={live} lg />
         <span data-testid="push-clock" className="whitespace-nowrap font-mono text-2xl tabular-nums text-ink-muted">{clock(now)}</span>

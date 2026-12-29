@@ -79,7 +79,7 @@ const STATUS_LABEL: Record<string, string> = {
 // bar chrome per status — started reads as the "live" span, terminal states
 // fade back so the axis stays readable at a glance
 const BAR_CLASS: Record<string, string> = {
-  started: "border-accent bg-accent/15",
+  started: "border-healthy bg-healthy/15",
   planned: "border-lining bg-surface-3",
   backlog: "border-lining-faint bg-surface-2",
   paused: "border-attention/60 bg-attention/10",
@@ -88,7 +88,7 @@ const BAR_CLASS: Record<string, string> = {
 };
 
 const FILL_CLASS: Record<string, string> = {
-  started: "bg-accent/25",
+  started: "bg-healthy/30",
   completed: "bg-healthy/25",
 };
 const FILL_DEFAULT = "bg-ink/10";
@@ -435,13 +435,16 @@ export function RoadmapClient({
                   key={m.id}
                   title={`${m.title} — ${fmtDay(new Date(m.targetDate).getTime())}`}
                   aria-label={`milestone ${m.title}`}
-                  className={`absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border ${
-                    m.done
-                      ? "border-healthy bg-healthy"
-                      : "border-accent bg-canvas"
+                  className={`absolute top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 border bg-canvas ${
+                    m.done ? "border-healthy" : "border-ink-muted"
                   }`}
                   style={{ left: `${pct(new Date(m.targetDate).getTime())}%` }}
-                />
+                >
+                  <span
+                    aria-hidden
+                    className={`absolute inset-[2px] ${m.done ? "bg-healthy" : "bg-ink-subtle/40"}`}
+                  />
+                </span>
               ))}
           </span>
         </button>
@@ -480,7 +483,7 @@ export function RoadmapClient({
             <span className="shrink-0 font-mono text-xs text-ink-tertiary">
               {teamById.get(c.teamId) ?? "?"} · C{c.number}
             </span>
-            <span className="truncate text-xs text-ink-subtle max-sm:hidden">
+            <span className="truncate text-xs text-ink-subtle max-sm:hidden" title={c.name ?? undefined}>
               {c.name ?? ""}
             </span>
             {c.isActive && (
@@ -515,7 +518,7 @@ export function RoadmapClient({
         milestones={milestones}
       />
       {/* axis header — shares the same grid so ticks align with rows */}
-      <div className="grid h-7 shrink-0 grid-cols-[8.5rem_1fr] sm:grid-cols-[16rem_1fr] items-end border-b border-lining-faint">
+      <div className="sl-glass-chrome sticky top-0 z-20 grid h-7 shrink-0 grid-cols-[8.5rem_1fr] sm:grid-cols-[16rem_1fr] items-end border-b border-lining-faint">
         <span className="px-4 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">
           roadmap
         </span>
@@ -523,7 +526,7 @@ export function RoadmapClient({
           {ticks.filter(({ t }) => Math.abs(pct(t) - pct(now)) > 12).map(({ t, label }) => (
             <span
               key={t}
-              className="absolute bottom-0.5 -translate-x-1/2 text-micro whitespace-nowrap tabular-nums text-ink-subtle"
+              className="absolute bottom-0.5 -translate-x-1/2 font-mono text-micro whitespace-nowrap tabular-nums text-ink-subtle"
               style={{ left: `${pct(t)}%` }}
             >
               {label}
@@ -709,7 +712,7 @@ function ProjectDetail({
                     className={`h-3 w-3 shrink-0 rotate-45 border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50 ${
                       m.done
                         ? "border-healthy bg-healthy"
-                        : "border-accent bg-canvas"
+                        : "border-ink-muted bg-canvas"
                     }`}
                   />
                   <span
@@ -789,7 +792,7 @@ function ProjectDetail({
                     <span className="font-mono text-micro text-ink-tertiary">
                       {i.key}
                     </span>
-                    <span className="truncate">{i.title}</span>
+                    <span className="truncate" title={i.title}>{i.title}</span>
                   </Link>
                 </li>
               ))}

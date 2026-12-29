@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bandLayout,
+  gridTicks,
   linePath,
   linearScale,
   nearestIndex,
@@ -42,6 +43,15 @@ describe("niceTicks", () => {
   });
   it("draws a baseline for empty, zero or non-finite data", () => {
     for (const v of [0, -4, Number.NaN, Number.POSITIVE_INFINITY]) expect(niceTicks(v)).toEqual({ max: 1, ticks: [0, 1] });
+  });
+});
+
+describe("gridTicks", () => {
+  it("keeps positive ticks for gridlines and leaves zero for the baseline", () => {
+    expect(gridTicks([0, 50, 100])).toEqual([50, 100]);
+  });
+  it("drops non-finite ticks", () => {
+    expect(gridTicks([0, Number.NaN, 2])).toEqual([2]);
   });
 });
 

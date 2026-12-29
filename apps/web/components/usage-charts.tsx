@@ -31,7 +31,7 @@ export function UsageCharts({ daily }: { daily: UsageDay[] }) {
   const calls = daily.reduce((s, d) => s + d.apiCalls, 0);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2 p-2 lg:grid-cols-2">
       <Panel
         title="Agent runs"
         hint={`${int(runs)} in ${daily.length} days`}
@@ -65,7 +65,6 @@ export function UsageCharts({ daily }: { daily: UsageDay[] }) {
         <SvgChart
           kind="step"
           integer
-         
           categories={labels}
           series={[
             { id: "seats", label: "members", tone: "ink-muted", values: data.map((d) => d.seats) },

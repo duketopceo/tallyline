@@ -49,9 +49,13 @@ test("insights: stat tiles, readable durations, table fallback", async ({ page }
   await expect(page.getByText("Finished by agents")).toBeVisible();
   expect(await page.locator("main:visible").first().innerText()).not.toMatch(/\de-\d/);
   const panel = page.getByRole("region", { name: "Cycle time", exact: true });
-  await panel.getByRole("button", { name: "Show table" }).click();
+  const views = panel.getByRole("group", { name: "Cycle time view" });
+  await expect(views.getByRole("button", { name: "Show chart" })).toHaveAttribute("aria-pressed", "true");
+  await views.getByRole("button", { name: "Show table" }).click();
+  await expect(views.getByRole("button", { name: "Show table" })).toHaveAttribute("aria-pressed", "true");
   await expect(panel.getByRole("table", { name: "Cycle time" })).toBeVisible();
-  await panel.getByRole("button", { name: "Show chart" }).click();
+  await expect(panel.locator("td.tabular-nums").first()).toBeVisible();
+  await views.getByRole("button", { name: "Show chart" }).click();
   await expect(panel.getByRole("figure")).toBeVisible();
   await expect(panel.locator("svg")).toBeVisible();
 });
@@ -66,12 +70,15 @@ test("@keyboard insights: chart points are reachable with arrow keys and show a 
   await chart.focus();
   await expect(chart).toBeFocused();
   // focus shows the latest point; Home must move to a different (first) one only when there are several, so assert the tooltip and the live region follow the keyboard
+  await expect(chart.locator(".sl-glass-popover")).toBeVisible();
   await expect(chart.locator("p").first()).toBeVisible();
+  await expect(chart.locator("svg line.stroke-lining-faint").first()).toBeAttached();
   await chart.press("Home");
   await expect(chart.locator("p").first()).toBeVisible();
   await expect(chart.locator("[aria-live]")).not.toHaveText("");
   await chart.press("Escape");
   await expect(chart.locator("p")).toHaveCount(0);
+  await expect(chart.locator(".sl-glass-popover")).toHaveCount(0);
 });
 
 test("roadmap: project health text and links to the board", async ({ page }) => {

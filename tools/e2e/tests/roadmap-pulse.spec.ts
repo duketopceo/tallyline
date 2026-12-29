@@ -59,6 +59,11 @@ test("pulse band: rings count every issue and the milestone strip shows the coun
   await page.goto("/roadmap");
   const band = page.getByTestId("pulse-band");
   await expect(band).toBeVisible();
+  const projectRow = page.getByRole("button", { name: new RegExp(NAME) });
+  await expect(projectRow.locator('[data-span="project"]')).toHaveClass(/border-healthy/);
+  await expect(projectRow.locator('[data-span="project"]')).not.toHaveClass(/border-accent/);
+  await expect(projectRow.getByLabel(`milestone ${fx.milestone}`, { exact: true })).toHaveClass(/border-ink-muted/);
+  await expect(page.locator("div.sl-glass-chrome.sticky").first()).toBeVisible();
   await expect(ring(page).getByRole("img")).toHaveAttribute("aria-label", new RegExp(`${NAME}: 0 of 3 closed`));
   await expect(ring(page)).toContainText("0/3");
 

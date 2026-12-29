@@ -45,6 +45,11 @@ export function niceTicks(dataMax: number, count = 3, integer = false): Ticks {
   return { max: roundTo(max, step), ticks };
 }
 
+/** Y ticks that draw a horizontal gridline; the zero tick is the solid baseline. */
+export function gridTicks(ticks: readonly number[]): number[] {
+  return ticks.filter((t) => Number.isFinite(t) && t > 0);
+}
+
 function niceStep(raw: number): number {
   const pow = 10 ** Math.floor(Math.log10(raw));
   const f = raw / pow;

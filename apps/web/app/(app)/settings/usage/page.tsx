@@ -79,12 +79,12 @@ function Stat({
   const level = used !== undefined && max !== undefined ? levelOf(used, max) : "ok";
   const pct = max ? Math.min(100, Math.round(((used ?? 0) / max) * 100)) : null;
   return (
-    <div className="flex min-w-0 flex-col gap-1 border-b border-lining-faint p-4 sm:border-r">
+    <div className="sl-bezel-deco flex min-w-0 flex-col gap-1 rounded-sm bg-surface-1 p-4">
       <div className="flex items-center gap-2">
-        <h2 className="text-xs text-ink-subtle">{label}</h2>
+        <h2 className="text-micro uppercase tracking-[0.08em] text-ink-subtle">{label}</h2>
         <LimitBadge level={level} />
       </div>
-      <p className="font-mono text-headline text-ink tabular-nums">
+      <p className="font-display text-headline font-semibold text-ink tabular-nums">
         {value}
         {max ? <span className="text-body text-ink-subtle"> of {num(max)}</span> : null}
       </p>
@@ -151,7 +151,7 @@ export default async function UsagePage() {
             </p>
           </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-2 px-2 pb-2 sm:grid-cols-2 xl:grid-cols-5">
             <Stat
               label="Members"
               value={num(u.current.seats)}

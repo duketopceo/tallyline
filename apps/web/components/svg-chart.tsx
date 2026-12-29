@@ -3,6 +3,7 @@
 import { createContext, useContext, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import {
   bandLayout,
+  gridTicks,
   linePath,
   linearScale,
   nearestIndex,
@@ -15,11 +16,18 @@ import {
   stepIndex,
 } from "@/lib/chart-geometry";
 
-// Hand-built SVG charts, token colours only (DESIGN.md "Data visualisation"): neutral
-// series plus one accent, one baseline and no gridlines, direct value and series labels,
-// a token-styled tooltip, arrow-key access and no entrance animation.
+// Hand-built SVG charts, token colours only (DESIGN.md "Data visualisation"): gold-first
+// series, neutral comparison bands, status overlays, hairline gridlines, direct value
+// labels, frosted keyboard tooltips and no entrance animation.
 
-export type Tone = "accent" | "ink-muted" | "ink-subtle" | "lining-strong";
+export type Tone =
+  | "accent"
+  | "ink-muted"
+  | "ink-subtle"
+  | "lining-strong"
+  | "attention"
+  | "healthy"
+  | "urgent";
 
 // whole class strings, so Tailwind can see them
 const FILL: Record<Tone, string> = {
@@ -27,18 +35,27 @@ const FILL: Record<Tone, string> = {
   "ink-muted": "fill-ink-muted",
   "ink-subtle": "fill-ink-subtle",
   "lining-strong": "fill-lining-strong",
+  attention: "fill-attention",
+  healthy: "fill-healthy",
+  urgent: "fill-urgent",
 };
 const STROKE: Record<Tone, string> = {
   accent: "stroke-accent",
   "ink-muted": "stroke-ink-muted",
   "ink-subtle": "stroke-ink-subtle",
   "lining-strong": "stroke-lining-strong",
+  attention: "stroke-attention",
+  healthy: "stroke-healthy",
+  urgent: "stroke-urgent",
 };
 const BG: Record<Tone, string> = {
   accent: "bg-accent",
   "ink-muted": "bg-ink-muted",
   "ink-subtle": "bg-ink-subtle",
   "lining-strong": "bg-lining-strong",
+  attention: "bg-attention",
+  healthy: "bg-healthy",
+  urgent: "bg-urgent",
 };
 
 export interface ChartSeries {
@@ -111,6 +128,7 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
   const stacks = categories.map((_, i) => stackSegments(series.map((s) => s.values[i] ?? 0)));
   const dataMax = kind === "stacked" ? Math.max(0, ...stacks.map((st) => st.at(-1)?.y1 ?? 0)) : Math.max(0, ...series.flatMap((s) => s.values.map(positive)));
   const { max, ticks } = niceTicks(dataMax, 3, integer);
+  const horizontalTicks = gridTicks(ticks);
 
   const endLabelPx = multi ? Math.max(...series.map((s) => (s.label.length + format(s.values.at(-1) ?? 0).length + 1) * CHAR_PX)) + LABEL_GAP + 12 : 24;
   const left = Math.max(...ticks.map((t) => fmtAxis(t).length)) * CHAR_PX + 12;
@@ -186,15 +204,27 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
           {cursor >= 0 && isBar && <rect x={bands.center(cursor) - bands.step / 2} y={top} width={bands.step} height={plotH} className="fill-surface-2" />}
           {cursor >= 0 && !isBar && <line x1={centers[cursor]} x2={centers[cursor]} y1={top} y2={top + plotH} className="stroke-lining-strong" strokeWidth={1} />}
 
+          {horizontalTicks.map((t) => (
+            <line
+              key={`grid-${t}`}
+              x1={left}
+              x2={left + plotW}
+              y1={y(t)}
+              y2={y(t)}
+              className="stroke-lining-faint"
+              strokeWidth={1}
+              strokeDasharray="2 4"
+            />
+          ))}
           {ticks.map((t) => (
-            <text key={t} x={left - 6} y={y(t)} dy="0.32em" textAnchor="end" className="fill-ink-subtle">
+            <text key={t} x={left - 6} y={y(t)} dy="0.32em" textAnchor="end" className="fill-ink-subtle font-mono tabular-nums">
               {fmtAxis(t)}
             </text>
           ))}
           <line x1={left} x2={left + plotW} y1={y(0)} y2={y(0)} className="stroke-lining" strokeWidth={1} />
 
           {tickIdx.map((i) => (
-            <text key={i} x={centers[i]} y={height - 6} textAnchor="middle" className="fill-ink-subtle">
+            <text key={i} x={centers[i]} y={height - 6} textAnchor="middle" className="fill-ink-subtle font-mono tabular-nums">
               {axisLabels[i]}
             </text>
           ))}
@@ -258,7 +288,7 @@ export function SvgChart({ kind, categories, series, format = formatInt, axisFor
         <div
           aria-hidden
           style={{ left: tipX, top: 0 }}
-          className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-sm border border-lining-strong bg-surface-3 px-2 py-1 text-xs text-ink"
+          className="sl-glass-popover pointer-events-none absolute z-10 -translate-x-1/2 rounded-sm px-2 py-1 text-xs tabular-nums text-ink"
         >
           <p className="whitespace-nowrap text-ink-subtle">{categories[cursor]}</p>
           {series.map((s) => (
