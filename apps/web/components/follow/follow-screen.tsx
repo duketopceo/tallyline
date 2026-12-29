@@ -79,6 +79,7 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
   const versions = usePanelData<FollowVersions>(`${base}/versions`, isVersions);
 
   const [now, setNow] = useState(() => Date.now());
+  const [narrow, setNarrow] = useState(false);
   const [tabStops, setTabStops] = useState<Record<string, string>>({});
   const [answerToken, setAnswerToken] = useState(0);
   const [announcement, setAnnouncement] = useState("");
@@ -103,6 +104,14 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 10_000);
     return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
   const refreshAll = useCallback(() => {
@@ -173,8 +182,8 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
   // below 1024 px the detail is a sheet: move focus into it, so Esc and Back work from the keyboard
   const selId = sel ? selKey(sel) : null;
   useEffect(() => {
-    if (selId && window.matchMedia(NARROW).matches) backRef.current?.focus();
-  }, [selId]);
+    if (selId && narrow) backRef.current?.focus();
+  }, [selId, narrow]);
 
   const resolved = core.data ? resolveDetail(core.data, sel) : null;
   const detail = resolved?.detail ?? null;
@@ -357,9 +366,9 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
       const panel = row.dataset.followRowPanel;
       if (panel) setTabStops((cur) => (cur[panel] === row.dataset.followRow ? cur : { ...cur, [panel]: row.dataset.followRow! }));
     }}>
-      <div className="shrink-0 border-b border-lining-faint bg-canvas">
+      <div className="sl-glass-chrome sticky top-0 z-20 shrink-0 border-b border-[var(--sl-gold-hairline)]">
         <div className="flex min-h-10 min-w-0 items-center gap-3 px-4">
-          <h1 className="shrink-0 text-headline font-semibold text-ink">{projectName}</h1>
+          <h1 className="shrink-0 font-display text-headline font-semibold text-ink">{projectName}</h1>
           {repo ? (
             <span className="hidden min-w-0 truncate font-mono text-xs text-ink-subtle md:inline" title={repo}>
               {repo}
@@ -381,7 +390,12 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
       </div>
 
       <div className="relative min-h-0 flex-1 lg:grid lg:grid-cols-[440px_minmax(0,1fr)]">
-        <div ref={masterRef} data-follow-master className="h-full min-w-0 overflow-y-auto pb-6 scroll-quiet lg:border-r lg:border-lining-faint">
+        <div
+          ref={masterRef}
+          data-follow-master
+          inert={open && narrow ? true : undefined}
+          className="h-full min-w-0 overflow-y-auto pb-6 scroll-quiet lg:border-r lg:border-lining-faint"
+        >
           {core.staleAt && core.data ? (
             <div className="mx-4 mt-3">
               <ErrorState title="Couldn't refresh" reason={`Showing data from ${clockTime(core.staleAt)}.`} onRetry={core.reload} retrying={core.busy} />
@@ -406,14 +420,32 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
           )}
         </div>
 
+        {open && narrow ? (
+          <div
+            role="button"
+            aria-label="Close detail"
+            tabIndex={-1}
+            data-follow-scrim
+            onClick={clearSelection}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                clearSelection();
+              }
+            }}
+            className="absolute inset-0 z-30 bg-scrim focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent lg:hidden"
+          />
+        ) : null}
         <section
           aria-label={detailLabel}
           data-follow-detail-pane
-          className={`min-w-0 overflow-y-auto bg-canvas scroll-quiet lg:static lg:block lg:h-full lg:w-auto lg:border-l-0 ${
-            open ? "absolute inset-y-0 right-0 z-20 block w-full border-l border-lining-faint sm:w-[min(100%,36rem)] max-[480px]:border-l-0" : "hidden"
+          className={`min-w-0 overflow-y-auto scroll-quiet lg:static lg:block lg:h-full lg:w-auto lg:border-l lg:border-lining-faint lg:shadow-none ${
+            open
+              ? `absolute inset-y-0 right-0 z-40 block w-full sm:w-[min(100%,36rem)] lg:z-auto ${narrow ? "sl-glass-overlay" : "bg-canvas"}`
+              : "hidden"
           }`}
         >
-          <div className="flex h-10 items-center gap-3 border-b border-lining-faint px-4 lg:hidden">
+          <div className="sticky top-0 z-10 flex h-10 items-center gap-3 border-b border-[var(--sl-gold-hairline)] bg-surface-1 px-4 lg:hidden">
             <Button ref={backRef} variant="ghost" size="sm" onClick={clearSelection}>
               Back
             </Button>

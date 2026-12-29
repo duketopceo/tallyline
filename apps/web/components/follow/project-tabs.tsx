@@ -10,11 +10,17 @@ export function ProjectTabs({ projectId, current, canAdmin }: { projectId: strin
           key={t.id}
           href={t.href}
           aria-current={t.id === current ? "page" : undefined}
-          className={`flex h-8 items-center border-b-2 text-body transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-[480px]:h-11 ${
-            t.id === current ? "border-accent text-ink" : "border-transparent text-ink-subtle hover:text-ink"
+          className={`relative flex h-8 items-center text-body transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-[480px]:h-11 ${
+            t.id === current ? "text-ink" : "text-ink-subtle hover:text-ink"
           }`}
         >
           {t.label}
+          {t.id === current ? (
+            <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0">
+              <span className="sl-sheen-gold absolute inset-x-0 bottom-0 h-0.5 rounded-pill bg-accent" />
+              <span className="absolute inset-x-[-2px] bottom-0 h-1.5 rounded-pill bg-accent/20" />
+            </span>
+          ) : null}
         </Link>
       ))}
     </nav>

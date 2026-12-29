@@ -99,3 +99,25 @@ export function Kbd({ children, glyph }: { children?: React.ReactNode; glyph?: s
 export function Skeleton({ className = "", style }: { className?: string; style?: React.CSSProperties }) {
   return <div aria-hidden style={style} className={`sl-sheen-gold rounded-xs bg-surface-2 motion-safe:animate-pulse ${className}`} />;
 }
+
+const STREAM_CORE = {
+  live: "bg-healthy",
+  connecting: "bg-neutral",
+  reconnecting: "bg-attention",
+} as const;
+
+/** One SSE state indicator everywhere: a gold ring around the connection-state core. */
+export function StreamIndicator({ state, label }: { state: keyof typeof STREAM_CORE; label?: string }) {
+  return (
+    <span
+      data-sl-control="stream-indicator"
+      data-stream-state={state}
+      className="inline-flex h-5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill border border-[var(--sl-gold-hairline)] bg-surface-1 pl-1.5 pr-2 text-micro font-medium text-ink"
+    >
+      <span aria-hidden className="inline-flex size-2.5 shrink-0 items-center justify-center rounded-full border border-accent/40">
+        <span className={`size-1.5 rounded-full ${STREAM_CORE[state]}`} />
+      </span>
+      {label ?? (state === "live" ? "Live" : state === "connecting" ? "Connecting" : "Reconnecting")}
+    </span>
+  );
+}

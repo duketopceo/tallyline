@@ -118,7 +118,7 @@ export function SessionTimeline({
                 <p className="mt-2 flex flex-wrap items-center gap-x-3 text-xs text-ink-muted">
                   {out?.branch && <span className="font-mono">{out.branch}</span>}
                   {prs.map((url) => (
-                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="rounded-xs font-mono text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label={`Open pull request ${prLabel(url)}`}>{prLabel(url)}</a>
+                    <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="rounded-xs font-mono text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent" aria-label={`Open pull request ${prLabel(url)}`}>{prLabel(url)}</a>
                   ))}
                   {follow && <Link href={follow} className={buttonClass({ variant: "ghost", size: "sm" })}>Open in Follow</Link>}
                 </p>

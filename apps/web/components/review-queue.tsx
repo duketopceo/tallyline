@@ -186,7 +186,7 @@ export function ReviewQueue({ queue }: { queue: QueueRow[] }) {
         {cur && (
           <div className="mx-auto max-w-[72ch]">
             <p className="flex items-center gap-2 text-xs text-ink-subtle"><span className="font-mono">{cur.key}</span><span>asked of</span><Glint size={12} label="" /><span className="font-medium text-ink-muted">{cur.agentName}</span></p>
-            <h2 className="mt-1 text-headline font-semibold leading-snug">{cur.title}</h2>
+            <h2 className="mt-1 font-display text-headline font-semibold leading-snug">{cur.title}</h2>
             {!evidence ? (
               <div role="status" aria-busy="true" aria-label="Loading evidence" className="mt-4 space-y-3"><Skeleton shape="block" height="5rem" width="100%" /><Skeleton shape="block" height="7rem" width="100%" /></div>
             ) : (
@@ -203,7 +203,12 @@ export function ReviewQueue({ queue }: { queue: QueueRow[] }) {
                 <SessionTimeline issueKey={cur.key} initial={evidence.sessions} outcomes={evidence.outcomes} onRerun={() => router.push(`/issues/${cur.key}`)} onReassign={() => router.push(`/issues/${cur.key}`)} />
               </>
             )}
-            <div className="sticky bottom-0 -mx-4 mt-6 border-t border-lining bg-canvas px-4 py-3 lg:-mx-6 lg:px-6">
+            <div
+              data-review-decision-bar
+              className={`sl-glass-chrome sticky bottom-0 -mx-4 mt-6 border-t border-[var(--sl-gold-hairline)] px-4 py-3 lg:-mx-6 lg:px-6 ${
+                sendBack ? "scroll-mb-48" : "scroll-mb-16"
+              }`}
+            >
               {sendBack ? (
                 <form onSubmit={(e) => { e.preventDefault(); if (note.trim()) decide([cur], "send_back", note.trim()); }}>
                   <Textarea

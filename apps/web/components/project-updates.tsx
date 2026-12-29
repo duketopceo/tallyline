@@ -103,7 +103,7 @@ export function ProjectUpdateComposer({ projectId }: { projectId: string }) {
   }
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="flex flex-col gap-3 border-t border-lining-faint pt-3" aria-label="Post a status update">
+    <form onSubmit={(e) => { e.preventDefault(); void submit(); }} className="flex flex-col gap-3 border-t border-[var(--sl-gold-hairline)] pt-3" aria-label="Post a status update">
       <div className="flex flex-wrap items-end gap-3">
         <Select label="Health" value={health} onChange={(e) => setHealth(e.target.value as UpdateHealth)} disabled={busy}>
           {UPDATE_HEALTH.map((h) => (

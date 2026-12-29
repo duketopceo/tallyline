@@ -86,7 +86,7 @@ export function ProjectErrors({
 
   return (
     <section aria-labelledby="errors-heading" className="flex flex-col gap-3">
-      <h2 id="errors-heading" className="text-micro uppercase text-ink-tertiary">
+      <h2 id="errors-heading" className="font-display text-micro uppercase text-ink-tertiary">
         Production errors
       </h2>
       {message && <Notice tone="error" title={message} />}
@@ -128,7 +128,7 @@ export function ProjectErrors({
           <p className="text-body text-ink-subtle">This project has no GlitchTip mapping yet.</p>
         )
       ) : (
-        <div className="border-t border-lining-faint pt-3">
+        <div className="border-t border-[var(--sl-gold-hairline)] pt-3">
           <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
             <span className="font-medium text-ink">{openLabel(health.openCount, health.openCapped)}</span>
             <span className="text-ink-muted">{syncStatusText(health.status)}</span>
@@ -175,7 +175,7 @@ export function ProjectErrors({
                   <li key={e.id} data-error-id={e.glitchtipId} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 py-2 text-body tabular-nums">
                     <span className={`font-mono text-micro uppercase ${levelClass(e.level)}`}>{e.level}</span>
                     {href ? (
-                      <a href={href} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate text-ink hover:underline">
+                      <a href={href} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate rounded-xs text-ink hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
                         {e.title}
                       </a>
                     ) : (

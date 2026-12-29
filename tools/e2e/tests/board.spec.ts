@@ -82,6 +82,10 @@ test("@keyboard board: m grab + arrows + space drop moves a card (dnd keyboard p
 
   await page.keyboard.press("m"); // grab (Space is peek, Silver Lining section 7)
   await page.waitForTimeout(200);
+  const overlay = page.locator("[data-board-drag-overlay]");
+  await expect(overlay).toBeVisible();
+  expect(await overlay.evaluate((el) => getComputedStyle(el).backdropFilter)).toBe("none");
+  expect(await card.evaluate((el) => getComputedStyle(el).contentVisibility)).not.toBe("auto");
   const moved = patchFor(page);
   await page.keyboard.press("ArrowRight");
   await page.waitForTimeout(200);
@@ -89,9 +93,9 @@ test("@keyboard board: m grab + arrows + space drop moves a card (dnd keyboard p
   await moved;
 
   const todo = page.getByRole("region", { name: /todo column/i });
-  await expect(
-    todo.getByRole("button", { name: new RegExp(TITLE) }),
-  ).toBeVisible();
+  const todoCard = todo.getByRole("button", { name: new RegExp(TITLE) });
+  await expect(todoCard).toBeVisible();
+  expect(await todoCard.evaluate((el) => getComputedStyle(el).contentVisibility)).toBe("auto");
 });
 
 test("@keyboard board: s opens the state picker and moves the card; Space peeks; undo moves it back", async ({ page }) => {

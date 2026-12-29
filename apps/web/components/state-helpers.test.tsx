@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
-import { Glint, Kbd, Skeleton, StateDot, StatePill, Avatar } from "@/components/app/ui";
+import { Avatar, Glint, Kbd, Skeleton, StateDot, StatePill, StreamIndicator } from "@/components/app/ui";
+import { ProjectTabs } from "@/components/follow/project-tabs";
+import { StreamStatus } from "@/components/follow/stream-status";
 import { HeaderSkeleton, ListSkeleton } from "@/components/app/skeletons";
 import { ModalFrame, PeekFrame } from "@/components/app/dialog-frames";
 import { ConfirmDialog, UndoToast } from "@/components/settings/ui";
@@ -103,6 +105,37 @@ describe("Art Deco shell atoms and glass frames", () => {
     expect(peek).toContain("peek-surface");
     expect(peek).toContain("sl-glass-overlay");
     expect(peek).toContain("--peek-w");
+  });
+
+  it("unifies SSE states behind one gold-ringed indicator", () => {
+    const live = renderToStaticMarkup(<StreamIndicator state="live" />);
+    expect(live).toContain('data-sl-control="stream-indicator"');
+    expect(live).toContain('data-stream-state="live"');
+    expect(live).toContain("bg-healthy");
+    expect(live).toContain("border-accent/40");
+    expect(live).toContain("border-[var(--sl-gold-hairline)]");
+    expect(live).toContain("Live");
+
+    const connecting = renderToStaticMarkup(<StreamIndicator state="connecting" />);
+    expect(connecting).toContain("bg-neutral");
+    expect(connecting).toContain("Connecting");
+
+    const reconnecting = renderToStaticMarkup(
+      <StreamStatus state="reconnecting" fetchedAt={null} now={0} busy={false} onRefresh={() => undefined} />,
+    );
+    expect(reconnecting).toContain('data-stream-state="reconnecting"');
+    expect(reconnecting).toContain("bg-attention");
+    expect(reconnecting).toContain("Reconnecting");
+    expect(reconnecting).not.toContain("role=\"progressbar\"");
+  });
+
+  it("marks the active project tab with a glowing gold underline", () => {
+    const html = renderToStaticMarkup(<ProjectTabs projectId="p1" current="follow" canAdmin />);
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain("sl-sheen-gold");
+    expect(html).toContain("bg-accent");
+    expect(html).toContain("bg-accent/20");
+    expect(html).not.toContain("border-b-2");
   });
 
   it("frames confirm and undo surfaces without altering their contracts", () => {

@@ -213,9 +213,9 @@ export function ActivityFeed({
                 if (evt.issueKey) router.push(`/issues/${evt.issueKey}`);
               }}
               onMouseEnter={() => setCursor(i)}
-              className={`flex h-9 w-full items-center gap-3 border-b border-lining-faint px-4 text-left text-body ${
+              className={`flex h-9 w-full items-center gap-3 border-b border-lining-faint border-l-2 px-4 text-left text-body ${
                 evt.issueKey ? "cursor-pointer" : ""
-              } ${i === cursor ? "bg-surface-2" : "hover:bg-surface-1"}`}
+              } ${i === cursor ? "border-l-accent bg-surface-2" : "border-l-transparent hover:bg-surface-1"}`}
             >
               <span
                 className="w-8 shrink-0 font-mono text-micro tabular-nums text-ink-tertiary"
@@ -254,7 +254,7 @@ export function ActivityFeed({
           </li>
         ))}
       </ul>
-      <footer className="flex h-8 shrink-0 items-center gap-4 border-t border-lining-faint px-4 font-mono text-micro text-ink-tertiary">
+      <footer className="flex h-8 shrink-0 items-center gap-4 border-t border-[var(--sl-gold-hairline)] px-4 font-mono text-micro text-ink-tertiary">
         <span className="flex items-center gap-1.5">
           <span className={`h-2 w-2 rounded-full ${meta.dot}`} />
           {meta.label}

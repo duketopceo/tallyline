@@ -16,7 +16,7 @@ export function ProjectSummary({ core, versions }: { core: FollowCore; versions:
   ];
   return (
     <div className="mx-auto w-full max-w-[720px] px-4 py-4" data-follow-detail="summary">
-      <h2 className="text-title font-medium text-ink">Project summary</h2>
+      <h2 className="font-display text-title font-medium text-ink">Project summary</h2>
       <p className="mt-1 text-body text-ink-subtle">No run is live or waiting. Select a row to see it here.</p>
       <dl className="mt-4 border-t border-lining-faint">
         {rows.map(([k, v]) => (

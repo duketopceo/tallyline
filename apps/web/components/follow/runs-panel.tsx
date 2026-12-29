@@ -28,7 +28,12 @@ export function NeedsInput({ core, nav }: { core: PanelData<FollowCore>; nav: Ro
           const key = selKey(sel);
           const selected = nav.selectedKey === key;
           return (
-            <div key={run.id} className={`border border-lining-bright px-3 py-2 ${selected ? "bg-surface-1" : ""}`}>
+            <div
+              key={run.id}
+              className={`border border-lining-faint border-l-2 border-t-2 border-l-attention border-t-accent bg-surface-1 px-3 py-2 ${
+                selected ? "bg-surface-2" : ""
+              }`}
+            >
               <div className="flex items-center gap-2">
                 <StatusBadge tone="urgent" label="Needs input" />
                 <Glint size={12} />
