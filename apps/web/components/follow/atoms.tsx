@@ -4,17 +4,26 @@ import type { Tone } from "@/lib/follow";
 // Small atoms with no kit equivalent. Tokens only: no raw colours, no off-scale sizes.
 // Status is always a dot plus words, never colour alone (DESIGN.md, Status table).
 
-const TONE_CLASS: Record<Tone, string> = {
-  urgent: "bg-urgent-soft text-urgent",
-  attention: "bg-attention-soft text-attention",
-  healthy: "bg-healthy-soft text-healthy",
-  neutral: "bg-neutral-soft text-neutral",
+// Badge text stays ink: status colour text on its own soft wash drops below AA
+// in light mode. The dot carries the status colour and the label stays readable.
+const TONE_BG: Record<Tone, string> = {
+  urgent: "bg-urgent-soft",
+  attention: "bg-attention-soft",
+  healthy: "bg-healthy-soft",
+  neutral: "bg-neutral-soft",
+};
+
+const TONE_DOT: Record<Tone, string> = {
+  urgent: "bg-urgent",
+  attention: "bg-attention",
+  healthy: "bg-healthy",
+  neutral: "bg-neutral",
 };
 
 export function StatusBadge({ tone, label }: { tone: Tone; label: string }) {
   return (
-    <span className={`inline-flex h-5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-2 text-micro font-medium ${TONE_CLASS[tone]}`}>
-      <span aria-hidden className="size-1.5 rounded-full bg-current" />
+    <span className={`inline-flex h-5 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-pill px-2 text-micro font-medium text-ink ${TONE_BG[tone]}`}>
+      <span aria-hidden className={`size-1.5 rounded-full ${TONE_DOT[tone]}`} />
       {label}
     </span>
   );
