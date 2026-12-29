@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 960 420" width="960" height="420">
   <title>Tallyline mark and lockup at 160, 32 and 16 px on light and dark</title>
-  <rect width="480" height="420" fill="#f4f5f8"/><rect x="480" width="480" height="420" fill="#0a0c10"/>
+  <rect width="480" height="420" fill="#f7f5f0"/><rect x="480" width="480" height="420" fill="#0a0806"/>
   <image href="mark.svg" x="40" y="30" width="160" height="160"/>
   <image href="mark.svg" x="230" y="30" width="32" height="32"/>
   <image href="mark-small.svg" x="280" y="30" width="16" height="16"/>

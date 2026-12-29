@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 16" fill="none" role="img" aria-label="status glyphs: urgent, attention, healthy, neutral (proposal)">
   <title>status glyphs</title>
   <!-- shape carries meaning too, so status is never colour-only -->
-  <path d="M8 1.5L14.5 8 8 14.5 1.5 8z" fill="#ef4444"/>
-  <path d="M24 2L30.5 14H17.5z" fill="#f59e0b"/>
-  <circle cx="40" cy="8" r="5.5" fill="#10b981"/>
-  <circle cx="56" cy="8" r="4.75" stroke="#9ca3af" stroke-width="1.5"/>
+  <path d="M8 1.5L14.5 8 8 14.5 1.5 8z" fill="#f26b6b"/>
+  <path d="M24 2L30.5 14H17.5z" fill="#f97316"/>
+  <circle cx="40" cy="8" r="5.5" fill="#22c58b"/>
+  <circle cx="56" cy="8" r="4.75" stroke="#9ea3ad" stroke-width="1.5"/>
 </svg>

@@ -126,6 +126,47 @@ test.describe("axe logged-out", () => {
   }
 });
 
+// targeted high-contrast dark sweep: the six highest-traffic surfaces, both widths
+const HC_PAGES = ["/", "/login", "/issues", "/board", "/projects/:project", "/settings/appearance"] as const;
+const HC_LOGGED_OUT = new Set<(typeof HC_PAGES)[number]>(["/", "/login"]);
+for (const vp of VIEWPORTS) {
+  test.describe(`axe hc-dark @${vp.name}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height } });
+    let projectId = "";
+    test.beforeAll(async ({ browser }) => {
+      const ctx = await browser.newContext({ storageState: "tests/.auth/session.json" });
+      const page = await ctx.newPage();
+      const made = await page.request.post("/api/projects", {
+        headers: SAME_ORIGIN,
+        data: { name: `hc-dark project ${Date.now()}` },
+      });
+      expect(made.ok(), "hc-dark project fixture").toBeTruthy();
+      projectId = ((await made.json()) as { id: string }).id;
+      await ctx.close();
+    });
+    for (const path of HC_PAGES) {
+      test(`@a11y ${path} hc-dark`, async ({ browser, page }) => {
+        let p = page;
+        let ctx: Awaited<ReturnType<typeof browser.newContext>> | undefined;
+        if (HC_LOGGED_OUT.has(path)) {
+          ctx = await browser.newContext({
+            viewport: { width: vp.width, height: vp.height },
+            storageState: { cookies: [], origins: [] },
+          });
+          p = await ctx.newPage();
+        }
+        await p.goto(path.replace(":project", projectId));
+        await p.waitForLoadState("networkidle");
+        if (path === "/") await heroSettled(p);
+        await forceTheme(p, "hc-dark");
+        const violations = await scan(p);
+        await ctx?.close();
+        expect(violations, violations.join("\n")).toHaveLength(0);
+      });
+    }
+  });
+}
+
 // landing with the hero in each state: motion allowed (canvas or fallback) and reduced motion (static mark)
 for (const reducedMotion of ["no-preference", "reduce"] as const) {
   for (const vp of VIEWPORTS) {

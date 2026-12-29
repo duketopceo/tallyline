@@ -95,9 +95,14 @@ async function ask(seeded: Seed) {
 /** The core read with a bound repo, so the CI and versions panels exist (the e2e project binds none). */
 async function bindRepo(page: Page) {
   await page.route(/\/api\/projects\/[^/]+\/follow$/, async (route: Route) => {
-    const res = await route.fetch();
-    const body = (await res.json()) as { repos: unknown[] };
-    await route.fulfill({ response: res, json: { ...body, repos: [{ repo: REPO, installationBound: true }] } });
+    try {
+      const res = await route.fetch();
+      const body = (await res.json()) as { repos: unknown[] };
+      await route.fulfill({ response: res, json: { ...body, repos: [{ repo: REPO, installationBound: true }] } });
+    } catch (err) {
+      // a page can close while the upstream fetch is in flight; the response has nowhere to go
+      if (!(err instanceof Error && err.message.includes("Test ended"))) throw err;
+    }
   });
 }
 

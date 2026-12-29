@@ -1,7 +1,8 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const EMAIL = process.env.E2E_EMAIL ?? "e2e@tallyline.test";
 const PASSWORD = process.env.E2E_PASSWORD ?? "e2e-test-password-42";
+const landingHero = (page: Page) => page.getByRole("heading", { level: 1, name: /One board for humans and agents/ });
 
 test.describe("logged out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -111,11 +112,13 @@ test.describe("logged out", () => {
     test("@a11y landing and login have no horizontal scroll on a phone", async ({ page }) => {
       for (const p of ["/", "/login"]) {
         await page.goto(p);
+        if (p === "/") await expect(landingHero(page)).toBeVisible();
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), p).toBe(true);
       }
     });
     test("bento capabilities collapse to one column at 390", async ({ page }) => {
       await page.goto("/");
+      await expect(landingHero(page)).toBeVisible();
       const columns = await page
         .locator("#jobs .grid")
         .first()
@@ -135,6 +138,8 @@ test.describe("logged out", () => {
     test.use({ viewport: { width: 375, height: 812 } });
     test("@a11y landing has no horizontal scroll and collapses bento at 375", async ({ page }) => {
       await page.goto("/");
+      // the page streams a Loading skeleton first; measure the real landing, not the skeleton
+      await expect(landingHero(page)).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       const columns = await page
         .locator("#jobs .grid")
