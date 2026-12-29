@@ -7,6 +7,14 @@
 
 tallyline is an open-source (AGPL-3.0, with MIT client packages; see LICENSING.md), self-hostable, agent-native issue tracker — a Linear-class product where humans and AI agents are first-class citizens on the same board. It is a TypeScript monorepo: a Next.js web app, a Hono + Postgres (Drizzle) API, an MCP server that exposes the tracker to AI agents, a CLI, and shared packages for types and the silver-lining design system. Agent dispatch lives in the API (`apps/api/src/services/dispatch.ts`), not a separate worker. pnpm workspaces + Turborepo orchestrate the monorepo; Docker Compose provides Postgres for development and self-hosting.
 
+## Revenue-ready finish line
+
+[ROADMAP.md](ROADMAP.md) `Revenue-ready gate` defines 100% for hosted-cloud revenue. Overall completion requires every existing roadmap item and every gate row to be Done; individual items and gates can close independently as evidence lands.
+
+- Pricing copy is not checkout. Require web checkout, a compliant iOS purchase path, entitlements, cancellation/refund, tax/payout, and purchase smoke evidence.
+- Paid acquisition and analytics run on hosted marketing and app surfaces with consent. Self-hosted installs stay free and zero-telemetry by default.
+- Link PR, build, checkout, webhook, dashboard, or command evidence when closing a gate row. Compile-only evidence never closes one.
+
 ## Key Files
 
 - `apps/web` — Next.js App Router web app (Tailwind + shadcn/ui + cmdk)
