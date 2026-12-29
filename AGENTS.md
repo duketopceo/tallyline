@@ -9,7 +9,7 @@ tallyline is an open-source (AGPL-3.0, with MIT client packages; see LICENSING.m
 
 ## Revenue-ready finish line
 
-[ROADMAP.md](ROADMAP.md) `Revenue-ready gate` defines 100% for hosted-cloud revenue. No roadmap item is complete while a gate row is Open.
+[ROADMAP.md](ROADMAP.md) `Revenue-ready gate` defines 100% for hosted-cloud revenue. Overall completion requires every existing roadmap item and every gate row to be Done; individual items and gates can close independently as evidence lands.
 
 - Pricing copy is not checkout. Require web checkout, a compliant iOS purchase path, entitlements, cancellation/refund, tax/payout, and purchase smoke evidence.
 - Paid acquisition and analytics run on hosted marketing and app surfaces with consent. Self-hosted installs stay free and zero-telemetry by default.
