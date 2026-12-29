@@ -33,10 +33,22 @@ checked=0
 for root in "$@"; do
   [[ -d "$root" ]] || { echo "error: bundle not found: $root" >&2; exit 1; }
   while IFS= read -r -d '' binary; do
-    if ! file -b "$binary" | grep -q '^Mach-O'; then continue; fi
+    kind=$(file -b "$binary") || {
+      echo "error: failed to inspect $binary with file" >&2
+      exit 1
+    }
+    [[ "$kind" == Mach-O* ]] || continue
     if is_apple_framework_binary "$binary"; then continue; fi
     checked=$((checked + 1))
-    matches=$(dyld_info -fixups "$binary" 2>/dev/null | awk '/bind[[:space:]]+Foundation\// && /\[weak-import\]/') || true
+    if ! fixups=$(dyld_info -fixups "$binary" 2>&1); then
+      echo "error: failed to inspect $binary with dyld_info:" >&2
+      printf '%s\n' "$fixups" >&2
+      exit 1
+    fi
+    matches=$(printf '%s\n' "$fixups" | awk '/bind[[:space:]]+Foundation\// && /\[weak-import\]/') || {
+      echo "error: failed to scan dyld_info output for $binary" >&2
+      exit 1
+    }
     if [[ -n "$matches" ]]; then
       echo "error: $binary weakly imports Foundation symbols:" >&2
       printf '%s\n' "$matches" >&2
