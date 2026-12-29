@@ -3,7 +3,13 @@
 // the server can render the right theme on first paint (no flash, no reload).
 
 import { type Oklch, clamp } from "./color.ts";
-import { type ThemeInput, type ThemeTokens, generateTheme } from "./generator.ts";
+import {
+  type MaterialTokens,
+  type ThemeInput,
+  type ThemeTokens,
+  generateTheme,
+  materialTokens,
+} from "./generator.ts";
 import { type ThemeId, THEME_IDS, THEME_INPUTS } from "./themes.ts";
 
 export const APPEARANCE_COOKIE = "sl-appearance";
@@ -31,18 +37,20 @@ export const DEFAULT_CUSTOM: CustomTheme = {
 export function normalizeCustom(c: CustomTheme): CustomTheme {
   const num = (v: number, lo: number, hi: number, d: number) =>
     clamp(Number.isFinite(v) ? v : d, lo, hi);
+  const baseDefault = THEME_INPUTS.dark.base;
+  const accentDefault = THEME_INPUTS.dark.accent;
   return {
     base: {
-      l: num(c.base.l, 0, 1, 0.16),
-      c: num(c.base.c, 0, 0.4, 0),
-      h: num(c.base.h, 0, 360, 0),
+      l: num(c.base.l, 0, 1, baseDefault.l),
+      c: num(c.base.c, 0, 0.4, baseDefault.c),
+      h: num(c.base.h, 0, 360, baseDefault.h),
     },
     accent: {
-      l: num(c.accent.l, 0, 1, 0.68),
-      c: num(c.accent.c, 0, 0.4, 0.15),
-      h: num(c.accent.h, 0, 360, 245),
+      l: num(c.accent.l, 0, 1, accentDefault.l),
+      c: num(c.accent.c, 0, 0.4, accentDefault.c),
+      h: num(c.accent.h, 0, 360, accentDefault.h),
     },
-    contrast: num(c.contrast, 0, 100, 30),
+    contrast: num(c.contrast, 0, 100, THEME_INPUTS.dark.contrast),
   };
 }
 
@@ -59,9 +67,14 @@ export function customInput(custom: CustomTheme): ThemeInput {
   };
 }
 
-export function generateCustom(custom: CustomTheme): { mode: "dark" | "light"; tokens: ThemeTokens } {
+export function generateCustom(custom: CustomTheme): {
+  mode: "dark" | "light";
+  tokens: ThemeTokens;
+  materials: MaterialTokens;
+} {
   const input = customInput(custom);
-  return { mode: input.mode, tokens: generateTheme(input) };
+  const tokens = generateTheme(input);
+  return { mode: input.mode, tokens, materials: materialTokens(input, tokens) };
 }
 
 export function serializeAppearance(a: Appearance): string {

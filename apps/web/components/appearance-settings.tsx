@@ -11,6 +11,7 @@ import {
   themeToStyle,
   generateCustom,
   normalizeCustom,
+  materials,
   tokens,
 } from "@tallyline/silver-lining";
 import { Button } from "@tallyline/silver-lining/react";
@@ -119,14 +120,18 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
   const preview = useMemo(() => {
     if (theme === "custom") {
       const g = generateCustom(custom);
-      return { mode: g.mode, t: g.tokens };
+      return { mode: g.mode, t: g.tokens, m: g.materials };
     }
     const id: ThemeId =
       theme === "system" ? (resolvedMode({ theme }, osLight) === "light" ? "light" : "dark") : theme;
-    return { mode: id === "light" ? ("light" as const) : ("dark" as const), t: tokens[id] };
+    return {
+      mode: id === "light" ? ("light" as const) : ("dark" as const),
+      t: tokens[id],
+      m: materials[id],
+    };
   }, [theme, custom, osLight]);
 
-  const style = themeToStyle(preview.t as never, preview.mode) as CSSProperties;
+  const style = themeToStyle(preview.t as never, preview.mode, preview.m) as CSSProperties;
   const ratio = (fg: "ink" | "ink-muted" | "ink-subtle") =>
     contrastRatio(preview.t[fg], preview.t["surface-4"]).toFixed(1);
   const setBase = (patch: Partial<CustomTheme["base"]>) =>

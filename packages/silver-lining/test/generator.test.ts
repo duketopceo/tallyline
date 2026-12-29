@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import { clamp, contrastRatio, deltaE, hexToOklch } from "../src/color.ts";
 import {
   DARK_INK_CEILING,
+  MATERIAL_TOKEN_NAMES,
   MAX_INK_L,
   MIN_DARK_CANVAS_L,
   SURFACE_NAMES,
   contrastPairs,
   generateTheme,
+  materialTokens,
 } from "../src/generator.ts";
 import { THEME_IDS, THEME_INPUTS, buildThemes } from "../src/themes.ts";
 import { buildCss, buildJson, buildSwift, buildThemeCss } from "../src/emit.ts";
@@ -106,9 +108,59 @@ describe("generateTheme (property-based, section 3 floors hold for any input)", 
 
 describe("shipped themes", () => {
   const themes = buildThemes();
-  it.each(THEME_IDS)("%s passes every pair", (id) => {
-    const bad = contrastPairs(themes[id], THEME_INPUTS[id].mode).filter((p) => !p.ok);
-    expect(bad).toEqual([]);
+  it.each(THEME_IDS)("%s passes every opaque, glass and wash pair", (id) => {
+    const mats = materialTokens(THEME_INPUTS[id], themes[id]);
+    const all = contrastPairs(themes[id], THEME_INPUTS[id].mode, mats);
+    expect(all.filter((p) => !p.ok)).toEqual([]);
+    const opaque = all.filter((p) => SURFACE_NAMES.includes(p.bg as never));
+    expect(opaque).toHaveLength(60);
+    expect(all.some((p) => p.bg === "accent" && p.fg === "on-accent")).toBe(true);
+    expect(all.some((p) => p.bg.startsWith("glass-chrome@"))).toBe(true);
+    expect(all.some((p) => p.bg.startsWith("glass-overlay@"))).toBe(true);
+  });
+
+  it.each(THEME_IDS)("%s separates attention copper from gold by at least 35°", (id) => {
+    const gold = hexToOklch(themes[id].accent).h;
+    const copper = hexToOklch(themes[id]["status-attention"]).h;
+    const raw = Math.abs(gold - copper);
+    expect(Math.min(raw, 360 - raw)).toBeGreaterThanOrEqual(35);
+  });
+
+  it.each(THEME_IDS)("%s emits material tokens with required opacity floors", (id) => {
+    const mats = materialTokens(THEME_INPUTS[id], themes[id]);
+    expect(Object.keys(mats).sort()).toEqual([...MATERIAL_TOKEN_NAMES].sort());
+    expect(mats["blur-chrome"]).toBe("16px");
+    expect(mats["blur-overlay"]).toBe("24px");
+    expect(mats["duration-sheet"]).toBe("240ms");
+    const alpha = (v: string) => Number(/rgba\([^,]+,[^,]+,[^,]+,([0-9.]+)\)/.exec(v)?.[1]);
+    const hc = id === "hc-dark";
+    expect(alpha(mats["glass-chrome"])).toBeGreaterThanOrEqual(hc ? 0.96 : 0.82);
+    expect(alpha(mats["glass-overlay"])).toBeGreaterThanOrEqual(hc ? 0.96 : 0.88);
+    expect(mats["shadow-glass"]).toMatch(/var\(--sl-shadow|rgba|px/);
+    expect(mats["gold-hairline"]).toContain("rgba(");
+  });
+
+  it("handles mid-luminance gold accent dead-zones without stalling on-accent", () => {
+    fc.assert(
+      fc.property(
+        modes,
+        fc.double({ min: 0.5, max: 0.8, noNaN: true }),
+        fc.double({ min: 0, max: 0.18, noNaN: true }),
+        fc.double({ min: 65, max: 100, noNaN: true }),
+        fc.integer({ min: 0, max: 100 }),
+        (mode, l, c, h, contrast) => {
+          const t = generateTheme({
+            ...inputs(mode),
+            base: THEME_INPUTS[mode === "dark" ? "dark" : "light"].base,
+            accent: { l, c, h },
+            contrast,
+          });
+          expect(contrastRatio(t["on-accent"], t.accent)).toBeGreaterThanOrEqual(4.5);
+          expect(contrastPairs(t, mode).every((p) => p.ok)).toBe(true);
+        },
+      ),
+      { numRuns: 400 },
+    );
   });
 
   it("dark ink stays under the 16:1 ceiling on the canvas", () => {
@@ -128,6 +180,7 @@ import {
   parseAppearance,
   serializeAppearance,
   DEFAULT_CUSTOM,
+  customInput,
 } from "../src/appearance.ts";
 
 describe("appearance cookie", () => {
@@ -153,34 +206,41 @@ describe("appearance cookie", () => {
   });
 });
 
-describe("dispatch palette (web rewrite)", () => {
+describe("art deco gold palette (web rewrite)", () => {
   const themes = buildThemes();
-  // Dispatch targets: warm graphite in dark, warm chalk in light. The
-  // generator keeps contrast floors and ceilings, so outputs land near these.
   const swatch = {
     dark: {
-      canvas: "#090806",
-      "surface-1": "#110e0b",
-      "surface-2": "#191511",
-      "surface-3": "#221c16",
-      "lining-faint": "#27231f",
-      ink: "#e7e4e1",
+      canvas: "#0a0806",
+      "surface-1": "#110e0a",
+      "surface-2": "#19150e",
+      "surface-3": "#221c13",
+      "lining-faint": "#27231d",
+      ink: "#e6e4e0",
+      accent: "#dfb856",
+      "on-accent": "#0b0906",
     },
     light: {
-      canvas: "#f6f3ee",
-      "surface-1": "#fffdfa",
-      "surface-2": "#efece7",
-      "surface-3": "#e8e5e0",
-      "lining-faint": "#dfd8cb",
-      ink: "#1b1814",
+      canvas: "#f7f5f0",
+      "surface-1": "#ffffff",
+      "surface-2": "#f4f1ec",
+      "surface-3": "#f1eee9",
+      "lining-faint": "#e1d9cd",
+      ink: "#25231e",
+      accent: "#876002",
+      "on-accent": "#f8f5ee",
+    },
+    "hc-dark": {
+      canvas: "#080706",
+      accent: "#f2cf6d",
+      "on-accent": "#0a0907",
     },
   } as const;
-  const TOLERANCE = 4;
+  const TOLERANCE = 2;
 
-  for (const id of ["dark", "light"] as const) {
-    it(`${id} surfaces, line and ink sit within tolerance of the swatch values`, () => {
+  for (const id of THEME_IDS) {
+    it(`${id} surfaces, line, ink and gold accents match the Art Deco swatches`, () => {
       for (const [k, hex] of Object.entries(swatch[id])) {
-        const got = themes[id][k as keyof (typeof themes)["dark"]];
+        const got = themes[id][k as keyof (typeof themes)[typeof id]];
         expect(deltaE(hex, got), `${id} ${k} ${got}`).toBeLessThanOrEqual(TOLERANCE);
       }
     });
@@ -203,7 +263,7 @@ describe("dispatch palette (web rewrite)", () => {
     for (const id of THEME_IDS) {
       for (const k of neutral) {
         const { c, h } = hexToOklch(themes[id][k]);
-        expect(c, `${id} ${k} ${themes[id][k]}`).toBeLessThanOrEqual(0.021);
+        expect(c, `${id} ${k} ${themes[id][k]}`).toBeLessThanOrEqual(0.025);
         if (c >= 0.003) {
           expect(h, `${id} ${k} ${themes[id][k]}`).toBeGreaterThan(40);
           expect(h, `${id} ${k} ${themes[id][k]}`).toBeLessThan(110);
@@ -220,9 +280,13 @@ describe("dispatch palette (web rewrite)", () => {
     }
   });
 
-  it("uses the owner's Azure accent, clamped for light contrast", () => {
-    expect(themes.dark.accent).toBe("#339fee");
-    expect(deltaE("#005fba", themes.light.accent)).toBeLessThanOrEqual(2);
+  it("keeps gold as the only chromatic accent and attention as copper-tangerine", () => {
+    expect(themes.dark.accent).toBe("#dfb856");
+    expect(themes.light.accent).toBe("#876002");
+    expect(themes["hc-dark"].accent).toBe("#f2cf6d");
+    for (const id of THEME_IDS) {
+      expect(themes[id]["status-attention"]).not.toBe(themes[id].accent);
+    }
   });
 
   it("still tints surfaces, linings and ink for a deliberately tinted custom base", () => {
@@ -235,11 +299,26 @@ describe("dispatch palette (web rewrite)", () => {
     }
   });
 
-  it("makes the default custom theme follow the neutral dark inputs", () => {
+  it("makes the default custom theme follow the gold dark inputs", () => {
     expect(DEFAULT_CUSTOM.base).toEqual(THEME_INPUTS.dark.base);
-    const { tokens } = generateCustom(DEFAULT_CUSTOM);
-    expect(tokens.canvas).toBe(themes.dark.canvas);
-    expect(tokens.accent).toBe(themes.dark.accent);
+    const { tokens: t, materials } = generateCustom(DEFAULT_CUSTOM);
+    expect(t.canvas).toBe(themes.dark.canvas);
+    expect(t.accent).toBe(themes.dark.accent);
+    expect(materials["gold-hairline"]).toBe(materialTokens(THEME_INPUTS.dark, themes.dark)["gold-hairline"]);
+  });
+
+  it("parses a legacy Dispatch custom cookie and harmonizes materials to its hue", () => {
+    const p = parseAppearance("custom~0.16~0.006~65~0.68~0.15~245~30");
+    expect(p.theme).toBe("custom");
+    if (p.theme === "custom") {
+      const g = generateCustom(p.custom);
+      expect(g.materials["glass-chrome"]).toContain("rgba(");
+      expect(g.materials["gold-hairline"]).toMatch(/rgba\(\d+,\d+,\d+,/);
+      const custom = materialTokens(customInput(p.custom), g.tokens);
+      expect(g.materials).toEqual(custom);
+      const defaultHairline = materialTokens(THEME_INPUTS.dark, themes.dark)["gold-hairline"];
+      expect(g.materials["gold-hairline"]).not.toBe(defaultHairline);
+    }
   });
 });
 
@@ -316,6 +395,57 @@ describe("scale tokens", () => {
     expect(swift).toContain("public static let md: Double = 8.0");
     expect(swift).toContain("public static let size2xl = SilverLiningTypeStep(size: 24.0");
     expect(swift).toContain("public enum SilverLiningMotion");
+  });
+});
+
+describe("material emission", () => {
+  it("emits material vars, utilities and deterministic fallbacks only in silver-lining.css", () => {
+    const css = buildCss();
+    for (const name of MATERIAL_TOKEN_NAMES) {
+      expect(css).toContain(`--sl-${name}: var(--sl-${name})` .replace(`: var(--sl-${name})`, ":"));
+    }
+    for (const cls of [
+      ".sl-glass-chrome",
+      ".sl-glass-overlay",
+      ".sl-glass-popover",
+      ".sl-bezel-deco",
+      ".sl-sheen-gold",
+      ".sl-ambient-bloom",
+    ]) {
+      expect(css).toContain(cls);
+    }
+    expect(css).toContain("@media (prefers-reduced-transparency: reduce)");
+    expect(css).toContain("@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))");
+    expect(css).toContain("@media (forced-colors: active)");
+    expect(css).toContain("--sl-duration-sheet: 240ms;");
+    expect(css).toContain("--sl-blur-chrome: 16px;");
+    expect(css).toContain("--sl-blur-overlay: 24px;");
+  });
+
+  it("exposes materials in tokens.json without polluting color-only theme tokens or Swift", () => {
+    const json = JSON.parse(buildJson()) as {
+      version: number;
+      motion: { duration: Record<string, string> };
+      materials: { tokens: string[]; durationSheet: string; themes: Record<string, Record<string, string>> };
+      themes: Record<string, { tokens: Record<string, string> }>;
+    };
+    expect(json.version).toBe(2);
+    expect(json.materials.durationSheet).toBe("240ms");
+    expect(json.materials.tokens).toEqual([...MATERIAL_TOKEN_NAMES]);
+    expect(Object.keys(json.themes.dark!.tokens)).toHaveLength(32);
+    for (const id of THEME_IDS) {
+      expect(json.materials.themes[id]!["duration-sheet"]).toBe("240ms");
+      for (const v of Object.values(json.themes[id]!.tokens)) {
+        expect(v).toMatch(/^(#[0-9a-f]{6}|rgba\(\d+,\d+,\d+,[0-9.]+\))$/);
+      }
+    }
+    expect(json.motion.duration).toEqual({ fast: "120ms", base: "150ms", slow: "180ms" });
+    const swift = buildSwift();
+    expect(swift).toContain("public static let tokenNames: [String] = [");
+    expect((swift.match(/public let [a-zA-Z0-9]+: String/g) ?? []).length).toBe(32);
+    expect(swift).not.toContain("glassChrome");
+    expect(buildThemeCss()).toContain("--shadow-glass: var(--sl-shadow-glass);");
+    expect(buildThemeCss()).toContain("--blur-overlay: var(--sl-blur-overlay);");
   });
 });
 

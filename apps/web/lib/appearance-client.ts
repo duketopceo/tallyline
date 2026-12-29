@@ -75,9 +75,9 @@ export function applyAppearance(appearance: Appearance) {
   if (appearance.theme === "system") {
     root.removeAttribute("data-theme");
   } else if (appearance.theme === "custom") {
-    const { mode, tokens: t } = generateCustom(appearance.custom);
+    const { mode, tokens: t, materials } = generateCustom(appearance.custom);
     root.setAttribute("data-theme", "custom");
-    for (const [k, v] of Object.entries(themeToStyle(t, mode))) {
+    for (const [k, v] of Object.entries(themeToStyle(t, mode, materials))) {
       root.style.setProperty(k === "colorScheme" ? "color-scheme" : k, v);
     }
   } else {

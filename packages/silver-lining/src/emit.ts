@@ -1,5 +1,11 @@
 import { type ThemeId, THEME_IDS, THEME_INPUTS, THEME_LABELS, buildThemes } from "./themes.ts";
-import { type ThemeTokens, TOKEN_NAMES } from "./generator.ts";
+import {
+  type MaterialTokens,
+  type ThemeTokens,
+  MATERIAL_TOKEN_NAMES,
+  TOKEN_NAMES,
+  materialTokens,
+} from "./generator.ts";
 import { MOTION, MOTION_DURATIONS, MOTION_EASING_CSS } from "./motion.ts";
 import { FONT_SCALE_PX, RADIUS, RADIUS_PILL_PX, SPACING, SPACING_BASE_PX, TYPE } from "./scale.ts";
 
@@ -19,17 +25,29 @@ export const LEGACY_ALIASES: Record<string, string> = {
 
 export const cssVarName = (token: string): string => `${SL_PREFIX}${token}`;
 
-export function themeDeclarations(tokens: ThemeTokens, mode: "dark" | "light"): string[] {
+export function themeDeclarations(
+  tokens: ThemeTokens,
+  mode: "dark" | "light",
+  materials: MaterialTokens,
+): string[] {
   return [
     `color-scheme: ${mode};`,
     ...TOKEN_NAMES.map((name) => `${cssVarName(name)}: ${tokens[name]};`),
+    ...MATERIAL_TOKEN_NAMES.map((name) => `${cssVarName(name)}: ${materials[name]};`),
   ];
 }
 
 /** Inline-style map for applying a generated (custom) theme at runtime. */
-export function themeToStyle(tokens: ThemeTokens, mode: "dark" | "light"): Record<string, string> {
+export function themeToStyle(
+  tokens: ThemeTokens,
+  mode: "dark" | "light",
+  materials?: MaterialTokens,
+): Record<string, string> {
   const style: Record<string, string> = { colorScheme: mode };
   for (const name of TOKEN_NAMES) style[cssVarName(name)] = tokens[name];
+  if (materials) {
+    for (const name of MATERIAL_TOKEN_NAMES) style[cssVarName(name)] = materials[name];
+  }
   return style;
 }
 
@@ -46,7 +64,8 @@ export function motionDeclarations(): string[] {
 }
 
 export function buildCss(themes: Record<ThemeId, ThemeTokens> = buildThemes()): string {
-  const decl = (id: ThemeId) => themeDeclarations(themes[id], THEME_INPUTS[id].mode);
+  const materialsFor = (id: ThemeId) => materialTokens(THEME_INPUTS[id], themes[id]);
+  const decl = (id: ThemeId) => themeDeclarations(themes[id], THEME_INPUTS[id].mode, materialsFor(id));
   const aliases = [
     ...TOKEN_NAMES.map((n) => `--color-${n}: var(${cssVarName(n)});`).filter(
       (l) => !l.startsWith("--color-status-") && !l.endsWith("-soft);"),
@@ -70,6 +89,89 @@ export function buildCss(themes: Record<ThemeId, ThemeTokens> = buildThemes()): 
     block(":root", aliases),
     "/* Motion: 120-180 ms on one easing. No springs, no overshoot. */",
     block(":root", motionDeclarations()),
+    "/* Material utilities: architecturally framed glass, sheen and ambient bloom. */",
+    block(".sl-glass-chrome", [
+      "background-color: var(--sl-glass-chrome);",
+      "-webkit-backdrop-filter: blur(var(--sl-blur-chrome)) saturate(1.4);",
+      "backdrop-filter: blur(var(--sl-blur-chrome)) saturate(1.4);",
+      "box-shadow: inset 0 1px 0 var(--sl-specular-top);",
+    ]),
+    block(".sl-glass-overlay,\n.sl-glass-popover", [
+      "background-color: var(--sl-glass-overlay);",
+      "-webkit-backdrop-filter: blur(var(--sl-blur-overlay)) saturate(1.5);",
+      "backdrop-filter: blur(var(--sl-blur-overlay)) saturate(1.5);",
+      "border: 1px solid var(--sl-gold-hairline);",
+      "box-shadow: inset 0 1px 0 var(--sl-specular-top), var(--sl-shadow-glass);",
+    ]),
+    block(".sl-glass-popover", ["background-color: var(--sl-glass-popover);"]),
+    block(".sl-bezel-deco", [
+      "position: relative;",
+      "border: 1px solid var(--sl-gold-hairline);",
+      "box-shadow: inset 0 1px 0 var(--sl-specular-top);",
+    ]),
+    block(".sl-bezel-deco::after", [
+      'content: "";',
+      "position: absolute;",
+      "inset: 0;",
+      "pointer-events: none;",
+      "background:",
+      "  linear-gradient(var(--sl-gold-hairline), var(--sl-gold-hairline)) top left / 12px 1px no-repeat,",
+      "  linear-gradient(var(--sl-gold-hairline), var(--sl-gold-hairline)) top left / 1px 12px no-repeat,",
+      "  linear-gradient(var(--sl-gold-hairline), var(--sl-gold-hairline)) top right / 12px 1px no-repeat,",
+      "  linear-gradient(var(--sl-gold-hairline), var(--sl-gold-hairline)) top right / 1px 12px no-repeat,",
+      "  linear-gradient(var(--sl-gold-hairline), var(--sl-gold-hairline)) bottom left / 12px 1px no-repeat,",
+      "  linear-gradient(var(--sl-gold-hairline), var(--sl-gold-hairline)) bottom left / 1px 12px no-repeat,",
+      "  linear-gradient(var(--sl-gold-hairline), var(--sl-gold-hairline)) bottom right / 12px 1px no-repeat,",
+      "  linear-gradient(var(--sl-gold-hairline), var(--sl-gold-hairline)) bottom right / 1px 12px no-repeat;",
+    ]),
+    block(".sl-sheen-gold", ["background-image: var(--sl-sheen-gold);"]),
+    block(".sl-ambient-bloom", ["background-image: var(--sl-ambient-bloom);"]),
+    "/* Deterministic fallbacks: opaque surfaces, visible system borders. */",
+    "@media (prefers-reduced-transparency: reduce) {",
+    block("  .sl-glass-chrome", [
+    "background-color: var(--sl-surface-2);",
+    "-webkit-backdrop-filter: none;",
+    "backdrop-filter: none;",
+    "box-shadow: none;",
+  ]),
+    block("  .sl-glass-overlay,\n  .sl-glass-popover", [
+    "background-color: var(--sl-surface-3);",
+    "-webkit-backdrop-filter: none;",
+    "backdrop-filter: none;",
+    "box-shadow: none;",
+  ]),
+    "}",
+    "@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {",
+    block("  .sl-glass-chrome", [
+      "background-color: var(--sl-surface-2);",
+      "-webkit-backdrop-filter: none;",
+      "backdrop-filter: none;",
+    ]),
+    block("  .sl-glass-overlay,\n  .sl-glass-popover", [
+      "background-color: var(--sl-surface-3);",
+      "-webkit-backdrop-filter: none;",
+      "backdrop-filter: none;",
+    ]),
+    "}",
+    "@media (forced-colors: active) {",
+    block("  .sl-glass-chrome,\n  .sl-glass-overlay,\n  .sl-glass-popover", [
+      "background-color: Canvas;",
+      "border: 1px solid CanvasText;",
+      "-webkit-backdrop-filter: none;",
+      "backdrop-filter: none;",
+      "box-shadow: none;",
+    ]),
+    block("  .sl-bezel-deco", [
+      "border: 1px solid CanvasText;",
+      "box-shadow: none;",
+    ]),
+    block("  .sl-bezel-deco::after", ["display: none;"]),
+    "}",
+    "@media (prefers-reduced-motion: reduce) {",
+    "  :root, :root[data-theme=\"dark\"], :root[data-theme=\"light\"], :root[data-theme=\"hc-dark\"], html.dark, html.light {",
+    "    --sl-duration-sheet: 0ms;",
+    "  }",
+    "}",
   ].join("\n");
 }
 
@@ -77,13 +179,21 @@ const pxMap = (scale: Record<string, number>): Record<string, string> =>
   Object.fromEntries(Object.entries(scale).map(([k, v]) => [k, `${v}px`]));
 
 export function buildJson(themes: Record<ThemeId, ThemeTokens> = buildThemes()): string {
+  const materialsByTheme = Object.fromEntries(
+    THEME_IDS.map((id) => [id, materialTokens(THEME_INPUTS[id], themes[id])]),
+  ) as Record<ThemeId, MaterialTokens>;
   const out = {
     name: "silver-lining",
-    version: 1,
+    version: 2,
     motion: {
       duration: Object.fromEntries(MOTION_DURATIONS.map((n) => [n, `${MOTION.duration[n]}ms`])),
       pulse: `${MOTION.pulse}ms`,
       easing: MOTION_EASING_CSS,
+    },
+    materials: {
+      tokens: [...MATERIAL_TOKEN_NAMES],
+      durationSheet: materialsByTheme.dark["duration-sheet"],
+      themes: materialsByTheme,
     },
     spacing: { base: `${SPACING_BASE_PX}px`, steps: pxMap(SPACING) },
     radius: { ...pxMap(RADIUS), pill: `${RADIUS_PILL_PX}px` },
@@ -113,10 +223,15 @@ export function buildJson(themes: Record<ThemeId, ThemeTokens> = buildThemes()):
 }
 
 export function buildTs(themes: Record<ThemeId, ThemeTokens> = buildThemes()): string {
+  const materials = Object.fromEntries(
+    THEME_IDS.map((id) => [id, materialTokens(THEME_INPUTS[id], themes[id])]),
+  );
   return [
     "// GENERATED by packages/silver-lining (pnpm --filter @tallyline/silver-lining generate). Do not edit.",
     "",
     `export const tokens = ${JSON.stringify(themes, null, 2)} as const;`,
+    "",
+    `export const materials = ${JSON.stringify(materials, null, 2)} as const;`,
     "",
     "export type GeneratedThemeId = keyof typeof tokens;",
     "",
@@ -141,6 +256,12 @@ export function buildThemeCss(): string {
     "",
     "@theme inline {",
     ...colors,
+    "  --shadow-glass: var(--sl-shadow-glass);",
+    "  --shadow-lift: var(--sl-shadow-lift);",
+    "  --shadow-overlay: var(--sl-shadow-glass);",
+    "  --shadow-tooltip: var(--sl-shadow-lift);",
+    "  --blur-chrome: var(--sl-blur-chrome);",
+    "  --blur-overlay: var(--sl-blur-overlay);",
     "}",
     "",
     "@theme {",

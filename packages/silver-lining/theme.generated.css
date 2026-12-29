@@ -34,6 +34,12 @@
   --color-glint-silver: var(--sl-glint-silver);
   --color-overlay: var(--sl-overlay);
   --color-scrim: var(--sl-scrim);
+  --shadow-glass: var(--sl-shadow-glass);
+  --shadow-lift: var(--sl-shadow-lift);
+  --shadow-overlay: var(--sl-shadow-glass);
+  --shadow-tooltip: var(--sl-shadow-lift);
+  --blur-chrome: var(--sl-blur-chrome);
+  --blur-overlay: var(--sl-blur-overlay);
 }
 
 @theme {

@@ -60,10 +60,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       ? {}
       : appearance.theme === "custom"
         ? (() => {
-            const { mode, tokens } = generateCustom(appearance.custom);
+            const { mode, tokens, materials } = generateCustom(appearance.custom);
             return {
               "data-theme": "custom",
-              style: themeToStyle(tokens, mode) as CSSProperties,
+              style: themeToStyle(tokens, mode, materials) as CSSProperties,
             };
           })()
         : { "data-theme": appearance.theme };
