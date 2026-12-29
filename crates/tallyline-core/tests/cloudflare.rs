@@ -264,3 +264,24 @@ fn token_never_appears_in_debug_output() {
     let err = CloudflareConfig::new("", "super-secret-token").unwrap_err();
     assert!(!format!("{err} {err:?}").contains("super-secret-token"));
 }
+
+#[tokio::test]
+async fn sends_optional_html_body_when_present() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(body_json(json!({
+            "to": "user@example.com",
+            "from": "no-reply@tallyline.invalid",
+            "subject": "Reset your password",
+            "text": "Follow the link.",
+            "html": "<p>Follow the link.</p>"
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(success_body()))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let mut req = request();
+    req.html = Some("<p>Follow the link.</p>".into());
+    assert!(client(&server).send_email(&req).await.is_ok());
+}
