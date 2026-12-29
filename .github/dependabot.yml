@@ -8,3 +8,14 @@ updates:
     groups:
       actions:
         patterns: ["*"]
+  # npm dependencies across the pnpm workspace. Minor and patch bumps arrive
+  # together; a major bump keeps its own PR.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
