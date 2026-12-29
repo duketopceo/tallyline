@@ -1,6 +1,6 @@
 name: publish
 
-# Publishes @tallyline/mcp-server and @tallyline/cli to npm with provenance.
+# Publishes @duketopceo/tallyline-mcp-server and @duketopceo/tallyline-cli to npm with provenance.
 # Runs on a v* tag push or by manual dispatch from the branch being released.
 # Needs one-time owner setup (npm scope + trusted publishing or NPM_TOKEN);
 # see docs/releasing.md.
@@ -63,7 +63,7 @@ jobs:
           done
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - run: pnpm turbo run build typecheck lint
-      - run: pnpm turbo run test --filter=@tallyline/mcp-server --filter=@tallyline/cli --concurrency=1
+      - run: pnpm turbo run test --filter=@duketopceo/tallyline-mcp-server --filter=@duketopceo/tallyline-cli --concurrency=1
       - name: Publish
         run: |
           for d in apps/mcp-server tools/cli; do

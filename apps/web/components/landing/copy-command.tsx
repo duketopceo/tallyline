@@ -4,7 +4,7 @@ import { Button } from "@tallyline/silver-lining/react";
 import { useEffect, useRef, useState } from "react";
 
 const COMMANDS = [
-  { id: "cli", label: "CLI wizard", cmd: "npx @tallyline/cli setup" },
+  { id: "cli", label: "CLI wizard", cmd: "npx @duketopceo/tallyline-cli setup" },
   {
     id: "docker",
     label: "Docker",

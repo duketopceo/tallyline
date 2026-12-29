@@ -1,10 +1,10 @@
-# @tallyline/cli
+# @duketopceo/tallyline-cli
 
 Command line for [Tallyline](https://github.com/duketopceo/tallyline). Installs
 `tallyline` and the short alias `tly`.
 
 ```
-npm i -g @tallyline/cli
+npm i -g @duketopceo/tallyline-cli
 tallyline help
 ```
 
