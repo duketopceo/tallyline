@@ -4,7 +4,7 @@
 //                                   sizes (text-lg ...) and every arbitrary text-[Npx] size
 //   silver-lining/no-palette-color  Tailwind palette classes (bg-red-600), white/black utilities
 //                                   (text-white, bg-black/50), arbitrary non-token colours and
-//                                   arbitrary shadow values
+//                                   arbitrary non-token shadow values
 //   Design v1 (U15), each in rules/<name>.mjs: no-nested-card, no-overlay-shadow,
 //   no-gradient-glass, no-banned-font, numeric-tabular, async-states, focus-visible,
 //   motion-budget, kit-controls-only. They run through `pnpm lint:design` at zero tolerance.
@@ -121,7 +121,7 @@ const noPaletteColor = {
     type: "problem",
     schema: [],
     messages: {
-      palette: "{{value}} bypasses the tokens: use a Silver Lining colour/shadow token (bg-surface-2, text-ink-muted, shadow-overlay, ...).",
+      palette: "{{value}} bypasses the tokens: use a Silver Lining colour/shadow token (bg-surface-2, text-ink-muted, shadow-glass, ...).",
     },
   },
   create(context) {

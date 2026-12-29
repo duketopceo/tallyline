@@ -1,10 +1,11 @@
 import { propKey } from "./_util.mjs";
-// Inter and Roboto are banned (DESIGN.md, rule 6): Atkinson Hyperlegible Next for UI,
-// Commit Mono for IDs, timestamps, code and numeric columns.
-const BANNED = /(?<![\w-])(?:Inter|Roboto)(?![\w-])/i;
-const FONT_CLASS = /(?<![\w-])font-\[[^\]]*(?:Inter|Roboto)[^\]]*\]/i;
-const FONT_FAMILY_DECL = /font-family\s*:[^;]*(?:Inter|Roboto)/i;
-const BANNED_IMPORT = /^(?:@fontsource(?:-variable)?\/(?:inter|roboto)(?:[-/].*)?|geist(?:\/.*)?)$/i;
+// Inter, Roboto and Geist are banned (DESIGN.md v2, Typography): web uses Syne Variable,
+// Plus Jakarta Sans Variable and JetBrains Mono Variable. iOS keeps Atkinson Hyperlegible
+// Next and Commit Mono until the native follow-up.
+const BANNED = /(?<![\w-])(?:Inter|Roboto|Geist)(?![\w-])/i;
+const FONT_CLASS = /(?<![\w-])font-\[[^\]]*(?:Inter|Roboto|Geist)[^\]]*\]/i;
+const FONT_FAMILY_DECL = /font-family\s*:[^;]*(?:Inter|Roboto|Geist)/i;
+const BANNED_IMPORT = /^(?:@fontsource(?:-variable)?\/(?:inter|roboto|geist)(?:[-/].*)?|geist(?:\/.*)?)$/i;
 
 const hasBannedFontText = (text) => FONT_CLASS.test(text) || FONT_FAMILY_DECL.test(text);
 
@@ -13,7 +14,7 @@ export default {
     type: "problem",
     schema: [],
     messages: {
-      font: "Banned font {{value}}: use the Atkinson Hyperlegible Next and Commit Mono tokens (font-sans, font-mono).",
+      font: "Banned font {{value}}: use Syne Variable, Plus Jakarta Sans Variable and JetBrains Mono Variable on web (font-display, font-sans, font-mono).",
     },
   },
   create(context) {
@@ -38,7 +39,7 @@ export default {
         if (src === "next/font/google") {
           for (const s of node.specifiers) {
             const name = s.imported?.name ?? "";
-            if (/^(?:Inter|Roboto)(?:_|$)/.test(name)) report(s, name);
+            if (/^(?:Inter|Roboto|Geist)(?:_|$)/.test(name)) report(s, name);
           }
         }
       },

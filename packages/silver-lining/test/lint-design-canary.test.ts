@@ -39,8 +39,40 @@ describe("lint:design pipeline canary", () => {
     expect(result.failed, result.messages.join("\n")).toBe(true);
   });
 
-  it("fails on a raw colour in CSS", async () => {
-    write("apps/web/components/bad.css", `.a { color: #ff0000; }\n`);
+  it("passes on tokenized material utilities and CSS", async () => {
+    write(
+      "apps/web/components/material.tsx",
+      `export const X = () => (
+        <div className="sl-bezel-deco">
+          <div className="sl-glass-overlay sl-sheen-gold shadow-glass" role="dialog" />
+          <div className="sticky top-0 sl-glass-chrome shadow-lift" />
+          <div className="sl-ambient-bloom" />
+        </div>
+      );\n`,
+    );
+    write(
+      "apps/web/components/material.css",
+      `.sl-glass-chrome { backdrop-filter: blur(var(--sl-blur-chrome)) saturate(1.4); box-shadow: inset 0 1px 0 var(--sl-specular-top); }\n`,
+    );
+    const result = await runLintDesign({ root });
+    expect(result.failed, result.messages.join("\n")).toBe(false);
+  });
+
+  it.each([
+    ["raw glass", `export const X = () => <div className="backdrop-blur-md" />;\n`],
+    ["raw gradient", `export const X = () => <div className="bg-gradient-to-r from-accent to-urgent" />;\n`],
+  ])("fails on %s", async (_name, source) => {
+    write("apps/web/components/bad.tsx", source);
+    const result = await runLintDesign({ root });
+    expect(result.failed, result.messages.join("\n")).toBe(true);
+  });
+
+  it.each([
+    ["raw colour", `.a { color: #ff0000; }\n`],
+    ["raw gradient", `.hero { background: linear-gradient(red, blue); }\n`],
+    ["raw backdrop blur", `.card { backdrop-filter: blur(8px); }\n`],
+  ])("fails on a %s in CSS", async (_name, css) => {
+    write("apps/web/components/bad.css", css);
     const result = await runLintDesign({ root });
     expect(result.failed, result.messages.join("\n")).toBe(true);
   });
