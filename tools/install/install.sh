@@ -11,8 +11,8 @@
 # Environment: TALLYLINE_PREFIX (default ~/.local) is where the `tallyline` command goes.
 set -eu
 
-PINNED_VERSION=""
-PINNED_SHA512=""
+PINNED_VERSION="2.0.1"
+PINNED_SHA512="de1d6f40d205c50461cdeee909095f777189d21b4f926f4cc11ac8f228c48d9f45a9e3d13f8a62bcc70586e6979560bcc4d3d1c810af1f492cb08535e363efa0"
 
 say() { printf '%s\n' "$*"; }
 die() { printf '\nSomething went wrong: %s\n' "$*" >&2; exit 1; }
