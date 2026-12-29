@@ -139,8 +139,8 @@ importers:
         specifier: ^3.2.2
         version: 3.2.2(react@19.3.0)
       '@fontsource/atkinson-hyperlegible-next':
-        specifier: ^5.3.0
-        version: 5.3.0
+        specifier: ^6.0.0
+        version: 6.0.0
       '@fontsource/commit-mono':
         specifier: ^6.0.0
         version: 6.0.0
@@ -906,8 +906,8 @@ packages:
       '@noble/hashes':
         optional: true
 
-  '@fontsource/atkinson-hyperlegible-next@5.3.0':
-    resolution: {integrity: sha512-8p1tHVoPDo6oYwSO3sMw5snGwFwSf3TmeSF9Gcj792GXdsg6oqvhoItbj6Hj/XZIk0Xs+Cwu6pkLBAl3Q5HrwA==}
+  '@fontsource/atkinson-hyperlegible-next@6.0.0':
+    resolution: {integrity: sha512-8/LbQ+4CdxylbHtc16k/XmhUJg03ocktROUukB3yvCSZhtDPOAY1ZBP6diJ0NICBGJGI/g3eo/X4iRyTq+4VLg==}
 
   '@fontsource/commit-mono@6.0.0':
     resolution: {integrity: sha512-Df2a69CZS0NWTxty6SVwZu5a9uNYCf1zyWapTcnkCOBTE2LI6RyzClT4TPMx20QPOHsUUqGZw7jIY+VxEXIN2Q==}
@@ -4493,7 +4493,7 @@ snapshots:
 
   '@exodus/bytes@1.16.0': {}
 
-  '@fontsource/atkinson-hyperlegible-next@5.3.0': {}
+  '@fontsource/atkinson-hyperlegible-next@6.0.0': {}
 
   '@fontsource/commit-mono@6.0.0': {}
 
