@@ -64,6 +64,8 @@ xcodebuild \
   MARKETING_VERSION="$MARKETING_VERSION" \
   CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
+bash scripts/check-weak-imports.sh "$ARCHIVE/Products/Applications/Tallyline.app"
+
 # Keep this build's dSYMs: crashes can only be read against the dSYM of the exact build.
 # Stops before upload so no build ships without its dSYMs.
 DSYM_DEST="${DSYM_DIR:-$HOME/tallyline-dsyms}/${MARKETING_VERSION}-${BUILD_NUMBER}"

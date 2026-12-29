@@ -97,7 +97,7 @@ public struct WidgetSnapshot: Codable, Sendable, Equatable {
         if let active = cycles.first(where: \.isActive) { return active }
         return cycles.first { c in
             guard let start = c.startsAt, let end = c.endsAt else { return false }
-            return start <= now && now < end
+            return start.timeIntervalSinceReferenceDate <= now.timeIntervalSinceReferenceDate && now.timeIntervalSinceReferenceDate < end.timeIntervalSinceReferenceDate
         }
     }
 

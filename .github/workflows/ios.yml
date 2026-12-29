@@ -78,6 +78,8 @@ jobs:
             CODE_SIGNING_ALLOWED=NO > build/xcodebuild.log 2>&1 \
             || { grep -E "error:" build/xcodebuild.log | head -50; exit 1; }
           tail -3 build/xcodebuild.log
+      - name: Check weak Foundation imports
+        run: bash scripts/check-weak-imports.sh build/dd/Build/Products/Debug-iphonesimulator/Tallyline.app
       - name: Extensions are embedded
         run: |
           app=build/dd/Build/Products/Debug-iphonesimulator/Tallyline.app
