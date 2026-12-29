@@ -27,6 +27,8 @@ describe("ErrorState", () => {
     const alert = screen.getByRole("alert");
     expect(alert.textContent).toContain("The API answered 503");
     expect(alert.getAttribute("class")).toContain("border-lining-bright");
+    expect(alert.getAttribute("class")).toContain("border-l-2");
+    expect(alert.getAttribute("class")).toContain("border-l-urgent");
     await userEvent.setup().click(screen.getByRole("button", { name: "Retry" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
   });
@@ -48,15 +50,20 @@ describe("ErrorState", () => {
 describe("Notice", () => {
   it("attention is an alert too, because it asks for an action", () => {
     render(<Notice tone="attention" title="Key missing" />);
-    expect(screen.getByRole("alert").textContent).toContain("!");
+    const alert = screen.getByRole("alert");
+    expect(alert.textContent).toContain("!");
+    expect(alert.getAttribute("class")).toContain("border-l-attention");
+    expect(alert.getAttribute("class")).toContain("border-l-2");
   });
 
   it("is an alert for errors and a status when healthy, never colour alone", () => {
     render(<Notice tone="error" title="Failed">Why</Notice>);
     expect(screen.getByRole("alert").textContent).toContain("✕");
+    expect(screen.getByRole("alert").getAttribute("class")).toContain("border-l-urgent");
     cleanup();
     render(<Notice tone="healthy" title="Saved" />);
     expect(screen.getByRole("status").textContent).toContain("✓");
+    expect(screen.getByRole("status").getAttribute("class")).toContain("border-l-healthy");
   });
 });
 
@@ -64,6 +71,8 @@ describe("EmptyState", () => {
   it("renders headline, reason and one action, centred", () => {
     const { container } = render(<EmptyState title="No runs yet" reason="Runs appear once an agent starts work." action={<Button>Connect agent</Button>} />);
     expect(screen.getByRole("heading", { name: "No runs yet" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "No runs yet" }).getAttribute("class")).toContain("font-display");
+    expect(container.querySelector("svg path.stroke-accent")).not.toBeNull();
     expect(container.textContent).toContain("Runs appear once an agent starts work.");
     expect(screen.getAllByRole("button")).toHaveLength(1);
     expect(container.firstElementChild?.getAttribute("class")).toContain("items-center");
@@ -82,6 +91,7 @@ describe("Skeleton", () => {
     const { container } = render(<Skeleton shape="block" width="50%" />);
     const el = container.firstElementChild as HTMLElement;
     expect(el.getAttribute("class")).toContain("motion-safe:animate-pulse");
+    expect(el.getAttribute("class")).toContain("sl-sheen-gold");
     expect(el.getAttribute("class")).toContain("bg-surface-2");
     expect(el.style.width).toBe("50%");
     expect(el.getAttribute("aria-hidden")).toBe("true");
@@ -146,8 +156,10 @@ describe("Row and Section are flat", () => {
     const { container } = render(<Row>Content</Row>);
     const cls = container.firstElementChild?.getAttribute("class") ?? "";
     expect(cls).toContain("h-9");
-    expect(cls).toContain("border-b border-lining-faint");
-    expect(cls).not.toMatch(/shadow|rounded/);
+    expect(cls.split(" ")).toEqual(expect.arrayContaining(["border-b", "border-lining-faint"]));
+    expect(cls).toContain("scroll-mt-10");
+    expect(cls).toContain("focus-visible:-outline-offset-2");
+    expect(cls).not.toMatch(/shadow|rounded|backdrop|sl-glass/);
     expectTokensOnly(cls);
   });
 
@@ -155,7 +167,10 @@ describe("Row and Section are flat", () => {
     const { container } = render(<Row selected>Content</Row>);
     const cls = container.firstElementChild?.getAttribute("class") ?? "";
     expect(cls).toContain("bg-accent-soft");
+    expect(cls).toContain("border-l-accent");
     expect(cls).toContain("font-semibold");
+    expect(cls).toContain("text-ink");
+    expect(cls).not.toMatch(/shadow|backdrop|sl-glass/);
   });
 
   it("Row density maps to 32, 36 and 40 px and never exceeds 40", () => {
@@ -176,9 +191,11 @@ describe("Row and Section are flat", () => {
     );
     const cls = container.firstElementChild?.getAttribute("class") ?? "";
     expect(cls.split(" ")).toEqual(expect.arrayContaining(["border-t", "border-lining-faint"]));
-    expect(cls).not.toMatch(/shadow|rounded|bg-/);
+    expect(cls).not.toMatch(/shadow|rounded|bg-|backdrop|sl-glass/);
     expect(screen.getByRole("heading", { name: "Tokens" })).toBeTruthy();
     expect(container.textContent).toContain("3");
+    expect(container.querySelector("header [aria-hidden] .border-accent")).not.toBeNull();
+    expect(container.querySelector("header [aria-hidden] .bg-accent")).not.toBeNull();
   });
 });
 
@@ -189,6 +206,15 @@ describe("ErrorState link retry", () => {
     expect(link.getAttribute("href")).toBe("/issues");
     expect(link.getAttribute("data-sl-control")).toBe("button");
     expect(screen.getByRole("alert").textContent).toContain("The API did not answer.");
+  });
+});
+
+describe("token guard", () => {
+  it("allows only the exact press scale tokens and still rejects arbitrary scale and transform motion", () => {
+    expect(() => expectTokensOnly("active:scale-[0.98] motion-reduce:active:scale-100")).not.toThrow();
+    expect(() => expectTokensOnly("scale-105")).toThrow();
+    expect(() => expectTokensOnly("active:scale-105")).toThrow();
+    expect(() => expectTokensOnly("transition-transform")).toThrow();
   });
 });
 

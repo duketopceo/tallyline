@@ -94,14 +94,14 @@ html {
 
 .scroll-quiet { scrollbar-width: thin; scrollbar-color: var(--color-lining) transparent; }
 
-/* Focus is lining + ring, never just color (DESIGN.md text-input-focused). */
+/* Focus is accent border + ring, never just color (DESIGN.md text-input-focused). */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline-offset: 0;
-  border-color: var(--color-lining-strong);
+  border-color: var(--color-accent);
 }
 
 ::selection { background: color-mix(in srgb, var(--color-accent) 35%, transparent); }

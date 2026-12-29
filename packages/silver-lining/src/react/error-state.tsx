@@ -31,7 +31,7 @@ interface RetryLink extends ErrorStateBase {
 export type ErrorStateProps = RetryCallback | RetryLink;
 
 /**
- * Error panel for a region: lining-bright edge, urgent dot, role="alert", a
+ * Error panel for a region: stepped lining-bright and urgent edge, urgent dot, role="alert", a
  * right-aligned secondary action. It persists until resolved and never auto-dismisses.
  */
 export function ErrorState({ title, reason, onRetry, retryHref, retryLabel = "Retry", retrying = false, className }: ErrorStateProps) {
@@ -39,7 +39,7 @@ export function ErrorState({ title, reason, onRetry, retryHref, retryLabel = "Re
     <div
       role="alert"
       data-sl-control="error-state"
-      className={cx("flex items-start gap-3 rounded-md border border-lining-bright bg-surface-1 p-4", className)}
+      className={cx("flex items-start gap-3 rounded-md border border-l-2 border-l-urgent border-lining-bright bg-surface-1 p-4", className)}
     >
       <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-urgent" />
       <div className="min-w-0 flex-1">

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button, type ButtonVariant } from "./button.tsx";
-import { cx, FOCUS_RING, TRANSITION_COLORS } from "./shared.ts";
+import { cx, DECO_BEZEL, FOCUS_RING, TRANSITION_COLORS } from "./shared.ts";
 
 export interface MenuItem {
   id: string;
@@ -28,8 +28,8 @@ const OPEN_EVENT = "sl-menu-open";
 
 /**
  * Popover menu. Arrow keys move, Home and End jump, typing jumps to a label, Enter
- * or Space chooses, Esc closes and returns focus to the trigger. Opens with an
- * opacity fade at the token duration.
+ * or Space chooses, Esc closes and returns focus to the trigger. Opens on the sheet
+ * duration with a short opacity and translate settle.
  */
 export function Menu({ label, items, variant = "secondary", align = "start", className }: MenuProps) {
   const uid = useId();
@@ -160,8 +160,9 @@ export function Menu({ label, items, variant = "secondary", align = "start", cla
           aria-labelledby={`${uid}-trigger`}
           onKeyDown={onListKey}
           className={cx(
-            "absolute top-full z-40 mt-1 min-w-40 rounded-md border border-lining-strong bg-surface-2 py-1 shadow-overlay",
-            "opacity-100 transition-opacity duration-(--duration-base) ease-standard starting:opacity-0 motion-reduce:transition-none",
+            DECO_BEZEL,
+            "sl-glass-overlay shadow-glass border-[var(--sl-gold-hairline)] absolute top-full z-40 mt-1 min-w-40 rounded-md py-1",
+            "opacity-100 transition-[opacity,translate] duration-(--sl-duration-sheet) ease-standard starting:opacity-0 starting:translate-y-1 motion-reduce:transition-none",
             align === "end" ? "right-0" : "left-0",
           )}
         >
@@ -180,9 +181,9 @@ export function Menu({ label, items, variant = "secondary", align = "start", cla
               onClick={() => choose(item)}
               onPointerMove={() => !item.disabled && setActive(i)}
               className={cx(
-                "flex h-8 w-full items-center px-3 text-left text-body max-[480px]:h-11 pointer-coarse:h-11",
+                "flex h-8 w-full items-center border-l-2 border-l-transparent px-3 text-left text-body max-[480px]:h-11 pointer-coarse:h-11",
                 item.destructive ? "text-urgent" : "text-ink-muted",
-                "hover:bg-surface-3 data-active:bg-surface-3 aria-disabled:pointer-events-none aria-disabled:text-ink-disabled",
+                "hover:bg-surface-3 data-active:border-l-accent data-active:bg-surface-3 aria-disabled:pointer-events-none aria-disabled:text-ink-disabled",
                 TRANSITION_COLORS,
                 FOCUS_RING,
               )}

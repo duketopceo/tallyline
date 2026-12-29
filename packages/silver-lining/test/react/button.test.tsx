@@ -23,30 +23,53 @@ describe("Button variants and sizes", () => {
         expect(cls).toContain(size === "sm" ? "h-7" : "h-8");
         expect(cls).toContain("duration-(--duration-fast)");
         expect(cls).toContain("ease-standard");
+        expect(cls).toContain("before:absolute");
+        expect(cls).toContain("max-[480px]:before:min-w-11");
+        expect(cls).toContain("active:scale-[0.98]");
+        expect(cls).toContain("motion-reduce:active:scale-100");
+        expect(cls).not.toContain("overflow-hidden");
+        if (variant === "ghost") {
+          expect(cls).not.toContain("after:bg-[var(--sl-specular-top)]");
+        } else {
+          expect(cls).toContain("after:bg-[var(--sl-specular-top)]");
+        }
       });
     }
   }
 
   it("primary class list is stable", () => {
-    expect(buttonClass({ variant: "primary", size: "md" })).toMatchInlineSnapshot(`"inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:w-full before:-translate-x-1/2 before:-translate-y-1/2 max-[480px]:before:min-h-11 max-[480px]:before:min-w-11 pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent h-8 px-3 py-1.5 bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed aria-disabled:pointer-events-none aria-disabled:border aria-disabled:border-lining-faint aria-disabled:bg-transparent aria-disabled:text-ink-disabled disabled:pointer-events-none disabled:border disabled:border-lining-faint disabled:bg-transparent disabled:text-ink-disabled"`);
+    expect(buttonClass({ variant: "primary", size: "md" })).toMatchInlineSnapshot(`"inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:w-full before:-translate-x-1/2 before:-translate-y-1/2 max-[480px]:before:min-h-11 max-[480px]:before:min-w-11 pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 active:scale-[0.98] motion-reduce:active:scale-100 transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent h-8 px-3 py-1.5 border border-accent bg-accent text-on-accent hover:border-accent-hover hover:bg-accent-hover active:border-accent-pressed active:bg-accent-pressed after:pointer-events-none after:absolute after:inset-x-1 after:top-0 after:h-px after:bg-[var(--sl-specular-top)] sl-sheen-gold aria-disabled:bg-none disabled:bg-none aria-disabled:pointer-events-none aria-disabled:border aria-disabled:border-lining-faint aria-disabled:bg-transparent aria-disabled:text-ink-disabled aria-disabled:after:hidden disabled:pointer-events-none disabled:border disabled:border-lining-faint disabled:bg-transparent disabled:text-ink-disabled disabled:after:hidden"`);
   });
   it("secondary class list is stable", () => {
-    expect(buttonClass({ variant: "secondary", size: "md" })).toMatchInlineSnapshot(`"inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:w-full before:-translate-x-1/2 before:-translate-y-1/2 max-[480px]:before:min-h-11 max-[480px]:before:min-w-11 pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent h-8 px-3 py-1.5 border border-lining-faint bg-surface-2 text-ink hover:border-lining hover:bg-surface-3 active:bg-surface-3 aria-disabled:pointer-events-none aria-disabled:border aria-disabled:border-lining-faint aria-disabled:bg-transparent aria-disabled:text-ink-disabled disabled:pointer-events-none disabled:border disabled:border-lining-faint disabled:bg-transparent disabled:text-ink-disabled"`);
+    expect(buttonClass({ variant: "secondary", size: "md" })).toMatchInlineSnapshot(`"inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:w-full before:-translate-x-1/2 before:-translate-y-1/2 max-[480px]:before:min-h-11 max-[480px]:before:min-w-11 pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 active:scale-[0.98] motion-reduce:active:scale-100 transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent h-8 px-3 py-1.5 border border-lining bg-surface-2 text-ink hover:border-[var(--sl-gold-hairline)] hover:bg-surface-3 active:bg-surface-4 after:pointer-events-none after:absolute after:inset-x-1 after:top-0 after:h-px after:bg-[var(--sl-specular-top)] aria-disabled:pointer-events-none aria-disabled:border aria-disabled:border-lining-faint aria-disabled:bg-transparent aria-disabled:text-ink-disabled aria-disabled:after:hidden disabled:pointer-events-none disabled:border disabled:border-lining-faint disabled:bg-transparent disabled:text-ink-disabled disabled:after:hidden"`);
   });
   it("ghost class list is stable", () => {
-    expect(buttonClass({ variant: "ghost", size: "sm" })).toMatchInlineSnapshot(`"inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:w-full before:-translate-x-1/2 before:-translate-y-1/2 max-[480px]:before:min-h-11 max-[480px]:before:min-w-11 pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent h-7 px-2.5 py-1 text-ink-subtle hover:bg-surface-2 hover:text-ink active:bg-surface-3 aria-disabled:pointer-events-none aria-disabled:border aria-disabled:border-lining-faint aria-disabled:bg-transparent aria-disabled:text-ink-disabled disabled:pointer-events-none disabled:border disabled:border-lining-faint disabled:bg-transparent disabled:text-ink-disabled"`);
+    expect(buttonClass({ variant: "ghost", size: "sm" })).toMatchInlineSnapshot(`"inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:w-full before:-translate-x-1/2 before:-translate-y-1/2 max-[480px]:before:min-h-11 max-[480px]:before:min-w-11 pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 active:scale-[0.98] motion-reduce:active:scale-100 transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent h-7 px-2.5 py-1 text-ink-subtle hover:bg-surface-2 hover:text-ink active:bg-surface-3 aria-disabled:pointer-events-none aria-disabled:border aria-disabled:border-lining-faint aria-disabled:bg-transparent aria-disabled:text-ink-disabled aria-disabled:after:hidden disabled:pointer-events-none disabled:border disabled:border-lining-faint disabled:bg-transparent disabled:text-ink-disabled disabled:after:hidden"`);
   });
   it("danger class list is stable", () => {
-    expect(buttonClass({ variant: "danger", size: "md" })).toMatchInlineSnapshot(`"inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:w-full before:-translate-x-1/2 before:-translate-y-1/2 max-[480px]:before:min-h-11 max-[480px]:before:min-w-11 pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent h-8 px-3 py-1.5 border border-lining text-urgent hover:border-lining-strong active:bg-surface-2 aria-disabled:pointer-events-none aria-disabled:border aria-disabled:border-lining-faint aria-disabled:bg-transparent aria-disabled:text-ink-disabled disabled:pointer-events-none disabled:border disabled:border-lining-faint disabled:bg-transparent disabled:text-ink-disabled"`);
+    expect(buttonClass({ variant: "danger", size: "md" })).toMatchInlineSnapshot(`"inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium relative before:absolute before:left-1/2 before:top-1/2 before:h-full before:w-full before:-translate-x-1/2 before:-translate-y-1/2 max-[480px]:before:min-h-11 max-[480px]:before:min-w-11 pointer-coarse:before:min-h-11 pointer-coarse:before:min-w-11 active:scale-[0.98] motion-reduce:active:scale-100 transition-colors duration-(--duration-fast) ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent h-8 px-3 py-1.5 border border-lining text-urgent hover:border-urgent hover:bg-urgent-soft active:bg-urgent-soft after:pointer-events-none after:absolute after:inset-x-1 after:top-0 after:h-px after:bg-[var(--sl-specular-top)] aria-disabled:pointer-events-none aria-disabled:border aria-disabled:border-lining-faint aria-disabled:bg-transparent aria-disabled:text-ink-disabled aria-disabled:after:hidden disabled:pointer-events-none disabled:border disabled:border-lining-faint disabled:bg-transparent disabled:text-ink-disabled disabled:after:hidden"`);
   });
   it("solid danger is the confirmation-dialog fill", () => {
     const cls = buttonClass({ variant: "danger", solid: true });
     expect(cls).toContain("bg-urgent");
     expect(cls).toContain("text-on-accent");
+    expect(cls).toContain("after:bg-[var(--sl-specular-top)]");
     expectTokensOnly(cls);
   });
   it("only the danger variant takes the solid fill", () => {
     expect(buttonClass({ variant: "primary", solid: true })).not.toContain("bg-urgent");
+  });
+
+  it("primary carries the burnished gold sheen and drops it when inert", () => {
+    const cls = buttonClass({ variant: "primary" });
+    expect(cls).toContain("sl-sheen-gold");
+    expect(cls).toContain("aria-disabled:bg-none");
+    expect(cls).toContain("disabled:bg-none");
+    expect(buttonClass({ variant: "primary", sheen: false })).not.toContain("sl-sheen-gold");
+    render(<Button variant="primary" disabled>Save</Button>);
+    const el = screen.getByRole("button", { name: "Save" });
+    expect(el.getAttribute("class")).not.toContain("sl-sheen-gold");
+    expect(el.getAttribute("class")).toContain("aria-disabled:bg-none");
   });
   it("renders a leading icon hidden from the accessibility tree and a trailing keycap", () => {
     render(<Button icon={<svg data-testid="i" />} kbd="C">New</Button>);
@@ -114,6 +137,13 @@ describe("ButtonLink", () => {
     const el = screen.getByRole("link", { name: "Open" });
     expect(el.getAttribute("data-sl-control")).toBe("button");
     expect(el.getAttribute("class")).toContain("focus-visible:outline-accent");
+    expect(el.getAttribute("class")).toContain("sl-sheen-gold");
+  });
+
+  it("drops the sheen when the link is aria-disabled", () => {
+    render(<ButtonLink href="/x" variant="primary" aria-disabled>Open</ButtonLink>);
+    const el = screen.getByRole("link", { name: "Open" });
+    expect(el.getAttribute("class")).not.toContain("sl-sheen-gold");
   });
 });
 

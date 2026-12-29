@@ -20,7 +20,7 @@ export interface SkeletonProps {
   className?: string;
 }
 
-/** One placeholder block. surface-2, opacity-only pulse, static under reduced motion. */
+/** One placeholder block. surface-2 with a warm-gold sheen, opacity-only pulse, static under reduced motion. */
 export function Skeleton({ shape = "line", width, height, className }: SkeletonProps) {
   const style: CSSProperties | undefined = width || height ? { ...(width ? { width } : {}), ...(height ? { height } : {}) } : undefined;
   return (
@@ -29,7 +29,7 @@ export function Skeleton({ shape = "line", width, height, className }: SkeletonP
       data-sl-control="skeleton"
       data-shape={shape}
       style={style}
-      className={cx("bg-surface-2 motion-safe:animate-pulse", SHAPE[shape], className)}
+      className={cx("sl-sheen-gold bg-surface-2 motion-safe:animate-pulse", SHAPE[shape], className)}
     />
   );
 }

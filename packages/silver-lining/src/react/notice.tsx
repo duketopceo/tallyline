@@ -8,6 +8,11 @@ const TONE_TEXT: Record<NoticeTone, string> = {
   attention: "text-attention",
   healthy: "text-healthy",
 };
+const TONE_BORDER: Record<NoticeTone, string> = {
+  error: "border-lining-bright border-l-urgent",
+  attention: "border-lining-bright border-l-attention",
+  healthy: "border-lining border-l-healthy",
+};
 const TONE_GLYPH: Record<NoticeTone, string> = { error: "✕", attention: "!", healthy: "✓" };
 
 export interface NoticeProps {
@@ -23,7 +28,7 @@ export function Notice({ tone, title, children }: NoticeProps) {
       role={tone === "healthy" ? "status" : "alert"}
       data-sl-control="notice"
       data-tone={tone}
-      className={cx("rounded-md border bg-surface-1 p-4", tone === "healthy" ? "border-lining" : "border-lining-bright")}
+      className={cx("rounded-md border border-l-2 bg-surface-1 p-4", TONE_BORDER[tone])}
     >
       <p className={cx("flex items-center gap-2 text-body font-semibold", TONE_TEXT[tone])}>
         <span aria-hidden className="font-mono">

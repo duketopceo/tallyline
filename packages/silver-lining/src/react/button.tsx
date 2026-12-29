@@ -1,5 +1,5 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode, Ref } from "react";
-import { cx, FOCUS_RING, TOUCH_HIT, TRANSITION_COLORS, type Size } from "./shared.ts";
+import { cx, FOCUS_RING, PRESS, SPECULAR_RIM, TOUCH_HIT, TRANSITION_COLORS, type Size } from "./shared.ts";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -7,14 +7,25 @@ const BASE =
   "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium";
 
 const VARIANT: Record<ButtonVariant, string> = {
-  primary: "bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed",
-  secondary: "border border-lining-faint bg-surface-2 text-ink hover:border-lining hover:bg-surface-3 active:bg-surface-3",
+  primary: cx(
+    "border border-accent bg-accent text-on-accent hover:border-accent-hover hover:bg-accent-hover active:border-accent-pressed active:bg-accent-pressed",
+    SPECULAR_RIM,
+  ),
+  secondary: cx(
+    "border border-lining bg-surface-2 text-ink hover:border-[var(--sl-gold-hairline)] hover:bg-surface-3 active:bg-surface-4",
+    SPECULAR_RIM,
+  ),
   ghost: "text-ink-subtle hover:bg-surface-2 hover:text-ink active:bg-surface-3",
-  danger: "border border-lining text-urgent hover:border-lining-strong active:bg-surface-2",
+  danger: cx("border border-lining text-urgent hover:border-urgent hover:bg-urgent-soft active:bg-urgent-soft", SPECULAR_RIM),
 };
 
 // Inside a confirmation dialog the danger button is the one solid red fill.
-const DANGER_SOLID = "border border-transparent bg-urgent text-on-accent hover:bg-urgent active:bg-urgent";
+const DANGER_SOLID = cx("border border-transparent bg-urgent text-on-accent hover:bg-urgent active:bg-urgent", SPECULAR_RIM);
+
+// The sheen is a background-image class outside Tailwind's layers, so Button also omits
+// the class when inert rather than depending on the bg-none utility winning the cascade.
+const PRIMARY_SHEEN = "sl-sheen-gold";
+const PRIMARY_SHEEN_CLEAR = "aria-disabled:bg-none disabled:bg-none";
 
 const SIZE: Record<Size, string> = {
   sm: "h-7 px-2.5 py-1",
@@ -24,7 +35,7 @@ const SIZE: Record<Size, string> = {
 // Kit buttons use aria-disabled so they stay focusable. The native :disabled styles cover
 // legacy class-string call sites that still set the disabled attribute.
 const DISABLED =
-  "aria-disabled:pointer-events-none aria-disabled:border aria-disabled:border-lining-faint aria-disabled:bg-transparent aria-disabled:text-ink-disabled disabled:pointer-events-none disabled:border disabled:border-lining-faint disabled:bg-transparent disabled:text-ink-disabled";
+  "aria-disabled:pointer-events-none aria-disabled:border aria-disabled:border-lining-faint aria-disabled:bg-transparent aria-disabled:text-ink-disabled aria-disabled:after:hidden disabled:pointer-events-none disabled:border disabled:border-lining-faint disabled:bg-transparent disabled:text-ink-disabled disabled:after:hidden";
 
 export interface ButtonStyle {
   variant?: ButtonVariant;
@@ -34,14 +45,17 @@ export interface ButtonStyle {
 }
 
 /** Class list of a kit button. Exported so legacy class-string call sites can adopt it. */
-export function buttonClass({ variant = "secondary", size = "md", solid = false }: ButtonStyle = {}): string {
+export function buttonClass({ variant = "secondary", size = "md", solid = false, sheen = true }: ButtonStyle & { sheen?: boolean } = {}): string {
   return cx(
     BASE,
     TOUCH_HIT,
+    PRESS,
     TRANSITION_COLORS,
     FOCUS_RING,
     SIZE[size],
     variant === "danger" && solid ? DANGER_SOLID : VARIANT[variant],
+    variant === "primary" && sheen ? PRIMARY_SHEEN : null,
+    variant === "primary" ? PRIMARY_SHEEN_CLEAR : null,
     DISABLED,
   );
 }
@@ -93,7 +107,7 @@ export function Button({
       aria-disabled={inert || undefined}
       aria-busy={loading || undefined}
       onClick={inert ? undefined : onClick}
-      className={cx(buttonClass({ variant, size, solid }), loading && "relative", className)}
+      className={cx(buttonClass({ variant, size, solid, sheen: !inert }), loading && "relative", className)}
     >
       {loading ? (
         <>
@@ -117,13 +131,14 @@ export interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement>
 
 /** A link that looks like a button: navigation, not an action. */
 export function ButtonLink({ variant = "secondary", size = "md", solid = false, icon, className, children, ...rest }: ButtonLinkProps) {
+  const ariaDisabled = rest["aria-disabled"] === true || rest["aria-disabled"] === "true";
   return (
     <a
       {...rest}
       data-sl-control="button"
       data-variant={variant}
       data-size={size}
-      className={cx(buttonClass({ variant, size, solid }), className)}
+      className={cx(buttonClass({ variant, size, solid, sheen: !ariaDisabled }), className)}
     >
       {icon ? <span aria-hidden className="inline-flex size-4 shrink-0 items-center justify-center">{icon}</span> : null}
       {children}

@@ -35,7 +35,11 @@ describe("Table", () => {
     const { container } = render(<Table label="Runs" columns={columns} rows={rows} rowKey={(r) => r.id} />);
     expect(container.querySelector("thead")?.getAttribute("class")).toContain("sticky");
     expect(container.querySelector("thead tr")?.getAttribute("class")).toContain("h-8");
-    expect(screen.getByRole("table").getAttribute("class")).toContain("table-fixed");
+    const table = screen.getByRole("table");
+    expect(table.getAttribute("class")).toContain("table-fixed");
+    expect(table.getAttribute("class")).toContain("border-separate");
+    expect(table.getAttribute("class")).toContain("border-spacing-0");
+    expect(screen.getByRole("columnheader", { name: "Run" }).getAttribute("class")).toContain("sl-glass-chrome");
     expect([...container.querySelectorAll("col")].map((c) => (c as HTMLElement).style.width)).toEqual(["6rem", "40%", "7rem", "5rem"]);
   });
 
@@ -56,15 +60,24 @@ describe("Table", () => {
     expect(region.hasAttribute("data-scroll-x")).toBe(true);
   });
 
-  it("uses hairline rows with no zebra, gaps or cell borders", () => {
+  it("uses hairline rows with separate border spacing, no zebra, gaps or vertical cell borders", () => {
     const { container } = render(<Table label="Runs" columns={columns} rows={rows} rowKey={(r) => r.id} />);
     const html = container.innerHTML;
     expect(html).not.toMatch(/odd:|even:|divide-x|space-y|gap-y/);
     for (const tr of container.querySelectorAll("tbody tr")) {
       expect(tr.getAttribute("class")).toContain("border-lining-faint");
       expect(tr.getAttribute("class")).toContain("h-9");
+      expect(tr.getAttribute("class")).toContain("scroll-mt-10");
     }
-    for (const td of container.querySelectorAll("td")) expect(td.getAttribute("class")).not.toContain("border");
+    for (const td of container.querySelectorAll("td")) {
+      const cls = td.getAttribute("class") ?? "";
+      expect(cls).toContain("border-b border-lining-faint");
+      expect(cls).not.toMatch(/(?:^|\s)border-(?:l|r|x)(?:-|\s|$)/);
+    }
+    for (const th of container.querySelectorAll("th")) {
+      expect(th.getAttribute("class")).toContain("sl-glass-chrome");
+      expect(th.getAttribute("class")).toContain("border-b border-lining-faint");
+    }
     expectTokensOnly(html);
   });
 
@@ -81,6 +94,7 @@ describe("Table", () => {
     const { container } = render(<Table label="Runs" columns={columns} rows={rows} rowKey={(r) => r.id} selectedKey="r2" />);
     const selected = container.querySelector("tbody tr[data-selected]");
     expect(selected?.getAttribute("class")).toContain("bg-accent-soft");
+    expect(selected?.getAttribute("class")).toContain("border-l-accent");
     expect(selected?.getAttribute("class")).toContain("font-semibold");
   });
 

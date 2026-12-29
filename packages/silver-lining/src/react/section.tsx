@@ -29,6 +29,10 @@ export function Section({ title, count, action, hint, tone = "default", id, clas
       className={cx("border-t pt-3", tone === "danger" ? "border-lining-bright" : "border-lining-faint", className)}
     >
       <header className="flex min-h-7 items-center gap-2">
+        <span aria-hidden className="inline-flex shrink-0 items-center gap-1">
+          <span className={cx("block size-1.5 border", tone === "danger" ? "border-urgent" : "border-accent")} />
+          <span className={cx("block h-px w-3", tone === "danger" ? "bg-urgent" : "bg-accent")} />
+        </span>
         <h2 id={headingId} className={cx("min-w-0 truncate text-body font-semibold", tone === "danger" ? "text-urgent" : "text-ink")}>
           {title}
         </h2>

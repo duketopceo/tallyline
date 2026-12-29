@@ -30,7 +30,7 @@ export function Select({ label, labelHidden, helper, error, size = "md", id, cla
         <svg
           aria-hidden
           viewBox="0 0 16 16"
-          className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 fill-none stroke-ink-subtle"
+          className="pointer-events-none absolute right-2.5 top-1/2 size-3 -translate-y-1/2 fill-none stroke-accent"
           strokeWidth={1.5}
           strokeLinecap="round"
           strokeLinejoin="round"
