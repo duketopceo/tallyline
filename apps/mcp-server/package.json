@@ -1,6 +1,6 @@
 {
   "name": "@duketopceo/tallyline-mcp-server",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Tallyline MCP server: issue tracker tools for AI agents (stdio and Streamable HTTP)",
   "keywords": [
     "mcp",

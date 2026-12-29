@@ -3,6 +3,15 @@
 All notable changes to Tallyline (formerly docketry). Format loosely follows
 [Keep a Changelog](https://keepachangelog.com); versions follow semver.
 
+## [2.0.1] - 2026-12-29
+
+### Fixed
+
+- `npx @duketopceo/tallyline-cli` now resolves the CLI by exposing a matching
+  `tallyline-cli` bin entry.
+- The pinned installer locates the scoped npm tarball name
+  (`duketopceo-tallyline-cli-<version>.tgz`).
+
 ## [Unreleased]
 
 ### Added

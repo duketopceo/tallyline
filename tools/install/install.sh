@@ -56,7 +56,7 @@ fi
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT INT TERM
 ( cd "$tmp" && npm pack "@duketopceo/tallyline-cli@$PINNED_VERSION" --silent >/dev/null 2>"$tmp/err" ) \
   || die "could not download @duketopceo/tallyline-cli@$PINNED_VERSION. $(tail -n 2 "$tmp/err" 2>/dev/null)"
-tarball="$(ls "$tmp"/tallyline-cli-*.tgz 2>/dev/null | head -n 1)"
+tarball="$(ls "$tmp"/duketopceo-tallyline-cli-*.tgz 2>/dev/null | head -n 1)"
 [ -n "$tarball" ] || die "the download was not where expected"
 
 got="$(sha512_of "$tarball")"

@@ -16,7 +16,7 @@ cat >"$work/bin/npm" <<'S'
 #!/bin/sh
 echo "npm $*" >>"$STUB_LOG"
 case "$1" in
-  pack) printf '%s' "${STUB_TARBALL:-good}" >tallyline-cli-1.2.3.tgz ;;
+  pack) printf '%s' "${STUB_TARBALL:-good}" >duketopceo-tallyline-cli-1.2.3.tgz ;;
 esac
 exit 0
 S

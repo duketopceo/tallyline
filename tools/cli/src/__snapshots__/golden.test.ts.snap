@@ -59,7 +59,7 @@ exports[`non-TTY output is pinned > help 1`] = `
   "out": [
     "✦ ▀█▀ ▄▀█ █   █   █ █ █ █▄ █ ██▀
    █  █▀█ █▄▄ █▄▄ █▄█ █ █ ▀█ █▄▄
-|||| issue tracking for humans + agents  v2.0.0
+|||| issue tracking for humans + agents  v2.0.1
 
 tallyline — work the board from a shell (alias: tly)
 
@@ -171,7 +171,7 @@ exports[`non-TTY output is pinned > no arguments prints banner and help on stder
   "err": [
     "✦ ▀█▀ ▄▀█ █   █   █ █ █ █▄ █ ██▀
    █  █▀█ █▄▄ █▄▄ █▄█ █ █ ▀█ █▄▄
-|||| issue tracking for humans + agents  v2.0.0
+|||| issue tracking for humans + agents  v2.0.1
 
 tallyline — work the board from a shell (alias: tly)
 

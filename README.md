@@ -164,7 +164,7 @@ client. Details of the repository layout are in [AGENTS.md](./AGENTS.md).
 
 ## Status
 
-v2.0.0 is the latest release (v1.0.0 shipped 2026-10-10; see the [CHANGELOG](./CHANGELOG.md)). The stack is
+v2.0.1 is the latest release (v2.0.0 shipped 2026-12-29; v1.0.0 shipped 2026-10-10; see the [CHANGELOG](./CHANGELOG.md)). The stack is
 Postgres-only; agent key revoke/rotate and GitHub Actions CI are live, and later work is listed under
 [Recent changes](#recent-changes) and in the CHANGELOG's Unreleased section. Upcoming work is sequenced in
 [ROADMAP.md](./ROADMAP.md) (full ledger:
