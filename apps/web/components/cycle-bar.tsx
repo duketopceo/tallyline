@@ -151,7 +151,7 @@ export function CycleBar({
         <form onSubmit={create} className="flex flex-wrap items-end gap-3 border-t border-lining-faint px-4 py-3">
           <div className="flex flex-col gap-1">
             <span className="block text-xs text-ink-subtle">Team</span>
-            <Button aria-label={`Team: ${teamKey}. Change`} onClick={(e) => picker.open({ anchor: e.currentTarget, title: "Team", options: teams.map((t) => ({ id: t.key, label: t.key, checked: t.key === teamKey })), onSelect: setTeamKey })}>{teamKey || "Choose"}</Button>
+            <Button aria-label={`${teamKey || "Choose"}. Change team`} onClick={(e) => picker.open({ anchor: e.currentTarget, title: "Team", options: teams.map((t) => ({ id: t.key, label: t.key, checked: t.key === teamKey })), onSelect: setTeamKey })}>{teamKey || "Choose"}</Button>
           </div>
           <Input label="Name (optional)" value={name} onChange={(e) => setName(e.target.value)} className="w-44" />
           <Input label="Starts" type="date" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className="tabular-nums" />

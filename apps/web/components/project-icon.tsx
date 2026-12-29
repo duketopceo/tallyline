@@ -35,10 +35,9 @@ export function ProjectIcon({
   return (
     <span
       aria-hidden
+      data-glyph={[...name.trim()][0] ?? "?"}
       style={{ ...box, fontSize: Math.round(size * 0.6) }}
-      className="inline-flex shrink-0 items-center justify-center rounded-xs bg-surface-3 font-semibold uppercase leading-none text-ink-muted"
-    >
-      {[...name.trim()][0] ?? "?"}
-    </span>
+      className="glyph-text inline-flex shrink-0 items-center justify-center rounded-xs bg-surface-3 font-semibold uppercase leading-none text-ink-muted"
+    />
   );
 }

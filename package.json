@@ -18,12 +18,12 @@
     "test:design-gate": "pnpm --filter @tallyline/e2e run test:design-gate"
   },
   "devDependencies": {
-    "@types/node": "^26.6.4",
-    "eslint": "^10.12.0",
-    "turbo": "^2.11.7",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "turbo": "^2.11.17",
     "typescript": "^5.9.3",
-    "typescript-eslint": "^8.71.1",
-    "vitest": "^5.0.3"
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
   },
   "pnpm": {
     "overrides": {

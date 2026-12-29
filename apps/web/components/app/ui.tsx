@@ -21,10 +21,11 @@ export function StateGlyph({ state, size = 14, labelled = true }: { state: Issue
   return <Glyph size={size} className={`shrink-0 ${STATE_TONE[state]}`} {...a11y} />;
 }
 
-export function PriorityGlyph({ priority, size = 14 }: { priority: Priority; size?: number }) {
+export function PriorityGlyph({ priority, size = 14, labelled = true }: { priority: Priority; size?: number; labelled?: boolean }) {
   const Icon = PRIORITY_ICONS[priority];
   const tone = priority === "urgent" ? "text-urgent" : priority === "high" ? "text-attention" : "text-ink-subtle";
-  return <Icon size={size} role="img" aria-label={PRIORITY_LABEL[priority]} className={`shrink-0 ${tone}`} />;
+  const a11y = labelled ? { role: "img", "aria-label": PRIORITY_LABEL[priority] } : { "aria-hidden": true };
+  return <Icon size={size} className={`shrink-0 ${tone}`} {...a11y} />;
 }
 
 export function Glint({ size = 12, label }: { size?: 12 | 16 | 20; label: string }) {
@@ -51,14 +52,14 @@ export function Assignee({ type, name, size = 20 }: { type: "human" | "agent" | 
     );
   }
   return (
-    <span title={name} role="img" aria-label={name} style={{ width: size, height: size }} className="inline-flex shrink-0 items-center justify-center rounded-full bg-surface-4 text-micro font-medium text-ink-muted">
-      {initials(name)}
-    </span>
+    <span title={name} role="img" aria-label={name} data-glyph={initials(name)} style={{ width: size, height: size }} className="glyph-text inline-flex shrink-0 items-center justify-center rounded-full bg-surface-4 text-micro font-medium text-ink-muted" />
   );
 }
 
-export function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs border border-current/40 px-1 font-mono text-micro text-current">{children}</kbd>;
+export function Kbd({ children, glyph }: { children?: React.ReactNode; glyph?: string }) {
+  const cls = "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs border border-current/40 px-1 font-mono text-micro text-current";
+  if (glyph !== undefined) return <kbd aria-hidden data-glyph={glyph} className={`glyph-text ${cls}`} />;
+  return <kbd className={cls}>{children}</kbd>;
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {

@@ -484,24 +484,24 @@ export function IssueDetailView({
             <h2 className="px-2 pb-1 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">Properties</h2>
             <div className="space-y-0.5">
               <Button ref={stateBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickState(e.currentTarget, [like])} aria-label={`State: ${STATE_LABEL[issue.state]}. Change`}>
-                <span className={propRow}><StateGlyph state={issue.state} labelled={false} />{STATE_LABEL[issue.state]}<span className="ml-auto"><Kbd>s</Kbd></span></span>
+                <span className={propRow}><StateGlyph state={issue.state} labelled={false} />{STATE_LABEL[issue.state]}<span className="ml-auto"><Kbd glyph="s" /></span></span>
               </Button>
               <Button ref={prioBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickPriority(e.currentTarget, [like])} aria-label={`Priority: ${PRIORITY_LABEL[issue.priority]}. Change`}>
-                <span className={propRow}><PriorityGlyph priority={issue.priority} />{PRIORITY_LABEL[issue.priority]}<span className="ml-auto"><Kbd>p</Kbd></span></span>
+                <span className={propRow}><PriorityGlyph priority={issue.priority} labelled={false} />{PRIORITY_LABEL[issue.priority]}<span className="ml-auto"><Kbd glyph="p" /></span></span>
               </Button>
-              <Button ref={assignBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickAssignee(e.currentTarget, [like])} aria-label={`Assignee: ${assigneeName ?? "Unassigned"}. Change`}>
-                <span className={propRow}><Assignee type={issue.assigneeType} name={assigneeName} size={16} />{assigneeName ?? "Unassigned"}{issue.assigneeType === "agent" && <span className="text-xs text-ink-subtle">agent</span>}<span className="ml-auto"><Kbd>a</Kbd></span></span>
+              <Button ref={assignBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickAssignee(e.currentTarget, [like])} aria-label={`Assignee: ${assigneeName ?? "Unassigned"}${issue.assigneeType === "agent" ? " agent" : ""}. Change`}>
+                <span className={propRow}><span aria-hidden className="inline-flex"><Assignee type={issue.assigneeType} name={assigneeName} size={16} /></span>{assigneeName ?? "Unassigned"}{issue.assigneeType === "agent" && <span className="text-xs text-ink-subtle"> agent</span>}<span className="ml-auto"><Kbd glyph="a" /></span></span>
               </Button>
             </div>
             <dl className="mt-4 space-y-3 px-2 text-body">
               <div>
                 <dt className="text-xs text-ink-subtle">Team</dt>
-                <dd><Button ref={teamBtn} variant="ghost" size="sm" className={propBtn} aria-label={`Team: ${team?.name ?? "none"}. Change`} onClick={(e) => editors.pickTeam(e.currentTarget, [like])}><span className="flex w-full items-center text-left text-ink">{team ? <span className="flex items-center gap-2"><span className="font-mono text-xs text-ink-muted">{team.key}</span>{team.name}</span> : <span className="text-ink-subtle">No team</span>}</span></Button></dd>
+                <dd><Button ref={teamBtn} variant="ghost" size="sm" className={propBtn} onClick={(e) => editors.pickTeam(e.currentTarget, [like])}><span className="flex w-full items-center text-left text-ink"><span className="sr-only">Change team: </span>{team ? <span className="flex items-center gap-2"><span className="font-mono text-xs text-ink-muted">{team.key}</span>{team.name}</span> : <span className="text-ink-subtle">No team</span>}</span></Button></dd>
               </div>
               <div>
                 <dt className="text-xs text-ink-subtle">Labels</dt>
                 <dd className="mt-1">
-                  <Button ref={labelBtn} variant="ghost" className="-mx-2.5 h-auto! min-h-7 w-[calc(100%+1.25rem)] py-0.5" aria-label="Edit labels" onClick={(e) => editors.pickLabels(e.currentTarget, [like])}><span className="flex w-full text-left">
+                  <Button ref={labelBtn} variant="ghost" className="-mx-2.5 h-auto! min-h-7 w-[calc(100%+1.25rem)] py-0.5" onClick={(e) => editors.pickLabels(e.currentTarget, [like])}><span className="flex w-full text-left"><span className="sr-only">Edit labels: </span>
                     {issue.labels.length === 0 ? <span className="text-ink-subtle">None — press l</span> : (
                       <ul className="flex flex-wrap gap-1.5">{issue.labels.map((l) => <li key={l.id} className="flex items-center gap-1.5 rounded-full border border-lining px-2 py-0.5 text-xs text-ink-muted"><span aria-hidden className="h-2 w-2 rounded-full" style={{ background: l.color }} />{l.name}</li>)}</ul>
                     )}
@@ -510,16 +510,16 @@ export function IssueDetailView({
               </div>
               <div>
                 <dt className="text-xs text-ink-subtle">Cycle</dt>
-                <dd><Button variant="ghost" size="sm" className={propBtn} aria-label={`Cycle: ${cycle ? `Cycle ${cycle.number}` : "none"}. Change`} onClick={(e) => editors.pickCycle(e.currentTarget, [like])}><span className="flex w-full items-center text-left text-ink">{cycle ? `${meta.teams.find((t) => t.id === cycle.teamId)?.key ?? ""} Cycle ${cycle.number}${cycle.name ? ` · ${cycle.name}` : ""}` : <span className="text-ink-subtle">No cycle</span>}</span></Button></dd>
+                <dd><Button variant="ghost" size="sm" className={propBtn} onClick={(e) => editors.pickCycle(e.currentTarget, [like])}><span className="flex w-full items-center text-left text-ink"><span className="sr-only">Change cycle: </span>{cycle ? `${meta.teams.find((t) => t.id === cycle.teamId)?.key ?? ""} Cycle ${cycle.number}${cycle.name ? ` · ${cycle.name}` : ""}` : <span className="text-ink-subtle">No cycle</span>}</span></Button></dd>
               </div>
               <div>
                 <dt className="text-xs text-ink-subtle">Project</dt>
-                <dd><Button variant="ghost" size="sm" className={propBtn} aria-label={`Project: ${project?.name ?? "none"}. Change`} onClick={(e) => editors.pickProject(e.currentTarget, [like])}><span className="flex w-full items-center text-left text-ink">{project ? <span className="flex items-center gap-2"><ProjectIcon name={project.name} iconUrl={project.iconUrl} />{project.name}</span> : <span className="text-ink-subtle">No project</span>}</span></Button></dd>
+                <dd><Button variant="ghost" size="sm" className={propBtn} onClick={(e) => editors.pickProject(e.currentTarget, [like])}><span className="flex w-full items-center text-left text-ink"><span className="sr-only">Change project: </span>{project ? <span className="flex items-center gap-2"><ProjectIcon name={project.name} iconUrl={project.iconUrl} />{project.name}</span> : <span className="text-ink-subtle">No project</span>}</span></Button></dd>
               </div>
               {project && (
               <div>
                 <dt className="text-xs text-ink-subtle">Milestone</dt>
-                <dd><Button variant="ghost" size="sm" className={propBtn} aria-label={`Milestone: ${milestone?.title ?? "none"}. Change`} onClick={(e) => editors.pickMilestone(e.currentTarget, [like])}><span className="flex w-full items-center text-left text-ink">{milestone?.title ?? <span className="text-ink-subtle">No milestone</span>}</span></Button></dd>
+                <dd><Button variant="ghost" size="sm" className={propBtn} onClick={(e) => editors.pickMilestone(e.currentTarget, [like])}><span className="flex w-full items-center text-left text-ink"><span className="sr-only">Change milestone: </span>{milestone?.title ?? <span className="text-ink-subtle">No milestone</span>}</span></Button></dd>
               </div>
               )}
               <div>
