@@ -10,11 +10,31 @@ if [[ $# -lt 1 ]]; then
   exit 2
 fi
 
+# Xcode embeds Apple's test frameworks (for example XCUIAutomation) into the
+# simulator app. Their own weak imports are not app code and cannot be fixed here.
+is_apple_framework_binary() {
+  local dir
+  dir=$(dirname "$1")
+  while [[ "$dir" != "/" && "$dir" != "." ]]; do
+    if [[ "$dir" == *.framework ]]; then
+      local bundle_id=""
+      if [[ -f "$dir/Info.plist" ]]; then
+        bundle_id=$(plutil -extract CFBundleIdentifier raw -o - "$dir/Info.plist" 2>/dev/null || true)
+      fi
+      [[ "$bundle_id" == com.apple.* ]]
+      return
+    fi
+    dir=$(dirname "$dir")
+  done
+  return 1
+}
+
 checked=0
 for root in "$@"; do
   [[ -d "$root" ]] || { echo "error: bundle not found: $root" >&2; exit 1; }
   while IFS= read -r -d '' binary; do
     if ! file -b "$binary" | grep -q '^Mach-O'; then continue; fi
+    if is_apple_framework_binary "$binary"; then continue; fi
     checked=$((checked + 1))
     matches=$(dyld_info -fixups "$binary" 2>/dev/null | awk '/bind[[:space:]]+Foundation\// && /\[weak-import\]/') || true
     if [[ -n "$matches" ]]; then
