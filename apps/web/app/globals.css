@@ -15,7 +15,7 @@
 @source "../../../packages/silver-lining/src/react";
 
 @theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Atkinson Hyperlegible Next", system-ui, "Segoe UI", sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "Commit Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 

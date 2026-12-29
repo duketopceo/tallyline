@@ -33,8 +33,8 @@ Following Linear's approach, themes are generated, not hand-picked. Each theme i
 
 | Input | Meaning | Default (dark) |
 |---|---|---|
-| `base` | Chroma, hue and lightness of the canvas | `oklch(0.16 0 0)` (≈ `#090909`, neutral grey: no hue bias in any shipped theme) |
-| `accent` | The single chromatic accent | `#339fee` dark / `#005fba` light (signal azure, owner pick A); the one input for web, iOS and brand assets |
+| `base` | Chroma, hue and lightness of the canvas | `oklch(0.16 0.006 65)` dark (≈ `#090806`, warm graphite); light `oklch(0.965 0.012 80)` (≈ `#f6f3ee`, warm chalk) |
+| `accent` | The single chromatic accent | `#339fee` dark / `#005fba` light target, contrast-clamped to `#005eb7` (signal azure, owner pick A); the one input for web, iOS and brand assets |
 | `contrast` | 0–100; spreads the surface ladder and text steps | `30` |
 
 From those three inputs the generator derives:

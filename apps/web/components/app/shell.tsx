@@ -131,8 +131,9 @@ export function Shell({
         href={it.href}
         title={rail ? `${it.label}${it.hint ? ` (${it.hint})` : ""}` : undefined}
         aria-current={it.current ? "page" : undefined}
-        className={`group flex h-8 items-center gap-2.5 rounded-sm px-2 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-[480px]:h-11 ${it.current ? "bg-surface-3 text-ink" : "text-ink-muted hover:bg-surface-2 hover:text-ink"} ${rail ? "justify-center" : ""}`}
+        className={`group relative flex h-9 items-center gap-2.5 rounded-md px-2.5 text-body focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent max-[480px]:h-11 ${it.current ? "bg-surface-2 font-medium text-ink" : "text-ink-muted hover:bg-surface-2 hover:text-ink"} ${rail ? "justify-center" : ""}`}
       >
+        {it.current && <span aria-hidden className="absolute left-0 top-1/2 h-4 w-0.5 -translate-y-1/2 rounded-pill bg-accent" />}
         {rail ? (
           <>
             <NavIcon name={railIconFor(it.id)} />
@@ -151,7 +152,7 @@ export function Shell({
             ))}
           </span>
         ) : !rail && it.count ? (
-          <span className="ml-auto rounded-full bg-surface-3 px-1.5 text-micro tabular-nums text-ink-muted" aria-label={`${it.count} waiting`}>{it.count > 99 ? "99+" : it.count}</span>
+          <span className="ml-auto rounded-xs bg-surface-3 px-1.5 font-mono text-micro tabular-nums text-ink-muted" aria-label={`${it.count} waiting`}>{it.count > 99 ? "99+" : it.count}</span>
         ) : !rail && it.hint ? (
           <kbd className="ml-auto hidden font-mono text-micro text-ink-subtle group-hover:inline">{it.hint}</kbd>
         ) : null}
@@ -179,21 +180,21 @@ export function Shell({
       ref={drawerRef}
       aria-label="Sidebar"
       style={{ width: rail ? RAIL_W : width }}
-      className={`relative flex shrink-0 flex-col border-r border-lining bg-surface-1 ${drawer ? "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:!w-[272px]" : "max-lg:hidden"}`}
+      className={`relative flex shrink-0 flex-col border-r border-lining-faint bg-surface-1 ${drawer ? "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:!w-[272px]" : "max-lg:hidden"}`}
     >
-      <div className={`flex h-12 shrink-0 items-center gap-2 border-b border-lining-faint ${rail ? "justify-center" : "px-3"}`}>
-        <TallyMark size={16} />
+      <div className={`flex h-14 shrink-0 items-center gap-2.5 border-b border-lining-faint ${rail ? "justify-center" : "px-4"}`}>
+        <TallyMark size={rail ? 16 : 18} />
         {!rail && (
           <>
-            <span className="text-sm font-semibold tracking-tight">tallyline</span>
-            <span className="ml-auto truncate rounded-xs border border-lining px-1.5 font-mono text-micro text-ink-subtle" title={`Workspace ${meta.workspace}`}>{meta.workspace}</span>
+            <span className="text-headline font-semibold tracking-tight">tallyline</span>
+            <span className="ml-auto truncate rounded-xs bg-surface-2 px-1.5 py-0.5 font-mono text-micro text-ink-subtle" title={`Workspace ${meta.workspace}`}>{meta.workspace}</span>
           </>
         )}
       </div>
-      <div className={`px-2 pt-2 ${rail ? "flex justify-center" : ""}`}>
+      <div className={`px-2.5 pt-3 ${rail ? "flex justify-center" : ""}`}>
         <ProjectSwitcher projects={meta.projects} currentId={projectMatch?.[1] ?? null} rail={rail} onChoose={() => setDrawer(false)} />
       </div>
-      <div className={`flex gap-1 p-2 ${rail ? "flex-col items-center" : ""}`}>
+      <div className={`flex gap-1.5 px-2.5 pb-3 pt-2 ${rail ? "flex-col items-center" : ""}`}>
         {rail ? (
           <IconButton
             label="Search and commands"
@@ -216,7 +217,7 @@ export function Shell({
           variant="primary"
           aria-label="New issue"
           title="New issue (c)"
-          className="w-8 px-0"
+          className="w-8 rounded-md px-0"
           icon={<NavIcon name="plus" />}
           onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "c" }))}
         />
@@ -232,19 +233,19 @@ export function Shell({
                   <span id={hid} className="sr-only">{sec.label}</span>
                 </>
               ) : (
-                <p id={hid} className="px-2 pb-1 pt-4 text-micro font-medium uppercase text-ink-subtle first:pt-2">{sec.label}</p>
+                <p id={hid} className="px-2.5 pb-1.5 pt-5 text-micro font-medium uppercase tracking-[0.12em] text-ink-subtle first:pt-2">{sec.label}</p>
               )}
               <ul>{sec.items.map(link)}</ul>
               {!rail && sec.empty && <p className="px-2 py-1 text-xs text-ink-subtle">{sec.empty}</p>}
               {!rail && sec.more && (
-                <Link href={sec.more.href} className="flex h-8 items-center px-2 text-xs text-ink-subtle hover:text-ink">{sec.more.label}</Link>
+                <Link href={sec.more.href} className="flex h-9 items-center px-2.5 text-xs text-ink-subtle hover:text-ink">{sec.more.label}</Link>
               )}
             </div>
           );
         })}
       </nav>
-      <div className={`flex shrink-0 gap-1 border-t border-lining-faint p-2 ${rail ? "flex-col items-center" : "flex-col"}`}>
-        {!rail && <p className="truncate px-2 text-xs text-ink-muted" title={meta.userName}>{meta.userName}</p>}
+      <div className={`flex shrink-0 gap-1 border-t border-lining-faint p-2.5 ${rail ? "flex-col items-center" : "flex-col"}`}>
+        {!rail && <p className="truncate px-1 pb-1 text-body font-medium text-ink-muted" title={meta.userName}>{meta.userName}</p>}
         <div className={`flex items-center gap-1 ${rail ? "flex-col" : ""}`}>
         <ThemeToggle initial={appearance} rail={rail} />
         <form action="/api/logout" method="post" className={rail ? "" : "ml-auto"}>
@@ -288,10 +289,10 @@ export function Shell({
       {drawer && <div className="fixed inset-0 z-40 bg-canvas/70 lg:hidden" aria-hidden />}
       {sidebar}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-[calc(2.75rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-lining-faint px-2 pt-[env(safe-area-inset-top)] lg:hidden">
+        <div className="flex h-[calc(3rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-lining-faint bg-surface-1 px-2.5 pt-[env(safe-area-inset-top)] lg:hidden">
           <IconButton label="Open menu" icon={<NavIcon name="menu" size={16} />} onClick={() => setDrawer(true)} />
           <TallyMark size={16} />
-          <span className="truncate text-sm font-semibold tracking-tight">{currentLabel}</span>
+          <span className="truncate text-title font-semibold tracking-tight">{currentLabel}</span>
           <span className="ml-auto">
             <IconButton label="Search and commands" icon={<NavIcon name="search" size={16} />} onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))} />
           </span>
@@ -301,7 +302,7 @@ export function Shell({
       {peek}
       <nav aria-label="Quick actions" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch justify-around border-t border-lining bg-surface-1 pb-[env(safe-area-inset-bottom)] sm:hidden">
         {[["/overview", "Following"], ["/my-issues", "My issues"], ["/board", "Board"], ["/review", "Review"]].map(([href, label]) => (
-          <Link key={href} href={href!} aria-current={pathname.startsWith(href!) ? "page" : undefined} className={`flex min-w-14 flex-1 items-center justify-center text-body focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${pathname.startsWith(href!) ? "text-ink" : "text-ink-subtle"}`}>
+          <Link key={href} href={href!} aria-current={pathname.startsWith(href!) ? "page" : undefined} className={`relative flex min-w-14 flex-1 items-center justify-center text-body font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${pathname.startsWith(href!) ? "text-ink" : "text-ink-subtle"}`}>
             {label}
           </Link>
         ))}

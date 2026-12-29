@@ -4,12 +4,12 @@ import { cx, FOCUS_RING, TOUCH_HIT, TRANSITION_COLORS, type Size } from "./share
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const BASE =
-  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium";
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md text-body font-medium";
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed",
-  secondary: "border border-lining text-ink hover:border-lining-strong active:bg-surface-2",
-  ghost: "text-ink-subtle hover:bg-surface-1 hover:text-ink active:bg-surface-2",
+  secondary: "border border-lining-faint bg-surface-2 text-ink hover:border-lining hover:bg-surface-3 active:bg-surface-3",
+  ghost: "text-ink-subtle hover:bg-surface-2 hover:text-ink active:bg-surface-3",
   danger: "border border-lining text-urgent hover:border-lining-strong active:bg-surface-2",
 };
 

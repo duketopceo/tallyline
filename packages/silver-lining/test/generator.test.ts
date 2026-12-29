@@ -153,26 +153,26 @@ describe("appearance cookie", () => {
   });
 });
 
-describe("neutral palette (frontend polish U1)", () => {
+describe("dispatch palette (web rewrite)", () => {
   const themes = buildThemes();
-  // Swatch-page values from the plan (R1, R2). The generator keeps the contrast
-  // floors and ceilings, so outputs land near, not on, these.
+  // Dispatch targets: warm graphite in dark, warm chalk in light. The
+  // generator keeps contrast floors and ceilings, so outputs land near these.
   const swatch = {
     dark: {
-      canvas: "#08090a",
-      "surface-1": "#0f1011",
-      "surface-2": "#151617",
-      "surface-3": "#1c1d1f",
-      "lining-faint": "#26282c",
-      ink: "#ededef",
+      canvas: "#090806",
+      "surface-1": "#110e0b",
+      "surface-2": "#191511",
+      "surface-3": "#221c16",
+      "lining-faint": "#27231f",
+      ink: "#e7e4e1",
     },
     light: {
-      canvas: "#f7f7f8",
-      "surface-1": "#ffffff",
-      "surface-2": "#f1f1f3",
-      "surface-3": "#e8e8eb",
-      "lining-faint": "#dcdde0",
-      ink: "#16171a",
+      canvas: "#f6f3ee",
+      "surface-1": "#fffdfa",
+      "surface-2": "#efece7",
+      "surface-3": "#e8e5e0",
+      "lining-faint": "#dfd8cb",
+      ink: "#1b1814",
     },
   } as const;
   const TOLERANCE = 4;
@@ -186,7 +186,7 @@ describe("neutral palette (frontend polish U1)", () => {
     });
   }
 
-  it("has no hue bias in surfaces, linings or ink in dark, light or hc-dark", () => {
+  it("uses a low-chroma warm tint in surfaces, linings and ink in dark, light or hc-dark", () => {
     const neutral = [
       ...SURFACE_NAMES,
       "lining-faint",
@@ -202,8 +202,12 @@ describe("neutral palette (frontend polish U1)", () => {
     ] as const;
     for (const id of THEME_IDS) {
       for (const k of neutral) {
-        const c = hexToOklch(themes[id][k]).c;
-        expect(c, `${id} ${k} ${themes[id][k]}`).toBeLessThan(0.012);
+        const { c, h } = hexToOklch(themes[id][k]);
+        expect(c, `${id} ${k} ${themes[id][k]}`).toBeLessThanOrEqual(0.021);
+        if (c >= 0.003) {
+          expect(h, `${id} ${k} ${themes[id][k]}`).toBeGreaterThan(40);
+          expect(h, `${id} ${k} ${themes[id][k]}`).toBeLessThan(110);
+        }
       }
     }
   });
@@ -216,9 +220,9 @@ describe("neutral palette (frontend polish U1)", () => {
     }
   });
 
-  it("uses the owner's Azure accent: #339fee dark, #005fba light", () => {
+  it("uses the owner's Azure accent, clamped for light contrast", () => {
     expect(themes.dark.accent).toBe("#339fee");
-    expect(themes.light.accent).toBe("#005fba");
+    expect(deltaE("#005fba", themes.light.accent)).toBeLessThanOrEqual(2);
   });
 
   it("still tints surfaces, linings and ink for a deliberately tinted custom base", () => {

@@ -26,7 +26,7 @@ import { StatusBadge } from "@/components/follow/atoms";
 const THEME_CHOICES: { id: Appearance["theme"]; label: string; hint: string }[] = [
   { id: "system", label: "Follow system", hint: "Dark or light, matching your OS." },
   { id: "dark", label: THEME_LABELS.dark, hint: "Easy on the eyes in long sessions." },
-  { id: "light", label: THEME_LABELS.light, hint: "Silver-white canvas." },
+  { id: "light", label: THEME_LABELS.light, hint: "Warm chalk canvas." },
   { id: "hc-dark", label: THEME_LABELS["hc-dark"], hint: "Wider text and edge contrast." },
   { id: "custom", label: "Custom", hint: "Your own base, accent and contrast." },
 ];

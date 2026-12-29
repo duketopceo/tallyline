@@ -368,21 +368,21 @@ export function IssueListClient({
     <div className="relative flex min-h-0 flex-1 flex-col" style={{ ["--row-h" as string]: `${rowH}px` }}>
       <NewPill count={live.count} down={live.down} onShow={() => { live.reset(); router.refresh(); }} />
       {layout === "board" && mode === "list" ? (
-        <div ref={listRef} className="scroll-quiet flex min-h-0 flex-1 gap-3 overflow-x-auto p-4" data-issue-board>
+        <div ref={listRef} className="scroll-quiet flex min-h-0 flex-1 gap-4 overflow-x-auto p-5" data-issue-board>
           {boardCols.map((col) => {
             const colIssues = flat.filter((i) => (overrides[i.key]?.state ?? i.state) === col);
             return (
               <section
                 key={col}
                 aria-label={STATE_LABEL[col]}
-                className="flex w-72 shrink-0 flex-col rounded-md border border-lining-faint bg-surface-1"
+                className="flex w-[304px] shrink-0 flex-col rounded-lg"
               >
-                <header className="flex h-9 shrink-0 items-center gap-2 border-b border-lining-faint px-3">
-                  <StateGlyph state={col} labelled={false} />
-                  <h2 className="text-xs font-semibold text-ink">{STATE_LABEL[col]}</h2>
-                  <span className="ml-auto font-mono text-micro tabular-nums text-ink-subtle">{colIssues.length}</span>
+                <header className="flex h-11 shrink-0 items-center gap-2 px-1.5">
+                  <StateGlyph state={col} labelled={false} size={16} />
+                  <h2 className="text-title font-semibold text-ink">{STATE_LABEL[col]}</h2>
+                  <span className="ml-auto rounded-xs bg-surface-2 px-1.5 font-mono text-micro tabular-nums text-ink-subtle">{colIssues.length}</span>
                 </header>
-                <div className="scroll-quiet flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2">
+                <div className="scroll-quiet flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1">
                   {colIssues.length === 0 ? (
                     <p className="px-2 py-4 text-center text-xs text-ink-subtle">Empty</p>
                   ) : (
@@ -393,7 +393,7 @@ export function IssueListClient({
                       return (
                         <article
                           key={issue.key}
-                          className="flex flex-col gap-1.5 rounded-sm border border-lining bg-canvas p-2.5 transition-colors hover:bg-surface-2"
+                          className="flex flex-col gap-1.5 rounded-lg border-l-2 border-l-transparent bg-surface-1 p-3.5 transition-colors duration-(--duration-fast) hover:border-l-accent hover:bg-surface-2"
                         >
                           <div className="flex items-center gap-1.5">
                             <PriorityGlyph priority={m.priority} size={12} />
@@ -406,7 +406,7 @@ export function IssueListClient({
                           </div>
                           <Link
                             href={`/issues/${issue.key}`}
-                            className="line-clamp-2 text-body font-medium text-ink hover:underline"
+                            className="line-clamp-2 text-body-lg font-medium text-ink hover:underline"
                           >
                             {m.title}
                           </Link>
@@ -439,8 +439,8 @@ export function IssueListClient({
         {groups
           ? groups.map((g) => (
               <section key={g.key} aria-label={g.label}>
-                <div className="sticky top-0 z-[1] flex h-7 items-center gap-2 border-b border-lining-faint bg-surface-1 px-4 text-xs font-medium text-ink-muted">
-                  {g.label}<span className="tabular-nums text-ink-subtle">{g.issues.length}</span>
+                <div className="sticky top-0 z-[1] flex h-9 items-center gap-2 border-b border-lining-faint bg-canvas px-5 text-xs font-medium text-ink-subtle">
+                  {g.label}<span className="rounded-xs bg-surface-2 px-1.5 font-mono text-micro tabular-nums text-ink-subtle">{g.issues.length}</span>
                 </div>
                 <div role="list" aria-label={g.label}>{g.issues.map(renderRow)}</div>
               </section>
@@ -455,7 +455,7 @@ export function IssueListClient({
       )}
       {selected.size > 0 && (
         <div role="toolbar" aria-label="Bulk actions" className="absolute inset-x-0 bottom-10 z-10 flex justify-center px-2">
-          <div className="flex items-center gap-1 rounded-md border border-lining-strong bg-surface-2 p-1 max-sm:flex-wrap">
+          <div className="flex items-center gap-1 rounded-lg border border-lining bg-surface-3 p-1.5 max-sm:flex-wrap">
             <span className="px-2 text-body font-medium tabular-nums text-ink">{selected.size} selected</span>
             {[["State", "state"], ["Priority", "priority"], ["Assignee", "assignee"], ["Labels", "labels"], ["Project", "project"]].map(([l, id]) => (
               <Button key={id} size="sm" variant="ghost" onClick={(e) => { const t = flat.filter((x) => selected.has(x.key)).map(like); const a = e.currentTarget; if (id === "state") editors.pickState(a, t); else if (id === "priority") editors.pickPriority(a, t); else if (id === "assignee") editors.pickAssignee(a, t); else if (id === "labels") editors.pickLabels(a, t); else editors.pickProject(a, t); }}>{l}</Button>
@@ -464,7 +464,7 @@ export function IssueListClient({
           </div>
         </div>
       )}
-      <footer className="flex h-8 shrink-0 items-center gap-4 overflow-hidden border-t border-lining-faint px-4 text-micro text-ink-subtle max-sm:hidden">
+      <footer className="flex h-9 shrink-0 items-center gap-4 overflow-hidden border-t border-lining-faint px-5 text-micro text-ink-subtle max-sm:hidden">
         <span><Kbd>j</Kbd> <Kbd>k</Kbd> move</span>
         <span><Kbd>x</Kbd> select</span>
         <span><Kbd>Space</Kbd> peek</span>
@@ -502,7 +502,7 @@ function Row({
       data-key={issue.key}
       onMouseMove={onCursor}
       style={{ height: "var(--row-h)", contentVisibility: "auto", containIntrinsicSize: "auto 36px" }}
-      className={`group flex items-center max-sm:!h-auto max-sm:min-h-[52px] max-sm:py-1 gap-1.5 border-b border-lining-faint border-l-2 pl-2 pr-3 text-body ${isSelected ? "border-l-accent bg-surface-2" : "border-l-transparent"} ${isCursor && !isSelected ? "bg-surface-2" : ""} ${peekOpen ? "bg-surface-3" : ""}`}
+      className={`group flex items-center gap-1.5 border-b border-lining-faint border-l-2 pl-2 pr-3 text-body transition-colors duration-(--duration-fast) max-sm:!h-auto max-sm:min-h-[52px] max-sm:py-1 ${isSelected ? "border-l-accent bg-surface-3" : isCursor ? "border-l-accent bg-surface-2" : "border-l-transparent hover:bg-surface-1"} ${peekOpen ? "bg-surface-3" : ""}`}
     >
       <Checkbox
         label={<span className="sr-only">Select {issue.key}</span>}
@@ -531,7 +531,7 @@ function Row({
           />
         </div>
       ) : (
-        <Link href={`/issues/${issue.key}`} data-title-link tabIndex={tab} title={m.title} className="min-w-0 flex-1 truncate text-ink max-sm:whitespace-normal max-sm:[display:-webkit-box] max-sm:[-webkit-box-orient:vertical] max-sm:[-webkit-line-clamp:2]">
+        <Link href={`/issues/${issue.key}`} data-title-link tabIndex={tab} title={m.title} className="min-w-0 flex-1 truncate font-medium text-ink hover:underline max-sm:whitespace-normal max-sm:[display:-webkit-box] max-sm:[-webkit-box-orient:vertical] max-sm:[-webkit-line-clamp:2]">
           <span className="font-mono text-xs text-ink-subtle sm:hidden">{issue.key} </span>{m.title}
         </Link>
       )}
@@ -555,7 +555,7 @@ function Row({
       <button type="button" data-sl-control="row-glyph" tabIndex={tab} className={ctl} onClick={(e) => editors.pickAssignee(e.currentTarget, [like])} aria-label={`Assignee ${assignee ?? "none"}, change`}>
         <Assignee type={m.assigneeType} name={assignee} />
       </button>
-      <time className="hidden w-9 shrink-0 text-right text-xs tabular-nums text-ink-subtle md:inline" dateTime={issue.updatedAt} title={issue.updatedAt ? new Date(issue.updatedAt).toLocaleString() : undefined} suppressHydrationWarning>
+      <time className="hidden w-10 shrink-0 text-right font-mono text-micro tabular-nums text-ink-subtle md:inline" dateTime={issue.updatedAt} title={issue.updatedAt ? new Date(issue.updatedAt).toLocaleString() : undefined} suppressHydrationWarning>
         {issue.updatedAt ? relTime(issue.updatedAt) : ""}
       </time>
     </div>
