@@ -99,4 +99,4 @@ Revisit when a trigger in the PM-ready plan's Deferred ledger fires: loops, skil
 
 ## History
 
-[CHANGELOG.md](./CHANGELOG.md). Original product requirements R1 to R25: [plans/2026-10-08-1647-feat-docketry-plan.md](./plans/2026-10-08-1647-feat-docketry-plan.md). Research: [docs/research/2026-10-10-landscape.md](./docs/research/2026-10-10-landscape.md).
+[CHANGELOG.md](./CHANGELOG.md). Original product requirements R1 to R25: [docs/plans/2026-10-08-1647-feat-docketry-plan.md](./docs/plans/2026-10-08-1647-feat-docketry-plan.md). Research: [docs/research/2026-10-10-landscape.md](./docs/research/2026-10-10-landscape.md).

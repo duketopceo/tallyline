@@ -1,6 +1,6 @@
 ---
 artifact_contract: ce-unified-plan/v1
-product_contract_source: ce-plan (session-settled decisions over plans/2026-10-10-program-roadmap-plan.md)
+product_contract_source: ce-plan (session-settled decisions over docs/plans/2026-10-10-program-roadmap-plan.md)
 execution: code
 date: 2026-10-13
 ---

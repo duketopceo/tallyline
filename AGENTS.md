@@ -16,7 +16,7 @@ tallyline is an open-source (AGPL-3.0, with MIT client packages; see LICENSING.m
 - `packages/types` — shared TypeScript types
 - `packages/silver-lining` — design tokens and UI primitives
 - `docker-compose.yml` — Postgres for dev and self-host
-- `plans/` — implementation plans
+- `docs/plans/` — implementation plans
 - `docs/` — documentation
 - `ROADMAP.md` — pointer to the full status ledger
 

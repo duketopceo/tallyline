@@ -2,7 +2,7 @@
 title: Linear teardown and tallyline plan (agent sessions, triage suggestions, loops, delta sync)
 type: feat
 date: 2026-10-16
-depends_on: plans/2026-10-10-program-roadmap-plan.md, docs/plans/2026-10-13-1535-feat-next-tier-plan.md
+depends_on: docs/plans/2026-10-10-program-roadmap-plan.md, docs/plans/2026-10-13-1535-feat-next-tier-plan.md
 ---
 
 # Linear teardown → tallyline plan

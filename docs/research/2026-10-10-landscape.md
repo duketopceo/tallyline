@@ -78,7 +78,7 @@ duplicate and snooze; Triage Rules and Triage Intelligence are Business and Ente
   against your own data.
 - Takeaway for docketry: the delegate-vs-assignee split and the 10-second acknowledgement are
   worth copying as ideas. docketry already acks dispatches on the thread. Linear's trade dress and
-  tokens are off limits (`plans/2026-10-08-1647-feat-docketry-plan.md`, R25).
+  tokens are off limits (`docs/plans/2026-10-08-1647-feat-docketry-plan.md`, R25).
 
 ### Plane
 AGPL-3.0, about 60k stars, Docker and Kubernetes self-host ([repo](https://github.com/makeplane/plane)).
@@ -173,7 +173,7 @@ Inference from the comparison above, not a sourced claim:
    harnesses sit behind one adapter contract. GitHub and Jira dispatch to their own agents;
    Tembo dispatches but does not track.
 3. **Human and agent through the same state machine and the same event log**, with a review queue
-   as the completion path (`plans/2026-10-08-1647-feat-docketry-plan.md`, R17).
+   as the completion path (`docs/plans/2026-10-08-1647-feat-docketry-plan.md`, R17).
 4. **Reach**: GitHub App, Slack, n8n, Composio, MCP, CLI and signed webhooks in one repo.
 
 Risks the landscape shows: Linear's agent API is the reference people will compare against and has

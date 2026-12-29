@@ -8,6 +8,11 @@ app, MCP server, CLI, and all webhook/integration surfaces.
 workspace memberships, provider sign-in, invites, credential-class gates)
 — updated sections marked *re-walk*; the rest stands as reviewed.
 
+**Re-walked 2026-12-28** against `main` @ `cfe01c9` — every section checked
+against current code. Drift corrected in place: access logging, security
+headers, error handling, the two rate-limit layers, and how cookie `Secure`
+is derived. Verdict unchanged.
+
 ## Secrets & credentials — PASS *(re-walk)*
 
 - No secrets in the repo; `.env` / `.env.local` gitignored; `.env.example`
@@ -50,8 +55,9 @@ workspace memberships, provider sign-in, invites, credential-class gates)
 - Agent keys carry `read`/`write` scopes; write-gated mutations check
   scope; roster read (`/members`, MCP `list_members`) is the only
   people-data an agent sees.
-- Session cookie: `httpOnly`, `SameSite=Lax`, `Secure` in production,
-  sha256-hashed at rest, revoked on logout.
+- Session cookie: `httpOnly`, `SameSite=Lax`, `Secure` whenever the request
+  is HTTPS (`requestIsHttps`: direct TLS, or `X-Forwarded-Proto` behind
+  `TRUSTED_PROXY=1`), sha256-hashed at rest, revoked on logout.
 - Access JWT: 15-minute TTL (`ACCESS_TOKEN_TTL_S`), exchanged from session.
 
 ### OAuth hardening *(new)*
@@ -115,17 +121,39 @@ account-creation surface when providers are off.
 
 ## API security — PASS (with one note) *(re-walk)*
 
-- Rate limiting per identity (agent key / user+session / IP fallback) at
-  600/min default, applied globally in `index.ts`; `/v1/auth/*` routes
-  bypass it by design and carry an in-router limiter — `TRUSTED_PROXY=1`
-  is required for correct client IPs behind a proxy (spoofable if set
-  without one — documented).
-- Error handling: generic `500 INTERNAL` to clients; internals logged via
-  `console.error` only — no stack traces, SQL, or paths returned.
-- The API emits **no per-request access log** — `GET /v1/auth/oauth/*`
-  carries bearer credentials (`code`, `invite`, `login_nonce`) in the
-  query string, so any proxy/ingress access log must redact those params;
-  it's a deploy-hardening line.
+- **Security headers on every response** (`lib/security-headers.ts`, mounted
+  first in `index.ts`): `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`,
+  `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+  `Cross-Origin-Resource-Policy: same-site`, plus HSTS
+  (`max-age=31536000; includeSubDomains`) when `requestIsHttps` is true.
+- **Two rate-limit layers, both in `index.ts`.** Authenticated `/v1/*`
+  traffic (mounted after `requireSession`) is limited per identity (agent key
+  / user+session / IP fallback) at 600/min default (`RATE_LIMIT_PER_MIN`).
+  Unauthenticated requests are counted per client IP by the anonymous
+  limiter at 120/min default (`RATE_LIMIT_ANON_PER_MIN`); credentialed
+  requests are refused only once the IP is over that budget, and each 401
+  spends it. Exempt: `/health`, `/webhooks/*`, `/.well-known/*`, `/oauth/*`.
+  `/v1/auth/*` and the public token routes (`/v1/intake/:key`,
+  `/v1/report/:token`) mount before the `/v1/*` gate, so they rely on the
+  anonymous limiter plus their own in-router limiters (`authLimiter` 30/min
+  default, `RATE_LIMIT_AUTH_PER_MIN`). `TRUSTED_PROXY=1` is required for
+  correct client IPs behind a proxy (spoofable if set without one —
+  documented).
+- Error handling: generic `500 INTERNAL` to clients — no stack traces, SQL,
+  or paths returned. Unhandled errors go to the structured logger
+  (`logger.error("http.unhandled_error")` with `request_id`, method,
+  redacted path, error name and redacted message; stack only outside
+  production) and to GlitchTip/Sentry via `captureException`.
+- **Access log:** every request except `/health` and `/metrics` emits one
+  structured `http.request` line — `request_id`, method, `redactUrl(path)`,
+  status, duration, and `error_code` when set. `redactUrl` also redacts
+  capability tokens carried in paths (`/v1/intake/*`, `/v1/report/*`,
+  `/v1/reporters/*`, `/webhooks/glitchtip/*`) and secret query parameters.
+  Query strings and bodies are never logged, so OAuth bearer parameters
+  (`code`, `invite`, `login_nonce`) don't reach our own logs. A proxy or
+  ingress in front of the API still needs the same redaction — a
+  deploy-hardening line.
 - Note: no CORS middleware — API is consumed by same-origin SSR + bearer
   clients, so no `Access-Control-Allow-Origin` is emitted. If browser
   cross-origin embedding is added later, it needs an explicit whitelist.
@@ -135,8 +163,14 @@ account-creation surface when providers are off.
 - GitHub: `X-Hub-Signature-256` verified with `timingSafeEqual`;
   deliveries deduped by unique `delivery_id`.
 - Slack: `v0=` HMAC + timestamp window verified with `timingSafeEqual`.
-- Outbound webhooks (incl. dispatch delivery) are HMAC-signed, retried
-  with backoff, and land in a durable delivery table.
+- Outbound webhooks (incl. dispatch delivery) are HMAC-signed
+  (`X-Tallyline-Signature: sha256=<hex>` HMAC over the raw body; the
+  verification helper uses `timingSafeEqual`), retried with backoff, and land in a durable delivery
+  table. The destination guard in `lib/net-guard.ts` matches
+  [webhooks.md](./webhooks.md): `http`/`https` only, no embedded credentials,
+  private/loopback/link-local/CGNAT/ULA/metadata addresses refused at
+  create/update and again at connect-time DNS resolution, redirects not
+  followed; `TALLYLINE_WEBHOOK_ALLOW_PRIVATE=1` opts self-hosters in.
 
 **Finding fixed in this PR:** Slack `reaction_added` was not idempotent —
 a retried event (or a second user reacting to the same message) created a
@@ -149,9 +183,17 @@ sequential-retry and concurrent-delivery regression tests.
 
 ## Data protection / logging — PASS
 
-- `console.error` call sites reviewed: log message + error object only —
-  no tokens, keys, or request bodies.
-- PII surface is minimal (user name + email); nothing is logged.
+- Structured logger (`lib/logger.ts`) JSON-encodes one event per line and
+  runs `url` / `path` / `referer` fields through `redactUrl`.
+- Unhandled request errors: `logger.error("http.unhandled_error")` with
+  `request_id`, method, redacted path and `serializeError` (name, redacted
+  message; stack only outside production).
+- Error reporting: `captureException` → `scrubSentryEvent` (beforeSend)
+  strips sensitive headers and scrubs URLs and `Bearer` tokens.
+- Remaining `console.error` call sites reviewed (background jobs, Slack,
+  follow, GitHub sync): log message + error object only — no tokens, keys,
+  or request bodies.
+- PII surface is minimal (user name + email); neither is written to logs.
 
 ## Dependencies — PASS
 
@@ -175,11 +217,17 @@ sequential-retry and concurrent-delivery regression tests.
 - **`AUTH_AUTO_JOIN_SINGLE_WORKSPACE`** — was default-on; now default-off.
   Workspace creation is likewise admin-only unless
   `TALLYLINE_ALLOW_WORKSPACE_CREATE=1`.
+- **Rate-limit counters are per-process** (in-memory `Map`): they reset on
+  restart and are not shared across replicas. Matches the single-box default;
+  `RateStore` is the seam for a shared store.
 
 ## Verdict
 
 **Security review PASSED** — one medium finding (Slack intake idempotency)
 fixed in this PR with a regression test. Re-walk for the identity release
-found no gate-blocking issues; deviations documented above: app-level
-tenant isolation instead of RLS, no CORS middleware, slug oracle, roaming
-sessions, open workspace creation, auto-join default.
+found no gate-blocking issues. Re-walk for repo hygiene (2026-12-28, `main`
+@ `cfe01c9`) found no new gaps; the stale access-log claim and three minor
+drifts were corrected above. Deviations documented above: app-level tenant
+isolation instead of RLS, no CORS middleware, slug oracle, roaming
+sessions, open workspace creation, auto-join default, per-process rate
+limits.

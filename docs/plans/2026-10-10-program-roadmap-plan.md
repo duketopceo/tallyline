@@ -4,7 +4,7 @@ type: program
 date: 2026-10-10
 topic: docketry
 artifact_contract: ce-unified-plan/v1
-origin: plans/2026-10-08-1647-feat-docketry-plan.md
+origin: docs/plans/2026-10-08-1647-feat-docketry-plan.md
 execution: code
 ---
 
@@ -19,7 +19,7 @@ changed by this pass.
 
 - **Objective:** move docketry from "v1.0.0 feature-complete on paper" to "running as the system of
   record for its own roadmap" (issue #88), with the repo claims matching the code.
-- **Product authority:** `plans/2026-10-08-1647-feat-docketry-plan.md` (R1-R25) stays the product
+- **Product authority:** `docs/plans/2026-10-08-1647-feat-docketry-plan.md` (R1-R25) stays the product
   contract. This plan sequences work against it and does not add product behaviour.
 - **Baseline (2026-10-10):** `pnpm check` against an isolated Postgres/Redis: typecheck, lint and all
   unit and integration tests pass (api 123, types 23, n8n 10, composio 4, cli, mcp). The e2e
