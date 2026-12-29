@@ -57,7 +57,7 @@ function CardFace({ issue, names }: { issue: ListIssue; names: ReturnType<typeof
         {issue.blocked && <BlockedBadge />}
         <span className="ml-auto"><Assignee type={issue.assigneeType} name={assignee} /></span>
       </span>
-      <span className="mt-1.5 line-clamp-2 text-left text-body leading-snug text-ink">{issue.title}</span>
+      <span className="mt-2 line-clamp-2 text-left text-sm font-medium leading-snug text-ink">{issue.title}</span>
     </>
   );
 }
@@ -86,7 +86,7 @@ function BoardCard({
       onMouseEnter={() => onHover(issue.key)}
       onFocus={() => onFocusCard(issue.key)}
       style={style}
-      className={`w-full touch-none rounded-md border p-3 text-left ${isDragging ? "opacity-40" : ""} ${isCursor ? "border-lining-strong bg-surface-2" : "border-lining bg-surface-1 hover:bg-surface-2"}`}
+      className={`w-full touch-none rounded-lg border-l-2 py-3.5 pl-3 pr-3.5 text-left transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isDragging ? "opacity-40" : ""} ${isCursor ? "border-l-accent bg-surface-2" : "border-l-transparent bg-surface-1 hover:bg-surface-2"}`}
     >
       <CardFace issue={issue} names={names} />
     </button>
@@ -110,7 +110,7 @@ function BoardColumn({
       id={`col-${state}`}
       aria-label={`${STATE_LABEL[state]} column`}
       data-collapsed={collapsed}
-      className={`flex shrink-0 flex-col border-t ${collapsed ? "w-11" : "w-[272px]"} ${isOver ? "border-lining-bright bg-surface-1" : blocked ? "border-transparent opacity-40" : "border-lining-faint"}`}
+      className={`flex shrink-0 flex-col rounded-lg ${collapsed ? "w-11" : "w-[304px]"} ${isOver ? "bg-surface-2" : blocked ? "opacity-40" : ""}`}
     >
       {collapsed ? (
         <div className="flex h-full flex-col items-center gap-2 py-3 text-ink-subtle">
@@ -119,19 +119,19 @@ function BoardColumn({
         </div>
       ) : (
         <>
-          <header className="flex h-9 shrink-0 items-center gap-2 border-b border-lining-faint px-3">
-            <StateGlyph state={state} labelled={false} />
-            <h2 className="text-body font-medium text-ink">{STATE_LABEL[state]}</h2>
-            <span className="ml-auto text-xs tabular-nums text-ink-subtle">{cards.length}</span>
+          <header className="flex h-11 shrink-0 items-center gap-2 px-1.5">
+            <StateGlyph state={state} labelled={false} size={16} />
+            <h2 className="text-title font-semibold text-ink">{STATE_LABEL[state]}</h2>
+            <span className="ml-auto rounded-xs bg-surface-2 px-1.5 font-mono text-micro tabular-nums text-ink-subtle">{cards.length}</span>
           </header>
-          <div role="group" aria-label={`${STATE_LABEL[state]} cards`} tabIndex={0} className="scroll-quiet flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto p-2">
+          <div role="group" aria-label={`${STATE_LABEL[state]} cards`} tabIndex={0} className="scroll-quiet flex min-h-28 flex-1 flex-col gap-2 overflow-y-auto p-1">
             {cards.slice(0, shown).map((issue) => (
               <BoardCard key={issue.key} issue={issue} isCursor={cursor === issue.key} names={names} onOpen={onOpen} onHover={onHover} onFocusCard={onFocusCard} />
             ))}
             {cards.length > shown && (
               <Button size="sm" variant="ghost" onClick={() => setShown((n) => n + CAP)}>Show {Math.min(CAP, cards.length - shown)} more</Button>
             )}
-            {cards.length === 0 && <p className="px-2 py-4 text-center text-xs text-ink-subtle">Drop an issue here</p>}
+            {cards.length === 0 && <p className="px-3 py-6 text-center text-xs text-ink-subtle">Drop an issue here</p>}
           </div>
         </>
       )}
@@ -370,7 +370,7 @@ export function BoardClient({ issues }: { issues: ListIssue[] }) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
       <NewPill count={live.count} down={live.down} onShow={() => { live.reset(); router.refresh(); }} />
-      <nav aria-label="Columns" className="flex h-9 shrink-0 items-center gap-1 overflow-x-auto border-b border-lining-faint px-4 text-xs">
+      <nav aria-label="Columns" className="flex h-11 shrink-0 items-center gap-2 overflow-x-auto border-b border-lining-faint px-5 text-xs">
         {ACTIVE_STATES.map((s) => (
           <Button key={s} size="sm" variant="ghost" onClick={() => document.getElementById(`col-${s}`)?.scrollIntoView({ behavior: "auto", inline: "start", block: "nearest" })}>
             <StateGlyph state={s} labelled={false} size={12} />{STATE_LABEL[s]}<span className="tabular-nums text-ink-subtle">{columns[s].length}</span>
@@ -379,7 +379,7 @@ export function BoardClient({ issues }: { issues: ListIssue[] }) {
       </nav>
       <DndContext id="board-dnd" sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={onDragCancel} accessibility={{ announcements }}>
         <div className="relative flex min-h-0 flex-1">
-          <div ref={scroller} onScroll={updateEdges} className="scroll-quiet flex min-h-0 flex-1 gap-3 overflow-x-auto p-4" tabIndex={0} aria-label="Board columns">
+          <div ref={scroller} onScroll={updateEdges} className="scroll-quiet flex min-h-0 flex-1 gap-4 overflow-x-auto p-5" tabIndex={0} aria-label="Board columns">
             {ACTIVE_STATES.map((state) => (
               <BoardColumn
                 key={state}
@@ -400,11 +400,11 @@ export function BoardClient({ issues }: { issues: ListIssue[] }) {
         </div>
         <DragOverlay>
           {dragIssue ? (
-            <div className="w-[256px] rounded-md border border-lining-bright bg-surface-3 p-3"><CardFace issue={dragIssue} names={names} /></div>
+            <div className="w-[288px] rounded-lg border-l-2 border-l-accent bg-surface-3 py-3.5 pl-3 pr-3.5"><CardFace issue={dragIssue} names={names} /></div>
           ) : null}
         </DragOverlay>
       </DndContext>
-      <footer className="flex h-8 shrink-0 items-center gap-4 overflow-hidden border-t border-lining-faint px-4 text-micro text-ink-subtle max-sm:hidden">
+      <footer className="flex h-9 shrink-0 items-center gap-4 overflow-hidden border-t border-lining-faint px-5 text-micro text-ink-subtle max-sm:hidden">
         <span><Kbd>h</Kbd> <Kbd>j</Kbd> <Kbd>k</Kbd> <Kbd>l</Kbd> cursor</span>
         <span><Kbd>⇧←</Kbd> <Kbd>⇧→</Kbd> move card</span>
         <span><Kbd>m</Kbd> grab</span>

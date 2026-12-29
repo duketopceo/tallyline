@@ -298,7 +298,7 @@ export function IssueDetailView({
         <span className="text-body text-ink-muted">{e.comment!.body}</span>
       </li>
     ) : e.kind === "comment" ? (
-      <li key={e.id} className={`border-b py-3 ${e.actorType === "agent" ? "border-l border-l-lining-strong border-b-lining-faint pl-3" : "border-lining-faint"} ${e.comment!.pending ? "opacity-70" : ""}`}>
+      <li key={e.id} className={`border-b border-b-lining-faint py-3 ${e.actorType === "agent" ? "border-l-2 border-l-accent pl-3" : ""} ${e.comment!.pending ? "opacity-70" : ""}`}>
         {actorLine(e.actorType, e.actorId, e.at, e.repeat && e.repeat > 1 ? <span>×{e.repeat}</span> : e.comment!.pending ? <span>sending</span> : null)}
         <div className="mt-1.5"><Markdown source={e.comment!.body} /></div>
       </li>
@@ -321,16 +321,16 @@ export function IssueDetailView({
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-12 shrink-0 items-center gap-3 border-b border-lining-faint px-4">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-lining-faint px-5">
         <Link href="/issues" className={`text-body text-ink-subtle hover:text-ink ${linkFocus}`}>Issues</Link>
         <span aria-hidden className="text-ink-tertiary">/</span>
         {project && <span title={`Project: ${project.name}`} className="flex"><ProjectIcon name={project.name} iconUrl={project.iconUrl} size={20} /></span>}
-        <span className="font-mono text-xs text-ink-muted">{issue.key}</span>
+        <span className="rounded-xs bg-surface-2 px-1.5 py-0.5 font-mono text-micro text-ink-muted">{issue.key}</span>
         <Button size="sm" variant="ghost" onClick={copyLink}>Copy link</Button>
         <span className="ml-auto hidden items-center gap-2 text-micro text-ink-subtle md:flex"><span><Kbd>s</Kbd> state</span><span><Kbd>p</Kbd> priority</span><span><Kbd>a</Kbd> assign</span><span><Kbd>e</Kbd> title</span><span><Kbd>d</Kbd> description</span></span>
       </header>
       <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto grid max-w-[1100px] gap-8 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_288px]">
+        <div className="mx-auto grid max-w-[1180px] gap-10 px-5 py-8 sm:px-8 lg:grid-cols-[minmax(0,1fr)_280px]">
           <div className="min-w-0">
             {editingTitle ? (
               <Input
@@ -355,7 +355,7 @@ export function IssueDetailView({
               </p>
             )}
 
-            <section aria-label="Description" className="mt-5">
+            <section aria-label="Description" className="mt-8">
               {editingDesc ? (
                 <div>
                   <Textarea
@@ -373,12 +373,12 @@ export function IssueDetailView({
                   </div>
                 </div>
               ) : issue.description ? (
-                <div className="group relative rounded-sm">
+                <div className="group relative">
                   <Markdown source={issue.description} />
                   <Button size="sm" variant="ghost" onClick={startDesc} className="mt-2">Edit description <Kbd>d</Kbd></Button>
                 </div>
               ) : (
-                <Button variant="secondary" onClick={startDesc} className="h-9 w-full border-dashed"><span className="w-full text-left text-ink-subtle">Add a description. What is wrong, and how will we know it is fixed?</span></Button>
+                <Button variant="secondary" onClick={startDesc} className="h-auto min-h-20 w-full justify-start border-dashed p-4"><span className="w-full text-left text-sm text-ink-subtle">Add a description. What is wrong, and how will we know it is fixed?</span></Button>
               )}
             </section>
 
@@ -480,8 +480,8 @@ export function IssueDetailView({
             </Section>
           </div>
 
-          <aside aria-label="Properties" className="lg:sticky lg:top-0 lg:self-start">
-            <h2 className="px-2 pb-1 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">Properties</h2>
+          <aside aria-label="Properties" className="border-t border-lining-faint pt-6 lg:sticky lg:top-0 lg:self-start lg:border-l lg:border-t-0 lg:pl-7 lg:pt-1">
+            <h2 className="px-2 pb-2 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">Properties</h2>
             <div className="space-y-0.5">
               <Button ref={stateBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickState(e.currentTarget, [like])} aria-label={`State: ${STATE_LABEL[issue.state]}. Change`}>
                 <span className={propRow}><StateGlyph state={issue.state} labelled={false} />{STATE_LABEL[issue.state]}<span className="ml-auto"><Kbd glyph="s" /></span></span>

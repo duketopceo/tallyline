@@ -109,7 +109,7 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
           close();
         }
       }}
-      className="fixed inset-y-0 right-0 z-40 flex w-[min(480px,100vw)] shrink-0 flex-col border-l border-lining-strong bg-surface-1 min-[1440px]:static min-[1440px]:z-auto min-[1440px]:w-[var(--peek-w)]"
+      className="fixed inset-y-0 right-0 z-40 flex w-[min(480px,100vw)] shrink-0 flex-col border-l border-lining-faint bg-surface-1 min-[1440px]:static min-[1440px]:z-auto min-[1440px]:w-[var(--peek-w)]"
     >
       <div
         role="separator"
@@ -128,12 +128,12 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
         }}
         className="absolute -left-1 top-0 hidden h-full w-2 cursor-col-resize hover:bg-accent/30 focus-visible:bg-accent/40 min-[1440px]:block"
       />
-      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-lining-faint px-4">
-        <span className="font-mono text-xs text-ink-muted">{issueKey}</span>
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-lining-faint px-5">
+        <span className="rounded-xs bg-surface-2 px-1.5 py-0.5 font-mono text-micro text-ink-muted">{issueKey}</span>
         <Link href={`/issues/${issueKey}`} className="ml-auto text-xs text-accent hover:text-accent-hover">Open full <Kbd>⏎</Kbd></Link>
         <IconButton size="sm" label="Close peek" icon={<IconX size={14} aria-hidden />} onClick={close} />
       </header>
-      <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto px-5 py-5">
         {error && <Notice tone="error" title={`Could not load ${issueKey}`}>Check your connection, then press Space to retry.</Notice>}
         {loading && !error && (
           <div role="status" aria-busy="true" aria-label="Loading issue" className="space-y-3">
@@ -159,14 +159,14 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
                     setEditing(false);
                   }
                 }}
-                className="h-auto! py-1 text-headline! font-semibold"
+                className="h-auto! py-1 text-2xl! font-semibold"
               />
             ) : (
-              <h2 className="text-headline font-semibold leading-snug">
-                <Button variant="ghost" onClick={() => setEditing(true)} title="Edit title (e)" className="h-auto! min-h-8 w-full whitespace-normal! py-1"><span className="w-full text-left text-headline font-semibold leading-snug text-ink">{issue.title}</span></Button>
+              <h2 className="text-2xl font-semibold leading-tight tracking-tight">
+                <Button variant="ghost" onClick={() => setEditing(true)} title="Edit title (e)" className="h-auto! min-h-8 w-full whitespace-normal! py-1"><span className="w-full text-left text-2xl font-semibold leading-tight tracking-tight text-ink">{issue.title}</span></Button>
               </h2>
             )}
-            <div className="mt-3 space-y-0.5">
+            <div className="mt-5 space-y-0.5">
               <Button variant="ghost" className="w-full" onClick={(e) => editors.pickState(e.currentTarget, [asLike])} aria-label={`State: ${STATE_LABEL[issue.state]}. Change (s)`}>
                 <span className={propRow}><StateGlyph state={issue.state} labelled={false} />{STATE_LABEL[issue.state]}<Kbd glyph="s" /></span>
               </Button>
@@ -191,7 +191,7 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
                 <Glint size={12} label={`Filed by agent ${creator}`} />Filed by {creator} via {issue.source}
               </p>
             )}
-            {issue.description && <p className="mt-4 max-w-[72ch] whitespace-pre-wrap text-body leading-relaxed text-ink-muted">{issue.description}</p>}
+            {issue.description && <p className="mt-5 max-w-[72ch] whitespace-pre-wrap text-sm leading-relaxed text-ink-muted">{issue.description}</p>}
             {lastSession && (
               <section className="mt-5 border-t border-lining-faint pt-3" aria-label="Latest agent session">
                 <div className="flex items-center gap-2 text-xs text-ink-muted">

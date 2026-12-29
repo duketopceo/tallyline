@@ -1,7 +1,7 @@
 ---
 version: 1.0.0
 name: tallyline-design-system
-description: "An operator-first console for following agents, on web and iPhone. Each project lands on one Follow screen that shows plan units, live runs, pull requests with CI, the roadmap phase and shipped versions, and a run that needs an answer is pinned at the top. The canvas is neutral near-black (#090909), true grey with no blue tint; a four-step surface ladder carries elevation; and every card, row, and panel wears a 1px metallic hairline — the 'silver lining' that carries the product's signature edge. The single chromatic accent is signal azure (#339fee), reserved for primary actions, links, focus, and the four-point glint glyph that marks agent provenance. Status is a fixed 4-color system (red / amber / green / neutral); blue is never a status color. Typography is Atkinson Hyperlegible Next for UI and Commit Mono for IDs, timestamps, code and numeric columns, tuned to 13px body density with 32–40px rows on pointer layouts and 44pt hit regions on touch. Motion is 120–180ms on one easing, for state changes only, with no springs. Depth comes from hairlines, not shadows. The lining is functional decoration: it is literally brightest where things go wrong, and a lit lining always ships with a recommended action."
+description: "An operator-first console for following agents, on web and iPhone. Each project lands on one Follow screen that shows plan units, live runs, pull requests with CI, the roadmap phase and shipped versions, and a run that needs an answer is pinned at the top. The Dispatch direction uses a warm graphite canvas (#090806) and warm chalk light surfaces (#f6f3ee); a four-step surface ladder carries elevation with fewer borders, and a single 1px silver lining marks only the edge that carries state or action. The single chromatic accent is signal azure (#339fee), reserved for primary actions, links, focus, and the four-point glint glyph that marks agent provenance. Status is a fixed 4-color system (red / amber / green / neutral); blue is never a status color. Typography is Atkinson Hyperlegible Next for UI and Commit Mono for IDs, timestamps, code and numeric columns, tuned to 13px body density with 32–40px rows on pointer layouts and 44pt hit regions on touch. Motion is 120–180ms on one easing, for state changes only, with no springs. Depth comes from hairlines, not shadows. The lining is functional decoration: it is literally brightest where things go wrong, and a lit lining always ships with a recommended action."
 
 colors:
   # --- Dark theme (default) ---
@@ -9,22 +9,22 @@ colors:
   accent-hover: "#59b5ff"
   accent-pressed: "#1c8fdd"
   accent-soft: "rgba(51,159,238,0.14)"
-  on-accent: "#090909"
-  ink: "#e5e5e5"
-  ink-muted: "#cacaca"
-  ink-subtle: "#9f9f9f"
-  ink-tertiary: "#949494"
-  ink-disabled: "#747474"
-  control: "#797979"
-  canvas: "#090909"
-  surface-1: "#0f0f0f"
-  surface-2: "#161616"
-  surface-3: "#1e1e1e"
-  surface-4: "#252525"
-  lining-faint: "#242424"
-  lining: "#434343"
-  lining-strong: "#797979"
-  lining-bright: "#d3d3d3"
+  on-accent: "#0b0907"
+  ink: "#e7e4e1"
+  ink-muted: "#cec9c3"
+  ink-subtle: "#a39d98"
+  ink-tertiary: "#98938e"
+  ink-disabled: "#77726d"
+  control: "#7d7873"
+  canvas: "#090806"
+  surface-1: "#110e0b"
+  surface-2: "#191511"
+  surface-3: "#221c16"
+  surface-4: "#2b231c"
+  lining-faint: "#27231f"
+  lining: "#46423d"
+  lining-strong: "#7d7873"
+  lining-bright: "#d7d1cc"
   status-urgent: "#f06a6a"
   status-attention: "#f59e0b"
   status-healthy: "#10b981"
@@ -34,24 +34,24 @@ colors:
   status-healthy-soft: "rgba(16,185,129,0.14)"
   status-neutral-soft: "rgba(156,163,175,0.14)"
   glint: "#339fee"
-  glint-silver: "#d3d3d3"
-  overlay: "rgba(1,1,1,0.72)"
-  scrim: "rgba(1,1,1,0.5)"
+  glint-silver: "#d7d1cc"
+  overlay: "rgba(2,1,1,0.72)"
+  scrim: "rgba(2,1,1,0.5)"
   # --- Light theme (inverse, secondary) ---
-  light-canvas: "#f5f5f5"
-  light-surface-1: "#ffffff"
-  light-surface-2: "#eeeeee"
-  light-surface-3: "#e7e7e7"
-  light-surface-4: "#e0e0e0"
-  light-ink: "#1a1a1a"
-  light-ink-muted: "#343434"
-  light-ink-subtle: "#535353"
-  light-lining-faint: "#dadada"
-  light-lining: "#afafaf"
-  light-lining-strong: "#747474"
-  light-lining-bright: "#2e2e2e"
-  light-accent: "#005fba"
-  light-accent-hover: "#0054a6"
+  light-canvas: "#f6f3ee"
+  light-surface-1: "#fffdfa"
+  light-surface-2: "#efece7"
+  light-surface-3: "#e8e5e0"
+  light-surface-4: "#e0ded9"
+  light-ink: "#1b1814"
+  light-ink-muted: "#393228"
+  light-ink-subtle: "#585147"
+  light-lining-faint: "#dfd8cb"
+  light-lining: "#b5ada1"
+  light-lining-strong: "#7a7267"
+  light-lining-bright: "#332c23"
+  light-accent: "#005eb7"
+  light-accent-hover: "#0053a3"
   light-status-urgent-ink: "#b91c1c"
   light-status-attention-ink: "#92400e"
   light-status-healthy-ink: "#036149"
@@ -366,12 +366,12 @@ components:
 
 tallyline is a self-hostable, agent-native issue tracker — humans and AI agents work the same board. The owner's main job in it is following agents: each project opens on one Follow screen (see Information Architecture and The Follow Screen). The mark is four tally strokes struck through by a signal-azure line — work counted, lined off. The interface concept is **the silver lining** — every card, row, and panel wears a 1px metallic hairline (`{colors.lining}` family), and that lining literally brightens (`{colors.lining-bright}`) wherever the system needs attention: a blocked issue, a failed agent run, a stale sync. Functional decoration — the lining is brightest where things go wrong.
 
-The default surface is a near-black operator console (`{colors.canvas}` #090909, neutral grey, no tint) built for density: 13px body, 36px rows, 8–12px in-row padding, one level of elevation maximum. The single chromatic accent is **signal azure** `{colors.accent}` (#339fee) — electric blue-azure at ~208° hue, deliberately a full cyan-step away from the indigo-lavender family common to this product category; it reads as "action," never as "status." Status is the fixed four-color system (`{colors.status-*}`), and blue is never a status color.
+The default surface is a warm graphite operator console (`{colors.canvas}` #090806, low-chroma warm tint) built for density: 13px body, 36px rows, 8–12px in-row padding, one level of elevation maximum. The Dispatch direction uses a warm chalk light theme (`#f6f3ee`), stronger type hierarchy, and fewer borders. The single chromatic accent is **signal azure** `{colors.accent}` (#339fee) — electric blue-azure at ~208° hue, deliberately a full cyan-step away from the indigo-lavender family common to this product category; it reads as "action," never as "status." Status is the fixed four-color system (`{colors.status-*}`), and blue is never a status color.
 
 The second signature is the **glint** — a four-point sparkle glyph (`{component.sparkle-glint}`) that means exactly one thing: *an agent touched this*. Agent-filed issue, agent comment, agent-shipped PR — the glint marks provenance. It is sparse by rule: never decorative, never animated, never a shimmer.
 
 **Key Characteristics:**
-- **Dark-first operator console** — near-black canvas, four-step surface ladder, one level of card elevation.
+- **Dark-first operator console** — warm graphite canvas, four-step surface ladder, one level of card elevation.
 - **The silver lining** — 1px metallic hairline on every container; `lining-bright` on attention states, always paired with a status color and a recommended action.
 - **Signal azure accent** — `{colors.accent}` only on primary actions, links, focus rings, and the glint. Nowhere else.
 - **Fixed 4-color status** — red `#f06a6a` urgent/blocked, amber `#f59e0b` attention/pending, green `#10b981` healthy/done, neutral `#9ca3af` inactive/archive. No fifth status color, ever.
@@ -386,29 +386,29 @@ The second signature is the **glint** — a four-point sparkle glyph (`{componen
 - **Azure Hover** (`{colors.accent-hover}` — `#59b5ff`): lighter azure — hovered primary CTA, hovered link.
 - **Azure Pressed** (`{colors.accent-pressed}` — `#1c8fdd`): pressed/active fill.
 - **Azure Soft** (`{colors.accent-soft}` — `rgba(51,159,238,0.14)`): translucent azure wash — selected row background, active nav item, "this thing is targeted" state.
-- **On Accent** (`{colors.on-accent}` — `#090909`): text/icons on azure fills — near-black, not white (azure at ~7.0:1 against near-black vs ~2.9:1 against white).
+- **On Accent** (`{colors.on-accent}` — `#0b0907`): text/icons on azure fills — warm near-black, not white (azure at ~6.9:1 against warm near-black vs ~2.9:1 against white).
 
 ### Surface (dark, default)
-- **Canvas** (`{colors.canvas}` — `#090909`): app background. Neutral near-black, no blue tint — never true `#000`.
-- **Surface 1** (`{colors.surface-1}` — `#0f0f0f`): cards, panels, inputs. The workhorse lift.
-- **Surface 2** (`{colors.surface-2}` — `#161616`): raised panels — command palette, popovers, hover-state fills.
-- **Surface 3** (`{colors.surface-3}` — `#1e1e1e`): nested insets — code blocks, quote panels, active palette rows.
-- **Surface 4** (`{colors.surface-4}` — `#252525`): deepest lift — pinned/sticky regions inside panels.
-- **Overlay** (`{colors.overlay}` — `rgba(1,1,1,0.72)`): scrim behind palette/dialogs.
+- **Canvas** (`{colors.canvas}` — `#090806`): app background. Warm graphite, never true `#000`.
+- **Surface 1** (`{colors.surface-1}` — `#110e0b`): cards, panels, inputs. The workhorse lift.
+- **Surface 2** (`{colors.surface-2}` — `#191511`): raised panels — command palette, popovers, hover-state fills.
+- **Surface 3** (`{colors.surface-3}` — `#221c16`): nested insets — code blocks, quote panels, active palette rows.
+- **Surface 4** (`{colors.surface-4}` — `#2b231c`): deepest lift — pinned/sticky regions inside panels.
+- **Overlay** (`{colors.overlay}` — `rgba(2,1,1,0.72)`): scrim behind palette/dialogs.
 
 ### The Silver Lining
 The lining is a separate border system from generic dividers. Generic dividers use `lining-faint`; the **lining** tokens are the signature edge.
 
-- **Lining Faint** (`{colors.lining-faint}` — `#242424`): inner table rules, row bottom borders, quiet separators. Structurally present, visually recessive.
-- **Lining** (`{colors.lining}` — `#434343`): the default 1px metallic hairline on every card, panel, input, and bordered button. Dull silver at rest — a neutral grey that reads as metal, not as a color.
-- **Lining Strong** (`{colors.lining-strong}` — `#797979`): hover/focus strengthening of the same edge; outer border of floating surfaces (palette, menus).
-- **Lining Bright** (`{colors.lining-bright}` — `#d3d3d3`): the lit lining. Bright silver — used ONLY when a surface enters an attention state (blocked, failed, overdue, conflict). The brightening is the decoration-as-signal: the edge of the thing that needs you literally shines. A `lining-bright` state is never naked — it always carries a status color (dot/pill) AND a recommended action (button or `Cmd+K` action).
+- **Lining Faint** (`{colors.lining-faint}` — `#27231f`): inner table rules, row bottom borders, quiet separators. Structurally present, visually recessive.
+- **Lining** (`{colors.lining}` — `#46423d`): the default 1px metallic hairline on every card, panel, input, and bordered button. Dull silver at rest — a warm grey that reads as metal, not as a color.
+- **Lining Strong** (`{colors.lining-strong}` — `#7d7873`): hover/focus strengthening of the same edge; outer border of floating surfaces (palette, menus).
+- **Lining Bright** (`{colors.lining-bright}` — `#d7d1cc`): the lit lining. Bright silver — used ONLY when a surface enters an attention state (blocked, failed, overdue, conflict). The brightening is the decoration-as-signal: the edge of the thing that needs you literally shines. A `lining-bright` state is never naked — it always carries a status color (dot/pill) AND a recommended action (button or `Cmd+K` action).
 
 ### Text
-- **Ink** (`{colors.ink}` — `#e5e5e5`): titles, emphasized body, selected states.
-- **Ink Muted** (`{colors.ink-muted}` — `#cacaca`): secondary text, palette row text.
-- **Ink Subtle** (`{colors.ink-subtle}` — `#9f9f9f`): metadata, timestamps, placeholders, unselected nav. ~7.5:1 on canvas, 5.8:1 on surface-4 — minimum for body text (floor 4.5:1).
-- **Ink Tertiary** (`{colors.ink-tertiary}` — `#949494`): footnotes, decorative-only text. 6.5:1 on canvas, 5.0:1 on surface-4 (floor 4.5:1). Disabled text uses `{colors.ink-disabled}` (floor 3:1, never the only signal).
+- **Ink** (`{colors.ink}` — `#e7e4e1`): titles, emphasized body, selected states.
+- **Ink Muted** (`{colors.ink-muted}` — `#cec9c3`): secondary text, palette row text.
+- **Ink Subtle** (`{colors.ink-subtle}` — `#a39d98`): metadata, timestamps, placeholders, unselected nav. ~7.5:1 on canvas — minimum for body text (floor 4.5:1).
+- **Ink Tertiary** (`{colors.ink-tertiary}` — `#98938e`): footnotes, decorative-only text. 6.6:1 on canvas (floor 4.5:1). Disabled text uses `{colors.ink-disabled}` (floor 3:1, never the only signal).
 
 ### Status — the fixed 4-color system
 Pinned values; do not author alternates for the dark theme (all four pass ≥4.5:1 as text on canvas).
@@ -427,11 +427,11 @@ Pinned values; do not author alternates for the dark theme (all four pass ≥4.5
 ### Inverse theme (light, secondary)
 A complete inverse set for documentation, emails, print-exported issues, and the optional light mode. Applied as a theme swap — token names map 1:1 with `light-` prefixes on values.
 
-- **Light Canvas** (`{colors.light-canvas}` — `#f5f5f5`): neutral off-white, not pure white.
-- **Light Surface 1–4** (`#ffffff` → `#eeeeee` → `#e7e7e7` → `#e0e0e0`): cards rise to white; insets sink a step darker.
-- **Light Ink** (`{colors.light-ink}` — `#1a1a1a`) / **Muted** (`#343434`) / **Subtle** (`#535353`).
-- **Light Lining** (`{colors.light-lining}` — `#afafaf`): the literal silver value — the resting hairline on light. **Strong** `#747474`; **Bright** `{colors.light-lining-bright}` `#2e2e2e` (on light, "lit" reads as darker-contrast silver).
-- **Light Accent** (`{colors.light-accent}` — `#005fba`): darkened azure, ~6.3:1 on white — the azure is hue-stable across themes, only lightness moves.
+- **Light Canvas** (`{colors.light-canvas}` — `#f6f3ee`): warm chalk, not pure white.
+- **Light Surface 1–4** (`#fffdfa` → `#efece7` → `#e8e5e0` → `#e0ded9`): cards rise to warm white; insets sink a step darker.
+- **Light Ink** (`{colors.light-ink}` — `#1b1814`) / **Muted** (`#393228`) / **Subtle** (`#585147`).
+- **Light Lining** (`{colors.light-lining}` — `#b5ada1`): warm silver — the resting hairline on light. **Faint** `#dfd8cb`; **Strong** `#7a7267`; **Bright** `{colors.light-lining-bright}` `#332c23` (on light, "lit" reads as darker-contrast silver).
+- **Light Accent** (`{colors.light-accent}` — `#005eb7`, hover `#0053a3`): contrast-clamped azure, ~6.3:1 on `#fffdfa` — hue-stable across themes; only lightness moves.
 - **Light status ink**: `#b91c1c` / `#92400e` / `#036149` / `#4b5563` for status text on light; the pinned 500-values remain the dot/indicator colors.
 
 ## Typography
@@ -784,7 +784,7 @@ The Control Kit section is the implementation contract. The entries below define
 
 
 ### Buttons
-- **`button-primary`** — azure CTA. `{colors.accent}` fill, `{colors.on-accent}` near-black label (azure fails 4.5:1 against white text; near-black reads ~7.0:1). 32px height, `{rounded.sm}`, padding 6px 12px. One per view region.
+- **`button-primary`** — azure CTA. `{colors.accent}` fill, `{colors.on-accent}` near-black label (azure fails 4.5:1 against white text; near-black reads ~6.9:1). 32px height, `{rounded.sm}`, padding 6px 12px. One per view region.
 - **`button-primary-hover` / `-pressed`** — `accent-hover` / `accent-pressed` fills.
 - **`button-secondary`** — transparent + 1px `{colors.lining}`; the default action in lists and cards.
 - **`button-ghost`** — borderless, `ink-subtle` text; toolbar/inline actions only.
@@ -1102,11 +1102,11 @@ Every UI pull request carries the nine-item checklist from the craft skill, tick
 
 Gaps that v1 closes are removed. These remain.
 
-- Light-theme status *dot* colors reuse the pinned 500-values; contrast on `#f5f5f5` (~3.4:1 for red) passes the 3:1 graphic floor but labels should use the `light-status-*-ink` set for text.
+- Light-theme status *dot* colors reuse the pinned 500-values; contrast on `#f6f3ee` (~3.4:1 for red) passes the 3:1 graphic floor but labels should use the `light-status-*-ink` set for text.
 - Board-view (Kanban) card anatomy inherits the hairline row contract; column virtualization and drag states are not yet specified.
 - Chart and dataviz palette for analytics views derives from status hues and neutral steps, never new chromatic colours. Chart styling is review-only (Enforcement Map).
 - Notification and email templates follow the light token set but are not componentized here.
-- `lining-bright` on the light theme (`#5f6879`) is darker-not-brighter; the semantic is "highest-contrast silver," and prose should describe it as *lit* regardless of direction.
+- `lining-bright` on the light theme (`#332c23`) is darker-not-brighter; the semantic is "highest-contrast silver," and prose should describe it as *lit* regardless of direction.
 - Existing screens still use azure for in-review and in-progress state (web `STATE_PILL` and `STATE_DOT`, iOS `StateGlyph`). Status is attention, per the Follow status table. The screen migrations (U9, U12) fix this.
 
 ## Component Signatures
@@ -1174,30 +1174,30 @@ Token commitments: see Colors and Typography above. Radius 8px cards, 14px overl
 | Hide empty board columns by default | Screenshot review; roadmap U10 | Layout | Six columns overflow at 1760 px; empty ones carry no information |
 | No `prefers-color-scheme` dependence in docs assets | Logo construction | Brand | Separate light and dark files avoid wrong-theme renders on GitHub |
 
-### Contrast audit (WCAG 2.x, recomputed 2026-10-31 from the generated neutral tokens above)
+### Contrast audit (WCAG 2.x, recomputed 2026-12-29 from the generated Dispatch tokens above)
 
 Thresholds: 4.5:1 text, 3:1 large text and UI components.
 
 | Pair | Ratio | Verdict |
 |---|---|---|
 | `ink` on `canvas` | 15.81 | pass |
-| `ink-muted` on `canvas` | 12.15 | pass |
-| `ink-subtle` on `canvas` / on `surface-2` | 7.52 / 6.84 | pass |
-| `ink-tertiary` on `canvas` | 6.56 | pass |
-| `accent` on `canvas` / on `surface-2` | 6.95 / 6.32 | pass |
-| `on-accent` on `accent` | 6.95 | pass |
-| `status-urgent` on `canvas` / on `surface-1` | 6.61 / 6.37 | pass |
-| `status-attention` on `canvas` | 9.27 | pass |
-| `status-healthy` on `canvas` | 7.85 | pass |
-| `status-neutral` on `canvas` | 7.84 | pass |
-| `lining-bright` on `canvas` | 13.30 | pass |
-| `lining-strong` on `canvas` | 4.57 | pass as control boundary |
+| `ink-muted` on `canvas` | 12.17 | pass |
+| `ink-subtle` on `canvas` / on `surface-2` | 7.47 / 6.77 | pass |
+| `ink-tertiary` on `canvas` | 6.58 | pass |
+| `accent` on `canvas` / on `surface-2` | 6.99 / 6.34 | pass |
+| `on-accent` on `accent` | 6.94 | pass |
+| `status-urgent` on `canvas` / on `surface-1` | 6.65 / 6.39 | pass |
+| `status-attention` on `canvas` | 9.32 | pass |
+| `status-healthy` on `canvas` | 7.89 | pass |
+| `status-neutral` on `canvas` | 7.89 | pass |
+| `lining-bright` on `canvas` | 13.23 | pass |
+| `lining-strong` on `canvas` | 4.58 | pass as control boundary |
 | `lining` on `canvas` | 2.01 | decorative only; fails as a control boundary |
-| light `ink` / `ink-muted` / `ink-subtle` on `light-canvas` | 15.96 / 11.42 / 7.06 | pass |
-| light `accent` on white | 6.28 | pass |
-| light status inks (urgent, attention, healthy, neutral) on `light-canvas` | 5.93 / 6.50 / 6.85 / 6.93 | pass |
-| light `lining` / `lining-strong` on `light-canvas` | 2.01 / 4.29 | `lining` fails as a control boundary; `lining-strong` passes |
-| light `lining-bright` on `light-canvas` | 12.46 | pass |
+| light `ink` / `ink-muted` / `ink-subtle` on `light-canvas` | 15.98 / 11.42 / 7.07 | pass |
+| light `accent` on white | 6.30 | pass |
+| light status inks (urgent, attention, healthy, neutral) on `light-canvas` | 5.85 / 6.41 / 6.75 / 6.83 | pass |
+| light `lining` / `lining-strong` on `light-canvas` | 2.01 / 4.28 | `lining` fails as a control boundary; `lining-strong` passes |
+| light `lining-bright` on `light-canvas` | 12.44 | pass |
 
 Findings to apply in code (not changed in this pass): control and input borders must use
 `lining-strong` in dark and `light-lining-bright` in light; `lining` and `lining-faint` stay
@@ -1239,3 +1239,15 @@ and the glint reads at 16px; priority text is coloured but unlabelled by shape; 
 uppercase mono for every entry, which hurts scanning against the sentence-case rule under Voice; the
 "group by cycle" control at the top right is plain text with no affordance. These are inputs to
 roadmap unit U10.
+
+## Dispatch direction (2026-12-29)
+
+Dispatch supersedes the Silver Lining surface palette while keeping its interaction rules.
+The dark theme is warm graphite (`base` OKLCH 0.16 / 0.006 / 65) and the light theme is warm
+chalk (0.965 / 0.012 / 80); `hc-dark` keeps the warm hue at 0.13 / 0.006 / 65. Surfaces stay
+low-chroma so ink, status and signal azure remain the signal.
+
+Interface changes: a taller editorial page header, fewer container borders, borderless cards
+with a 2px left rail for cursor and attention, a four-step surface ladder for elevation,
+and Atkinson Hyperlegible Next as the primary UI face. Keyboard model, routes and contrast
+floors are unchanged. Historical sections below keep their original dates and values.

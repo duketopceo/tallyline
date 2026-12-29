@@ -35,7 +35,7 @@ export function IconButton({
         data-size={size}
         onClick={disabled ? undefined : onClick}
         className={cx(
-          "inline-flex shrink-0 items-center justify-center rounded-sm text-ink-subtle hover:bg-surface-1 hover:text-ink active:bg-surface-2",
+          "inline-flex shrink-0 items-center justify-center rounded-sm text-ink-subtle hover:bg-surface-2 hover:text-ink active:bg-surface-3",
           "aria-disabled:pointer-events-none aria-disabled:text-ink-disabled",
           size === "sm" ? "size-7" : "size-8",
           TOUCH_HIT,

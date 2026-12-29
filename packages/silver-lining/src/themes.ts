@@ -20,27 +20,28 @@ export type ThemeId = (typeof THEME_IDS)[number];
 
 /**
  * Shipped theme definitions. Status colours are fixed per theme (section 5).
- * Bases are neutral (c = 0): surfaces, linings and ink are true greys, with no
- * hue bias in any shipped theme. `base.h` is irrelevant at c = 0.
+ * Dispatch: dark surfaces are warm graphite and light surfaces are warm chalk,
+ * not true greys. The chroma stays low so ink and status colours remain the
+ * signal; `base.h` sets the hue direction of that warmth.
  */
 export const THEME_INPUTS: Record<ThemeId, ThemeInput> = {
   dark: {
     mode: "dark",
-    base: { l: 0.16, c: 0, h: 0 },
+    base: { l: 0.16, c: 0.006, h: 65 },
     accent: azure(ACCENT_AZURE.dark),
     contrast: 30,
     status: { urgent: "#f06a6a", attention: "#f59e0b", healthy: "#10b981", neutral: "#9ca3af" },
   },
   light: {
     mode: "light",
-    base: { l: 0.97, c: 0, h: 0 },
+    base: { l: 0.965, c: 0.012, h: 80 },
     accent: azure(ACCENT_AZURE.light),
     contrast: 30,
     status: { urgent: "#b91c1c", attention: "#92400e", healthy: "#036149", neutral: "#4b5563" },
   },
   "hc-dark": {
     mode: "dark",
-    base: { l: 0.13, c: 0, h: 0 },
+    base: { l: 0.13, c: 0.006, h: 65 },
     accent: { l: 0.76, c: 0.14, h: 240 },
     contrast: 70,
     status: { urgent: "#ff8a8a", attention: "#fbbf24", healthy: "#34d399", neutral: "#cbd5e1" },
