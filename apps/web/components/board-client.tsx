@@ -237,10 +237,9 @@ export function BoardClient({ issues }: { issues: ListIssue[] }) {
   }
 
   const like = (i: ListIssue): IssueLike => ({ ...i, assigneeType: i.assigneeType ?? null, assigneeId: i.assigneeId ?? null });
-  const anchor = () => document.querySelector<HTMLElement>(`[data-board-card="${cur?.key}"]`) ?? scroller.current!;
   const act = useCallback((id: string) => {
     if (!cur) return;
-    const a = anchor();
+    const a = document.querySelector<HTMLElement>(`[data-board-card="${cur?.key}"]`) ?? scroller.current!;
     if (id === "state") editors.pickState(a, [like(cur)]);
     else if (id === "priority") editors.pickPriority(a, [like(cur)]);
     else if (id === "assignee") editors.pickAssignee(a, [like(cur)]);

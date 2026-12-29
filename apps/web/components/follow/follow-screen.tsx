@@ -88,6 +88,8 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
   const seenPinned = useRef<Set<string> | null>(null);
   const coreRef = useRef(core);
   coreRef.current = core;
+  // stable per url; destructured so the stream effect does not depend on the whole feed
+  const reloadCi = ci.reload;
 
   const { sel, rewrite } = readSelection(params);
   const selRef = useRef<Sel | null>(sel);
@@ -119,15 +121,14 @@ export function FollowScreen({ projectId, projectName, canAdmin }: { projectId: 
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         coreRef.current.reload();
-        ci.reload();
+        reloadCi();
       }, REFETCH_DEBOUNCE_MS);
     });
     return () => {
       off();
       if (timer) clearTimeout(timer);
     };
-    // ci.reload is stable per url
-  }, [subscribe, projectId, ci.reload]);
+  }, [subscribe, projectId, reloadCi]);
 
   // a newly pinned run is announced once; the first read only records what is already pinned
   useEffect(() => {
