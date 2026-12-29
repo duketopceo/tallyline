@@ -6,7 +6,7 @@
   "mcpServers": {
     "tallyline": {
       "command": "npx",
-      "args": ["-y", "@tallyline/mcp-server"]
+      "args": ["-y", "@duketopceo/tallyline-mcp-server"]
     }
   },
   "settings": [

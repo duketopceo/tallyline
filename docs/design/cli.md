@@ -88,6 +88,6 @@ mark is approved.
 environment script and a [vhs](https://github.com/charmbracelet/vhs) tape.
 
 ```sh
-pnpm --filter @tallyline/cli build
+pnpm --filter @duketopceo/tallyline-cli build
 cd tools/cli/docs/demo && vhs demo.tape   # writes demo.gif
 ```

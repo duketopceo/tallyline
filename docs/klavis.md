@@ -37,7 +37,7 @@ request.
 docker compose -f docker-compose.selfhost.yml --profile mcp up -d
 # → POST http://localhost:3101/mcp  (proxies to api:4000 inside the stack)
 
-# or bare (from the repo root, after pnpm --filter @tallyline/mcp-server build):
+# or bare (from the repo root, after pnpm --filter @duketopceo/tallyline-mcp-server build):
 TALLYLINE_API_URL=https://api.example.com \
   node apps/mcp-server/dist/index.js --http=3101
 ```

@@ -1,5 +1,5 @@
 {
-  "name": "@tallyline/cli",
+  "name": "@duketopceo/tallyline-cli",
   "version": "2.0.0",
   "description": "Tallyline CLI: work the issue board from the terminal or an agent",
   "keywords": [
@@ -31,7 +31,7 @@
   },
   "devDependencies": {
     "@clack/prompts": "1.8.1",
-    "@tallyline/mcp-server": "workspace:*",
+    "@duketopceo/tallyline-mcp-server": "workspace:*",
     "@tallyline/types": "workspace:*",
     "esbuild": "^0.25.0",
     "tsx": "^4.23.15",

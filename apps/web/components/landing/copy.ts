@@ -90,7 +90,7 @@ export const FAQ: readonly FaqItem[] = [
   },
   {
     q: "Is self-hosting really free?",
-    a: "Yes. Self-hosting under AGPL-3.0 costs nothing and has no seat, workspace, agent, or run limits. Run it with npx @tallyline/cli setup or Docker Compose and keep your issues in your own Postgres database.",
+    a: "Yes. Self-hosting under AGPL-3.0 costs nothing and has no seat, workspace, agent, or run limits. Run it with npx @duketopceo/tallyline-cli setup or Docker Compose and keep your issues in your own Postgres database.",
   },
   {
     q: "How do coding agents connect to Tallyline?",
