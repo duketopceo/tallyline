@@ -1,7 +1,16 @@
+import reactHooks from "eslint-plugin-react-hooks";
 import base from "../../eslint.config.mjs";
 
 export default [
   ...base,
+  {
+    files: ["components/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
+    plugins: { "react-hooks": reactHooks },
+    rules: {
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
+    },
+  },
   {
     files: ["components/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
     ignores: ["components/app/icons.ts"],
