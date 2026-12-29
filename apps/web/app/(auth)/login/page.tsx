@@ -28,7 +28,7 @@ const ERROR_COPY: Record<string, string> = {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen" />}>
+    <Suspense fallback={<div className="min-h-screen bg-canvas text-ink" />}>
       <LoginInner />
     </Suspense>
   );
@@ -103,14 +103,16 @@ function LoginInner() {
   const apple = methods?.providers.find((p) => p.type === "apple") ?? null;
   const otherProviders = methods?.providers.filter((p) => p.type !== "apple") ?? [];
   return (
-    <div className="grid min-h-screen lg:grid-cols-[minmax(420px,520px)_1fr]">
-      <main className="flex flex-col justify-center px-6 py-10 sm:px-12">
-        <div className="mx-auto w-full max-w-sm">
+    <div className="grid min-h-screen bg-canvas text-ink lg:grid-cols-[minmax(420px,520px)_1fr]">
+      <main className="relative flex flex-col justify-center overflow-hidden px-6 py-10 sm:px-12">
+        <div aria-hidden className="sl-ambient-bloom pointer-events-none absolute inset-0" />
+        <div className="relative mx-auto w-full max-w-sm">
           <Link href="/" className="flex items-center gap-2" aria-label="Tallyline home">
             <TallyMark size={28} />
-            <span className="text-headline font-semibold">tallyline</span>
+            <span className="font-display text-headline font-semibold">tallyline</span>
           </Link>
-          <h1 className="mt-8 text-2xl font-semibold">Sign in</h1>
+          <div aria-hidden className="mt-8 h-1.5 w-24 border-x-4 border-b-2 border-accent" />
+          <h1 className="mt-4 flex h-8 items-center font-display text-2xl font-semibold leading-none">Sign in</h1>
           <p className="mt-1 text-body text-ink-muted">One board for you and your agents.</p>
 
           {notice && (
@@ -185,13 +187,16 @@ function LoginInner() {
         </div>
       </main>
       <aside aria-hidden className="relative hidden overflow-hidden border-l border-lining-faint bg-surface-1 lg:block">
-        <div className="absolute left-12 right-0 top-1/2 -translate-y-1/2">
-          <p className="max-w-md pr-12 text-headline font-semibold">Agents are teammates here: identities, sessions and a review queue.</p>
-          <div className="mt-6 overflow-hidden rounded-l-lg border border-r-0 border-lining-strong">
-            <picture>
-              <source media="(prefers-color-scheme: light)" srcSet="/landing/review-light.webp" />
-              <img src="/landing/review-dark.webp" alt="" width={1280} height={800} decoding="async" className="block h-auto w-full" />
-            </picture>
+        <div className="sl-ambient-bloom pointer-events-none absolute inset-0" />
+        <div className="relative flex h-full items-center">
+          <div className="w-full pl-12 pr-10">
+            <p className="max-w-md font-display text-headline font-semibold">Agents are teammates here: identities, sessions and a review queue.</p>
+            <div className="sl-glass-overlay sl-bezel-deco mt-6 overflow-hidden rounded-md p-2">
+              <picture>
+                <source media="(prefers-color-scheme: light)" srcSet="/landing/review-light.webp" />
+                <img src="/landing/review-dark.webp" alt="" width={1280} height={800} decoding="async" className="block h-auto w-full rounded-sm" />
+              </picture>
+            </div>
           </div>
         </div>
       </aside>

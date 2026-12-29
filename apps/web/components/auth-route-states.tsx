@@ -5,8 +5,10 @@ import { Skeleton, SkeletonRegion } from "@tallyline/silver-lining/react";
 
 export function AuthSkeleton({ label, fields = 2 }: { label: string; fields?: number }) {
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm rounded-sm border border-lining bg-surface-1 p-6">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-canvas px-4 py-10 text-ink">
+      <div aria-hidden className="sl-ambient-bloom pointer-events-none absolute inset-0" />
+      <div className="sl-glass-overlay sl-bezel-deco relative w-full max-w-sm overflow-hidden rounded-md p-6">
+        <div aria-hidden className="mx-auto mb-4 h-1.5 w-24 border-x-4 border-b-2 border-accent" />
         <SkeletonRegion label={label}>
           <div className="flex items-center gap-2">
             <Skeleton shape="circle" className="size-6" />

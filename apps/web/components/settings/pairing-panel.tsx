@@ -41,6 +41,7 @@ export function PairingPanel() {
     <div className="max-w-xl p-4">
       <Section
         id="pair-phone"
+        className="sl-bezel-deco rounded-sm bg-surface-1 p-4"
         title="Pair a phone"
         hint="Create a single-use code, then scan the code below or type it in the Tallyline app on your phone. It expires after five minutes."
       >

@@ -98,6 +98,13 @@ test.describe("logged out", () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), p).toBe(true);
       }
     });
+    test("login: submit button holds its box across hydration on a phone", async ({ page }) => {
+      await page.goto("/login");
+      const submit = page.getByRole("button", { name: "Sign in" });
+      const before = await submit.boundingBox();
+      await page.waitForLoadState("networkidle");
+      expect(await submit.boundingBox()).toEqual(before);
+    });
   });
 });
 

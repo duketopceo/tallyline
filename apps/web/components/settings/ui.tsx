@@ -99,7 +99,7 @@ export function SecretReveal({
     <div
       role="status"
       aria-label={`${label} created`}
-      className="mt-4 rounded-md border border-l-4 border-lining-bright border-l-attention bg-surface-2 p-4"
+      className="mt-4 rounded-md border-x-4 border-y-2 border-attention bg-surface-2 p-4"
     >
       <p className="text-sm font-medium text-ink">
         Copy this {label} now. It is shown once and cannot be retrieved later.
@@ -140,7 +140,7 @@ export function ScopePicker({
   const write = value.includes("write");
   return (
     <fieldset className="mt-4">
-      <legend className="text-xs text-ink-subtle">Scopes</legend>
+      <legend className="font-mono text-micro uppercase tracking-[0.4px] text-ink-subtle">Scopes</legend>
       <Checkbox
         name={`${name}-read`}
         checked
@@ -236,7 +236,7 @@ export function ErrorLine({ message }: { message: string | null }) {
   return (
     <p
       role="alert"
-      className="mb-3 rounded-sm border border-lining-bright px-3 py-2 text-sm text-urgent"
+      className="mb-3 rounded-sm border-x-2 border-y border-urgent bg-surface-1 px-3 py-2 text-sm text-urgent"
     >
       {message}
     </p>

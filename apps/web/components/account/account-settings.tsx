@@ -65,7 +65,7 @@ export function AccountSettings({
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 p-4">
-      <Section title="Profile">
+      <Section title="Profile" className="sl-bezel-deco rounded-sm bg-surface-1 p-4">
         <dl className="mt-3 grid grid-cols-[96px_1fr] gap-y-2 text-body">
           <dt className="text-ink-subtle">Name</dt>
           <dd className="text-ink">{name}</dd>
@@ -114,6 +114,7 @@ export function AccountSettings({
       <Section
         title="Your data"
         hint="One JSON file with your profile, memberships, tokens (names only), views, the issues and comments you wrote, and your security log."
+        className="sl-bezel-deco rounded-sm bg-surface-1 p-4"
       >
         <a href="/api/account/export" download className={`${buttonClass()} mt-4`}>
           Download my data
@@ -121,7 +122,7 @@ export function AccountSettings({
       </Section>
 
       {isInstanceAdmin && (
-        <Section title="Dev inbox" hint="With the log mail transport, outgoing mail is captured here instead of sent.">
+        <Section title="Dev inbox" hint="With the log mail transport, outgoing mail is captured here instead of sent." className="sl-bezel-deco rounded-sm bg-surface-1 p-4">
           <Link href="/settings/dev-inbox" className={`${buttonClass()} mt-4`}>
             Open dev inbox
           </Link>
@@ -131,6 +132,7 @@ export function AccountSettings({
       <Section
         title="Delete account"
         tone="danger"
+        className="sl-bezel-deco rounded-sm bg-surface-1 p-4"
         hint={
           <>
             Deletes you, your sessions, personal access tokens and saved views right away. This cannot be undone.

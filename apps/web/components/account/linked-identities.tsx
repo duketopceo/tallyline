@@ -53,7 +53,7 @@ export function LinkedIdentities() {
   }
 
   return (
-    <Section title="Sign-in methods" hint="Providers you can sign in with. You always keep at least one.">
+    <Section title="Sign-in methods" hint="Providers you can sign in with. You always keep at least one." className="sl-bezel-deco rounded-sm bg-surface-1 p-4">
       {rows === null && error ? (
         <div className="mt-3">
           <ErrorState title="Could not load your sign-in methods" reason={error} onRetry={() => void load()} />

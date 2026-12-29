@@ -112,6 +112,7 @@ export function TokensPanel({ canAdmin }: { canAdmin: boolean }) {
     <div className="grid gap-6 p-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
       <Section
         id="new-token"
+        className="sl-bezel-deco h-fit rounded-sm bg-surface-1 p-4"
         title="New personal access token"
         hint="Acts as you, in this workspace, for scripts and CLIs. Prefer an agent key for automation that should be attributed to an agent."
       >
@@ -146,7 +147,7 @@ export function TokensPanel({ canAdmin }: { canAdmin: boolean }) {
         )}
       </Section>
 
-      <Section id="your-tokens" title="Your tokens">
+      <Section id="your-tokens" title="Your tokens" className="sl-bezel-deco min-w-0 rounded-sm bg-surface-1 p-4">
         {!canAdmin && <ErrorLine message={error} />}
         {tokens === null ? (
           <div className="mt-3">
