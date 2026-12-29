@@ -65,17 +65,32 @@ test.describe("@design-gate probes catch what they claim to", () => {
     expect(await probeClipping(page)).toEqual([]);
   });
 
+  async function useAllTokenFaces(page: Page) {
+    await page.evaluate(() => {
+      for (const variable of ["--font-display", "--font-mono"]) {
+        const sample = document.createElement("p");
+        sample.textContent = "font probe";
+        sample.style.fontFamily = `var(${variable})`;
+        document.body.append(sample);
+      }
+    });
+  }
+
   test("fonts fail when the token faces are blocked", async ({ page }) => {
     await page.route(/\.woff2?(\?.*)?$/, (route) => route.abort());
     await page.goto("/login");
     await page.waitForLoadState("networkidle");
-    const blocked = await probeFonts(page);
-    expect(blocked.join("\n")).toContain(FONT_FAMILIES.sans);
+    await useAllTokenFaces(page);
+    const blocked = (await probeFonts(page)).join("\n");
+    expect(blocked).toContain(FONT_FAMILIES.sans);
+    expect(blocked).toContain(FONT_FAMILIES.display);
+    expect(blocked).toContain(FONT_FAMILIES.mono);
   });
 
   test("fonts pass when the token faces load", async ({ page }) => {
     await page.goto("/login");
     await page.waitForLoadState("networkidle");
+    await useAllTokenFaces(page);
     expect(await probeFonts(page)).toEqual([]);
   });
 

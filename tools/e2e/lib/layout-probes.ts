@@ -13,7 +13,11 @@ import { PROBE_NAMES, type ProbeName, type ProbeResult } from "./describe-failur
 export const PROBES = PROBE_NAMES;
 export type { ProbeName, ProbeResult };
 
-export const FONT_FAMILIES = { sans: "Atkinson Hyperlegible Next", mono: "Commit Mono" } as const;
+export const FONT_FAMILIES = {
+  display: "Syne Variable",
+  sans: "Plus Jakarta Sans Variable",
+  mono: "JetBrains Mono Variable",
+} as const;
 export const MAX_ROW_PX = 40;
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -83,7 +87,7 @@ export async function probeClipping(page: Page): Promise<string[]> {
  */
 export async function probeFonts(page: Page): Promise<string[]> {
   return page.evaluate(
-    async ({ sans, mono }) => {
+    async ({ display, sans, mono }) => {
       await document.fonts.ready;
       const faces = Array.from(document.fonts);
       const statusOf = (family: string) => {
@@ -103,13 +107,17 @@ export async function probeFonts(page: Page): Promise<string[]> {
       const out: string[] = [];
       const sansBad = statusOf(sans);
       if (sansBad) out.push(`${sans} not loaded: ${sansBad}`);
+      if (used(display)) {
+        const displayBad = statusOf(display);
+        if (displayBad) out.push(`${display} not loaded: ${displayBad}`);
+      }
       if (used(mono)) {
         const monoBad = statusOf(mono);
         if (monoBad) out.push(`${mono} not loaded: ${monoBad}`);
       }
       return out;
     },
-    { sans: FONT_FAMILIES.sans, mono: FONT_FAMILIES.mono },
+    { display: FONT_FAMILIES.display, sans: FONT_FAMILIES.sans, mono: FONT_FAMILIES.mono },
   );
 }
 
