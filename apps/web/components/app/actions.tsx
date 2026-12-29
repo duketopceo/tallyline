@@ -47,10 +47,14 @@ export function useRegisterActions(owner: string, list: Omit<Action, "run">[], r
   const reg = useContext(Ctx);
   const runRef = useRef(run);
   runRef.current = run;
+  // a ref keeps registration from re-running on every registry update; it would loop
+  const regRef = useRef(reg);
+  regRef.current = reg;
   const sig = JSON.stringify(list);
   useEffect(() => {
-    if (!reg) return;
-    reg.register(owner, (JSON.parse(sig) as Omit<Action, "run">[]).map((a) => ({ ...a, run: () => runRef.current(a.id) })));
-    return () => reg.unregister(owner);
+    const registry = regRef.current;
+    if (!registry) return;
+    registry.register(owner, (JSON.parse(sig) as Omit<Action, "run">[]).map((a) => ({ ...a, run: () => runRef.current(a.id) })));
+    return () => registry.unregister(owner);
   }, [owner, sig]);
 }

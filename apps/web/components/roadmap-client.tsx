@@ -304,7 +304,7 @@ export function RoadmapClient({
     }
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [cursor, rows, toggleRow]);
+  }, [cursor, rows, toggleRow, router]);
 
   useEffect(() => {
     listRef.current

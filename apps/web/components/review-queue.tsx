@@ -50,14 +50,15 @@ export function ReviewQueue({ queue }: { queue: QueueRow[] }) {
   // oldest first: the person waiting longest is at the top
   const rows = useMemo(() => [...queue].filter((r) => !gone.has(r.key)).sort((a, b) => a.sessionAt.localeCompare(b.sessionAt)), [queue, gone]);
   const cur = rows[Math.min(cursor, rows.length - 1)];
+  const curKey = cur?.key;
 
   useEffect(() => { if (cursor > rows.length - 1) setCursor(Math.max(0, rows.length - 1)); }, [rows.length, cursor]);
 
   useEffect(() => {
-    if (!cur) return;
+    if (!curKey) return;
     setSendBack(false);
     setNote("");
-    const hit = cache.current.get(cur.key);
+    const hit = cache.current.get(curKey);
     setEvidence(hit ?? null);
     const ac = new AbortController();
     void (async () => {
@@ -65,10 +66,10 @@ export function ReviewQueue({ queue }: { queue: QueueRow[] }) {
         try { const r = await fetch(p, { signal: ac.signal, cache: "no-store" }); return r.ok ? ((await r.json()) as T) : null; } catch { return null; }
       };
       const [issue, comments, sessions, events] = await Promise.all([
-        get<{ description: string | null }>(`/api/issues/${cur.key}`),
-        get<{ comments: { body: string; actorType: string; createdAt: string }[] }>(`/api/issues/${cur.key}/comments`),
-        get<{ sessions: Session[] }>(`/api/issues/${cur.key}/sessions`),
-        get<{ events: { action: string; after: { dispatchId?: string; branch?: string; pr?: string; reason?: string } | null }[] }>(`/api/issues/${cur.key}/events`),
+        get<{ description: string | null }>(`/api/issues/${curKey}`),
+        get<{ comments: { body: string; actorType: string; createdAt: string }[] }>(`/api/issues/${curKey}/comments`),
+        get<{ sessions: Session[] }>(`/api/issues/${curKey}/sessions`),
+        get<{ events: { action: string; after: { dispatchId?: string; branch?: string; pr?: string; reason?: string } | null }[] }>(`/api/issues/${curKey}/events`),
       ]);
       if (ac.signal.aborted) return;
       const lastAgent = [...(comments?.comments ?? [])].reverse().find((c) => c.actorType === "agent");
@@ -78,11 +79,11 @@ export function ReviewQueue({ queue }: { queue: QueueRow[] }) {
         if (a?.dispatchId && (e.action === "dispatch_completed" || e.action === "dispatch_failed")) outcomes[a.dispatchId] = { ...(a.branch ? { branch: a.branch } : {}), ...(a.pr ? { pr: a.pr } : {}), ...(a.reason ? { reason: a.reason } : {}) };
       }
       const ev: Evidence = { description: issue?.description ?? null, summary: lastAgent ? { body: lastAgent.body, at: lastAgent.createdAt } : null, sessions: sessions?.sessions ?? [], outcomes };
-      cache.current.set(cur.key, ev);
+      cache.current.set(curKey, ev);
       setEvidence(ev);
     })();
     return () => ac.abort();
-  }, [cur?.key]);
+  }, [curKey]);
 
   const decide = useCallback(
     (targets: QueueRow[], action: "approve" | "send_back", feedback?: string) => {
