@@ -55,12 +55,15 @@ export function FilterBar({ title, count, hint, dims, display: showDisplay = tru
     startTransition(() => router.replace(`${pathname}${qs.size ? `?${qs.toString()}` : ""}`, { scroll: false }));
   };
 
+  const goRef = useRef(go);
+  goRef.current = go;
+
   useEffect(() => setQ(filters.q ?? ""), [filters.q]);
   useEffect(() => {
     if (q === (filters.q ?? "")) return;
-    const t = setTimeout(() => go({ q: q || null }), 250);
+    const t = setTimeout(() => goRef.current({ q: q || null }), 250);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, filters.q]);
 
   const valueOptions = (dim: Dim): PickerOption[] => {
     switch (dim) {
@@ -98,6 +101,8 @@ export function FilterBar({ title, count, hint, dims, display: showDisplay = tru
 
   const addFilter = (anchor: HTMLElement) =>
     picker.open({ anchor, title: "Add filter", options: DIMS.filter(([d]) => !dims || dims.includes(d)).map(([id, label]) => ({ id, label })), onSelect: (id) => setTimeout(() => openValues(anchor, id as Dim), 0) });
+  const addFilterRef = useRef(addFilter);
+  addFilterRef.current = addFilter;
 
   const display = (anchor: HTMLElement) =>
     picker.open({
@@ -141,11 +146,11 @@ export function FilterBar({ title, count, hint, dims, display: showDisplay = tru
       if (t instanceof HTMLElement && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
       if (document.querySelector('[role="dialog"]')) return;
       if (e.key === "/") { e.preventDefault(); searchRef.current?.focus(); }
-      else if (e.key === "f" && filterBtn.current) { e.preventDefault(); addFilter(filterBtn.current); }
+      else if (e.key === "f" && filterBtn.current) { e.preventDefault(); addFilterRef.current(filterBtn.current); }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [filters]);
+  }, []);
 
   const nameOf = (dim: Dim, id: string): string => {
     if (dim === "assignee") return ({ me: "Me", none: "Unassigned", agent: "Any agent", human: "Any human" } as Record<string, string>)[id] ?? valueOptions("assignee").find((o) => o.id === id)?.label ?? id;

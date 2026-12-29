@@ -24,7 +24,7 @@ export function GET() {
     "## Self-Host Quickstart",
     "",
     "```bash",
-    "npx @tallyline/cli setup",
+    "npx @duketopceo/tallyline-cli setup",
     "```",
     "",
     "Or with Docker Compose:",

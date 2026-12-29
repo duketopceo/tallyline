@@ -1,26 +1,29 @@
 # Releasing the npm packages
 
-`@tallyline/mcp-server` and `@tallyline/cli` publish from
-`.github/workflows/publish.yml` when a `v*` tag is pushed, with npm provenance.
+`@duketopceo/tallyline-mcp-server` and `@duketopceo/tallyline-cli` publish from
+`.github/workflows/publish.yml` when a `v*` tag is pushed, or by manual
+`workflow_dispatch` from the branch being released, with npm provenance.
 
 One-time owner steps (not done by the repo):
 
-1. Create the `tallyline` npm org/scope (or claim the scope with a user) and
-   confirm `@tallyline/mcp-server` and `@tallyline/cli` are free.
+1. The packages publish under the `@duketopceo` npm org. Do not use `@tallyline`;
+   that scope belongs to another company on npm. Confirm both new names are free.
 2. Preferred: after the first publish, configure each package's npm
    "Trusted Publisher" (GitHub repo `duketopceo/tallyline`, workflow
    `publish.yml`, environment `npm`). The first publish of a new package needs a token.
-3. First publish: create a granular automation token limited to the
-   `@tallyline` scope, store it as the `NPM_TOKEN` secret of a GitHub
+3. First publish: create a granular automation token with publish access to
+   the `@duketopceo` scope, store it as the `NPM_TOKEN` secret of a GitHub
    environment named `npm` (add required reviewers), then delete it once trusted
    publishing works.
 4. Bump `version` in both `package.json` files plus `VERSION` in
-   `tools/cli/src/cli.ts` and `SERVER_INFO` in `apps/mcp-server/src/server.ts`,
-   merge, then `git tag vX.Y.Z && git push origin vX.Y.Z`. The workflow fails if
-   the tag and package versions differ.
+   `tools/cli/src/version.ts` and `SERVER_INFO` in `apps/mcp-server/src/server.ts`,
+   merge, then `git tag vX.Y.Z && git push origin vX.Y.Z` (or run the publish
+   workflow by hand from `main`). The workflow fails if the tag and package
+   versions differ, and the manual run takes the version from
+   `apps/mcp-server/package.json`.
 
-Check after release: `npm view @tallyline/mcp-server dist.attestations.url` and
-`npx -y @tallyline/mcp-server --help`.
+Check after release: `npm view @duketopceo/tallyline-mcp-server dist.attestations.url` and
+`npx -y @duketopceo/tallyline-mcp-server --help`.
 
 ## Images, installer and one-click deploy (stage S2)
 
@@ -34,7 +37,7 @@ Check after release: `npm view @tallyline/mcp-server dist.attestations.url` and
   until pinned. After the npm publish succeeds, run `tools/install/pin.sh X.Y.Z`
   (it downloads the published tarball, writes the version and its SHA-512 into the
   script) and commit the result. Do not host `install.sh` anywhere before it is pinned
-  and `@tallyline/cli@X.Y.Z` is confirmed on npm (`npm view @tallyline/cli version`).
+  and `@duketopceo/tallyline-cli@X.Y.Z` is confirmed on npm (`npm view @duketopceo/tallyline-cli version`).
 - **Homebrew and single-file binaries.** Not shipped yet: needs a tap repository
   and a binary spike (Node single-executable vs bun compile on macOS arm64/x64 and
   Linux x64/arm64). The npm route above is the supported one meanwhile.

@@ -16,7 +16,7 @@ RUN pnpm install --frozen-lockfile --filter @tallyline/api...
 COPY packages/types packages/types
 COPY apps/mcp-server apps/mcp-server
 COPY apps/api apps/api
-RUN pnpm --filter @tallyline/types build && pnpm --filter @tallyline/mcp-server build && pnpm --filter @tallyline/api build
+RUN pnpm --filter @tallyline/types build && pnpm --filter @duketopceo/tallyline-mcp-server build && pnpm --filter @tallyline/api build
 RUN pnpm deploy --legacy --filter @tallyline/api --prod /out
 
 FROM node:22-alpine@sha256:ea11b74b986d520137cdef9a5346e447a00f275ecc4abc0055b7151226231e09 AS run

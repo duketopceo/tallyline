@@ -1,6 +1,6 @@
 # Tallyline plugin for coding agents
 
-Bundles the Tallyline MCP server (`@tallyline/mcp-server`, launched with `npx`),
+Bundles the Tallyline MCP server (`@duketopceo/tallyline-mcp-server`, launched with `npx`),
 the `tallyline` agent skill and, for Claude Code, session hooks.
 
 ```
@@ -12,7 +12,7 @@ Claude Code prompts for the API URL, workspace slug and an agent key
 (`tly_agt_*`). The key is marked sensitive and kept in the system credential
 store; nothing secret ships in this package.
 
-The MCP entry runs `npx -y @tallyline/mcp-server`, so it works once that
+The MCP entry runs `npx -y @duketopceo/tallyline-mcp-server`, so it works once that
 package is published to npm (PLAN-019). Until then, override with a source
 checkout, see `docs/mcp.md`.
 

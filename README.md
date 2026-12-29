@@ -199,6 +199,6 @@ Security reports: [SECURITY.md](./SECURITY.md).
 
 AGPL-3.0. Free to use and modify, including privately. If you host or distribute a modified version, you must publish your source under the same license. See [`LICENSE`](./LICENSE).
 
-The client and integration packages stay under the MIT License so you can embed them anywhere: `apps/mcp-server` (`@tallyline/mcp-server`), `tools/cli` (`@tallyline/cli`), `integrations/n8n` (`n8n-nodes-tallyline`), `integrations/composio` (`@tallyline/composio`) and the Claude Code plugin in `plugins/tallyline`. Each has its own `LICENSE` file. [`LICENSING.md`](./LICENSING.md) maps every path to its license.
+The client and integration packages stay under the MIT License so you can embed them anywhere: `apps/mcp-server` (`@duketopceo/tallyline-mcp-server`), `tools/cli` (`@duketopceo/tallyline-cli`), `integrations/n8n` (`n8n-nodes-tallyline`), `integrations/composio` (`@tallyline/composio`) and the Claude Code plugin in `plugins/tallyline`. Each has its own `LICENSE` file. [`LICENSING.md`](./LICENSING.md) maps every path to its license.
 
 Release v1.0.0 and everything before this change were published under the MIT License and remain available under MIT. Plane, Huly and Tegon are not copied from.

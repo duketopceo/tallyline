@@ -19,7 +19,7 @@ export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace:
   const meta = useMeta();
   const actions = useActions();
   const open = true;
-  const setOpen = (v: boolean) => { if (!v) onClose(); };
+  const setOpen = useCallback((v: boolean) => { if (!v) onClose(); }, [onClose]);
   const [query, setQuery] = useState(initialQuery);
   const [results, setResults] = useState<ListIssue[]>([]);
   const [recent, setRecent] = useState<string[]>([]);
@@ -46,7 +46,7 @@ export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace:
   const go = useCallback((path: string) => {
     setOpen(false);
     router.push(path);
-  }, [router]);
+  }, [router, setOpen]);
 
   const grouped = useMemo(() => {
     const m = new Map<string, typeof actions>();
@@ -60,7 +60,7 @@ export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace:
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [open]);
+  }, [open, setOpen]);
 
   void meta;
 

@@ -33,7 +33,7 @@ describe("SEO and answer-engine routes", () => {
     const body = await res.text();
     expect(body).toContain("# Tallyline");
     expect(body).toContain("AGPL-3.0");
-    expect(body).toContain("npx @tallyline/cli setup");
+    expect(body).toContain("npx @duketopceo/tallyline-cli setup");
     expect(body).not.toMatch(/\bAI\b/);
   });
 });

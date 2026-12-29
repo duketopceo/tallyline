@@ -4,7 +4,7 @@ import {
   TallylineClient,
   createMcpServer,
   toolsByName,
-} from "@tallyline/mcp-server/lib";
+} from "@duketopceo/tallyline-mcp-server/lib";
 import { config_ } from "../env.js";
 import { createRateLimiter } from "../lib/rate-limit.js";
 import {

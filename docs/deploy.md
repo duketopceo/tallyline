@@ -13,7 +13,7 @@ keys, starts Tallyline from the published images, waits until it is healthy and
 opens `/bootstrap` in your browser.
 
 ```bash
-npx @tallyline/cli setup          # or, once the installer is published: curl -fsSL https://tallyline.app/install.sh | sh
+npx @duketopceo/tallyline-cli setup          # or, once the installer is published: curl -fsSL https://tallyline.app/install.sh | sh
 ```
 
 Everything lives in `~/.tallyline/` (`compose.yml`, `.env` with your keys at
