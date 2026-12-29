@@ -483,14 +483,14 @@ export function IssueDetailView({
           <aside aria-label="Properties" className="lg:sticky lg:top-0 lg:self-start">
             <h2 className="px-2 pb-1 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle">Properties</h2>
             <div className="space-y-0.5">
-              <Button ref={stateBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickState(e.currentTarget, [like])}>
-                <span className={propRow}><span className="sr-only">Change state: </span><StateGlyph state={issue.state} labelled={false} />{STATE_LABEL[issue.state]}<span className="ml-auto"><Kbd>s</Kbd></span></span>
+              <Button ref={stateBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickState(e.currentTarget, [like])} aria-label={`State: ${STATE_LABEL[issue.state]}. Change`}>
+                <span className={propRow}><StateGlyph state={issue.state} labelled={false} />{STATE_LABEL[issue.state]}<span className="ml-auto"><Kbd glyph="s" /></span></span>
               </Button>
-              <Button ref={prioBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickPriority(e.currentTarget, [like])}>
-                <span className={propRow}><span className="sr-only">Change priority: </span><PriorityGlyph priority={issue.priority} labelled={false} />{PRIORITY_LABEL[issue.priority]}<span className="ml-auto"><Kbd>p</Kbd></span></span>
+              <Button ref={prioBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickPriority(e.currentTarget, [like])} aria-label={`Priority: ${PRIORITY_LABEL[issue.priority]}. Change`}>
+                <span className={propRow}><PriorityGlyph priority={issue.priority} labelled={false} />{PRIORITY_LABEL[issue.priority]}<span className="ml-auto"><Kbd glyph="p" /></span></span>
               </Button>
-              <Button ref={assignBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickAssignee(e.currentTarget, [like])}>
-                <span className={propRow}><span className="sr-only">Change assignee: </span><span aria-hidden className="inline-flex"><Assignee type={issue.assigneeType} name={assigneeName} size={16} /></span>{assigneeName ?? "Unassigned"}{issue.assigneeType === "agent" && <span className="text-xs text-ink-subtle">agent</span>}<span className="ml-auto"><Kbd>a</Kbd></span></span>
+              <Button ref={assignBtn} variant="ghost" className="w-full" onClick={(e) => editors.pickAssignee(e.currentTarget, [like])} aria-label={`Assignee: ${assigneeName ?? "Unassigned"}${issue.assigneeType === "agent" ? " agent" : ""}. Change`}>
+                <span className={propRow}><span aria-hidden className="inline-flex"><Assignee type={issue.assigneeType} name={assigneeName} size={16} /></span>{assigneeName ?? "Unassigned"}{issue.assigneeType === "agent" && <span className="text-xs text-ink-subtle"> agent</span>}<span className="ml-auto"><Kbd glyph="a" /></span></span>
               </Button>
             </div>
             <dl className="mt-4 space-y-3 px-2 text-body">

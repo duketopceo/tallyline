@@ -56,8 +56,10 @@ export function Assignee({ type, name, size = 20 }: { type: "human" | "agent" | 
   );
 }
 
-export function Kbd({ children }: { children: React.ReactNode }) {
-  return <kbd className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs border border-current/40 px-1 font-mono text-micro text-current">{children}</kbd>;
+export function Kbd({ children, glyph }: { children?: React.ReactNode; glyph?: string }) {
+  const cls = "inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-xs border border-current/40 px-1 font-mono text-micro text-current";
+  if (glyph !== undefined) return <kbd aria-hidden data-glyph={glyph} className={`glyph-text ${cls}`} />;
+  return <kbd className={cls}>{children}</kbd>;
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
