@@ -378,7 +378,7 @@ export function IssueDetailView({
                   <Button size="sm" variant="ghost" onClick={startDesc} className="mt-2">Edit description <Kbd>d</Kbd></Button>
                 </div>
               ) : (
-                <Button variant="secondary" onClick={startDesc} className="h-auto min-h-20 w-full justify-start border-dashed p-4"><span className="w-full text-left text-body-lg text-ink-subtle">Add a description. What is wrong, and how will we know it is fixed?</span></Button>
+                <Button variant="secondary" onClick={startDesc} className="h-auto min-h-20 w-full justify-start border-dashed p-4"><span className="w-full text-left text-sm text-ink-subtle">Add a description. What is wrong, and how will we know it is fixed?</span></Button>
               )}
             </section>
 

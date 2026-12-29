@@ -57,7 +57,7 @@ function CardFace({ issue, names }: { issue: ListIssue; names: ReturnType<typeof
         {issue.blocked && <BlockedBadge />}
         <span className="ml-auto"><Assignee type={issue.assigneeType} name={assignee} /></span>
       </span>
-      <span className="mt-2 line-clamp-2 text-left text-body-lg font-medium leading-snug text-ink">{issue.title}</span>
+      <span className="mt-2 line-clamp-2 text-left text-sm font-medium leading-snug text-ink">{issue.title}</span>
     </>
   );
 }

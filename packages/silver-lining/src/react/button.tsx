@@ -4,7 +4,7 @@ import { cx, FOCUS_RING, TOUCH_HIT, TRANSITION_COLORS, type Size } from "./share
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const BASE =
-  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-md text-body font-medium";
+  "inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm text-body font-medium";
 
 const VARIANT: Record<ButtonVariant, string> = {
   primary: "bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed",

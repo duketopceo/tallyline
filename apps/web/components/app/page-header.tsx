@@ -7,7 +7,7 @@ export function PageHeader({ title, count, hint, logo, children }: { title: stri
       <div className="flex min-w-0 items-center gap-3">
         {logo && <ProjectIcon name={logo.name} iconUrl={logo.iconUrl} size={20} />}
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold leading-tight tracking-tight">{title}</h1>
+          <h1 title={title} className="truncate text-2xl font-semibold leading-tight tracking-tight">{title}</h1>
           {(count !== undefined || hint) && (
             <p className="mt-0.5 text-xs tabular-nums text-ink-subtle">
               {count !== undefined ? count : null}

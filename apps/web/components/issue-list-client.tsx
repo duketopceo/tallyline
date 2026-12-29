@@ -406,7 +406,7 @@ export function IssueListClient({
                           </div>
                           <Link
                             href={`/issues/${issue.key}`}
-                            className="line-clamp-2 text-body-lg font-medium text-ink hover:underline"
+                            className="line-clamp-2 text-sm font-medium text-ink hover:underline"
                           >
                             {m.title}
                           </Link>
