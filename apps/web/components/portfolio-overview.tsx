@@ -275,7 +275,6 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
                     <Link
                       ref={itemRef(idx)}
                       href={`/projects/${projectQ}`}
-                      aria-label={`${p.name}, ${p.progress.percent}% done, ${open} open tickets${p.waitingRuns > 0 ? `, ${p.waitingRuns} waiting` : ""}${p.liveRuns > 0 ? `, ${p.liveRuns} live` : ""}. Open project`}
                       className="grid min-w-0 flex-1 items-center gap-x-4 gap-y-1.5 px-4 py-2.5 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.25fr)_minmax(0,0.55fr)]"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">

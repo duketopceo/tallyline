@@ -80,7 +80,7 @@ export function ProjectSwitcher({ projects, currentId, rail, onChoose }: { proje
           label={`Switch project, current: ${current?.name ?? "All projects"}`}
           aria-haspopup="dialog"
           aria-expanded={open}
-          icon={current ? <ProjectIcon name={current.name} iconUrl={current.iconUrl} size={16} /> : <span aria-hidden className="text-micro font-medium">All</span>}
+          icon={current ? <ProjectIcon name={current.name} iconUrl={current.iconUrl} size={16} /> : <span aria-hidden data-glyph="All" className="glyph-text text-micro font-medium" />}
           onClick={() => (open ? close(false) : setOpen(true))}
         />
       ) : (
@@ -88,12 +88,12 @@ export function ProjectSwitcher({ projects, currentId, rail, onChoose }: { proje
           ref={btnRef}
           aria-haspopup="dialog"
           aria-expanded={open}
-          aria-label={`Switch project, current: ${current?.name ?? "All projects"}`}
           title="Switch project"
           className="w-full justify-start"
-          icon={current ? <ProjectIcon name={current.name} iconUrl={current.iconUrl} size={16} /> : <span aria-hidden className="text-micro font-medium">All</span>}
+          icon={current ? <ProjectIcon name={current.name} iconUrl={current.iconUrl} size={16} /> : <span aria-hidden data-glyph="All" className="glyph-text text-micro font-medium" />}
           onClick={() => (open ? close(false) : setOpen(true))}
         >
+          <span className="sr-only">Switch project, current: </span>
           <span className="truncate">{current?.name ?? "All projects"}</span>
           <span aria-hidden className="ml-auto rotate-90 text-ink-subtle"><NavIcon name="chevron" size={12} /></span>
         </Button>

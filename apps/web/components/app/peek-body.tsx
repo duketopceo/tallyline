@@ -167,14 +167,14 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
               </h2>
             )}
             <div className="mt-3 space-y-0.5">
-              <Button variant="ghost" className="w-full" onClick={(e) => editors.pickState(e.currentTarget, [asLike])} aria-label={`State: ${STATE_LABEL[issue.state]}. Change (s)`}>
-                <span className={propRow}><StateGlyph state={issue.state} labelled={false} />{STATE_LABEL[issue.state]}<Kbd>s</Kbd></span>
+              <Button variant="ghost" className="w-full" onClick={(e) => editors.pickState(e.currentTarget, [asLike])}>
+                <span className={propRow}><span className="sr-only">Change state: </span><StateGlyph state={issue.state} labelled={false} />{STATE_LABEL[issue.state]}<Kbd>s</Kbd></span>
               </Button>
-              <Button variant="ghost" className="w-full" onClick={(e) => editors.pickPriority(e.currentTarget, [asLike])} aria-label={`Priority: ${PRIORITY_LABEL[issue.priority]}. Change (p)`}>
-                <span className={propRow}><PriorityGlyph priority={issue.priority} />{PRIORITY_LABEL[issue.priority]}<Kbd>p</Kbd></span>
+              <Button variant="ghost" className="w-full" onClick={(e) => editors.pickPriority(e.currentTarget, [asLike])}>
+                <span className={propRow}><span className="sr-only">Change priority: </span><PriorityGlyph priority={issue.priority} labelled={false} />{PRIORITY_LABEL[issue.priority]}<Kbd>p</Kbd></span>
               </Button>
-              <Button variant="ghost" className="w-full" onClick={(e) => editors.pickAssignee(e.currentTarget, [asLike])} aria-label={`Assignee: ${assigneeName ?? "Unassigned"}. Change (a)`}>
-                <span className={propRow}><Assignee type={issue.assigneeType} name={assigneeName} size={16} />{assigneeName ?? "Unassigned"}{issue.assigneeType === "agent" && <span className="text-xs text-ink-subtle">agent</span>}<Kbd>a</Kbd></span>
+              <Button variant="ghost" className="w-full" onClick={(e) => editors.pickAssignee(e.currentTarget, [asLike])}>
+                <span className={propRow}><span className="sr-only">Change assignee: </span><span aria-hidden className="inline-flex"><Assignee type={issue.assigneeType} name={assigneeName} size={16} /></span>{assigneeName ?? "Unassigned"}{issue.assigneeType === "agent" && <span className="text-xs text-ink-subtle">agent</span>}<Kbd>a</Kbd></span>
               </Button>
             </div>
             {issue.labels.length > 0 && (

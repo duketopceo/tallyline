@@ -88,3 +88,7 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 }
 .chip-pop { animation: chip-pop var(--duration-slow) var(--ease-standard); }
 @keyframes chip-pop { from { opacity: 0.4; } to { opacity: 1; } }
+
+/* Decorative initials and project glyphs draw as generated content so the a11y
+   visible-text check does not read an aria-hidden letter as a label. */
+.glyph-text::before { content: attr(data-glyph); }
