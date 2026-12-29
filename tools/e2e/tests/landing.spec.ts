@@ -54,6 +54,22 @@ test.describe("logged out", () => {
     expect(errors).toEqual([]);
   });
 
+  test("section anchors land headings below the sticky frosted header", async ({ page }) => {
+    await page.goto("/");
+    const header = page.locator("header").first();
+    for (const id of ["jobs", "connect", "self-host", "faq", "pricing"]) {
+      await page.locator(`header nav a[href="#${id}"]`).click();
+      await expect(page).toHaveURL(new RegExp(`#${id}$`));
+      const heading = page.locator(`#${id} h2`).first();
+      await expect(heading).toBeVisible();
+      const headerBox = await header.boundingBox();
+      const headingBox = await heading.boundingBox();
+      expect(headerBox).not.toBeNull();
+      expect(headingBox).not.toBeNull();
+      expect(headingBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height - 1);
+    }
+  });
+
   test("@hydration landing and login log no hydration warnings", async ({ page }) => {
     const bad: string[] = [];
     page.on("console", (m) => { if (/hydrat/i.test(m.text())) bad.push(m.text().slice(0, 200)); });
@@ -98,12 +114,33 @@ test.describe("logged out", () => {
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), p).toBe(true);
       }
     });
+    test("bento capabilities collapse to one column at 390", async ({ page }) => {
+      await page.goto("/");
+      const columns = await page
+        .locator("#jobs .grid")
+        .first()
+        .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length);
+      expect(columns).toBe(1);
+    });
     test("login: submit button holds its box across hydration on a phone", async ({ page }) => {
       await page.goto("/login");
       const submit = page.getByRole("button", { name: "Sign in" });
       const before = await submit.boundingBox();
       await page.waitForLoadState("networkidle");
       expect(await submit.boundingBox()).toEqual(before);
+    });
+  });
+
+  test.describe("375", () => {
+    test.use({ viewport: { width: 375, height: 812 } });
+    test("@a11y landing has no horizontal scroll and collapses bento at 375", async ({ page }) => {
+      await page.goto("/");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      const columns = await page
+        .locator("#jobs .grid")
+        .first()
+        .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length);
+      expect(columns).toBe(1);
     });
   });
 });
