@@ -3,6 +3,10 @@ import { describe, expect, it } from "vitest";
 import { EmptyState } from "@/components/empty-state";
 import { ErrorState } from "@/components/error-state";
 import { LoadingState } from "@/components/loading-state";
+import { Glint, Kbd, Skeleton, StateDot, StatePill, Avatar } from "@/components/app/ui";
+import { HeaderSkeleton, ListSkeleton } from "@/components/app/skeletons";
+import { ModalFrame, PeekFrame } from "@/components/app/dialog-frames";
+import { ConfirmDialog, UndoToast } from "@/components/settings/ui";
 
 describe("state helpers delegate to the kit", () => {
   it("ErrorState renders the kit panel with a retry link", () => {
@@ -28,5 +32,92 @@ describe("state helpers delegate to the kit", () => {
     expect(html).toContain('aria-busy="true"');
     expect(html).toContain('data-sl-control="skeleton-rows"');
     expect(html).not.toMatch(/spin/i);
+  });
+});
+
+
+describe("Art Deco shell atoms and glass frames", () => {
+  it("maps in_review to platinum-toned geometric state indicators", () => {
+    const dot = renderToStaticMarkup(<StateDot state="in_review" />);
+    expect(dot).toContain('role="img"');
+    expect(dot).toContain('aria-label="In review"');
+    expect(dot).toContain("text-ink-muted");
+    expect(dot).not.toContain("text-accent");
+    expect(dot).toContain("<svg");
+
+    const pill = renderToStaticMarkup(<StatePill state="in_review" />);
+    expect(pill).toContain("border-lining-bright");
+    expect(pill).toContain("text-ink-muted");
+    expect(pill).toContain("<svg");
+    expect(pill).not.toContain("border-accent");
+  });
+
+  it("renders the gold glint and distinguishes agent and human avatars", () => {
+    const glint = renderToStaticMarkup(<Glint label="" />);
+    expect(glint).toContain("fill-accent");
+    expect(glint).toContain('aria-hidden="true"');
+    expect(glint).not.toContain("role=");
+
+    const agent = renderToStaticMarkup(<Avatar actor={{ kind: "agent", id: "a1", name: "Scout", initials: "S" }} />);
+    expect(agent).toContain('aria-label="Scout, agent"');
+    expect(agent).toContain("rounded-xs");
+    expect(agent).toContain('aria-hidden="true"');
+
+    const human = renderToStaticMarkup(<Avatar actor={{ kind: "human", id: "u1", name: "Ada Lovelace", initials: "AL" }} />);
+    expect(human).toContain('data-glyph="AL"');
+    expect(human).toContain("rounded-full");
+  });
+
+  it("uses monospaced uppercase keycaps and gold sheen skeletons", () => {
+    const kbd = renderToStaticMarkup(<Kbd>Esc</Kbd>);
+    expect(kbd).toContain("font-mono");
+    expect(kbd).toContain("uppercase");
+    expect(kbd).toContain("tracking-[0.08em]");
+
+    const skeleton = renderToStaticMarkup(<Skeleton className="h-3" />);
+    expect(skeleton).toContain("sl-sheen-gold");
+    expect(skeleton).toContain("motion-safe:animate-pulse");
+  });
+
+  it("keeps skeletons on the sticky glass chrome geometry", () => {
+    const header = renderToStaticMarkup(<HeaderSkeleton title="Board" />);
+    expect(header).toContain("sl-glass-chrome");
+    expect(header).toContain("border-[var(--sl-gold-hairline)]");
+    expect(header).toContain("font-display");
+
+    const list = renderToStaticMarkup(<ListSkeleton title="Issues" rows={2} />);
+    expect(list).toContain('aria-label="Loading Issues"');
+    expect(list.match(/sl-sheen-gold/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  });
+
+  it("matches lazy modal and peek frames to their glass surfaces", () => {
+    const palette = renderToStaticMarkup(<ModalFrame />);
+    expect(palette).toContain("sl-glass-overlay");
+    expect(palette).toContain("sl-bezel-deco");
+    expect(palette).toContain("max-w-[640px]");
+
+    const form = renderToStaticMarkup(<ModalFrame variant="form" />);
+    expect(form).toContain("max-w-lg");
+
+    const peek = renderToStaticMarkup(<PeekFrame />);
+    expect(peek).toContain("peek-surface");
+    expect(peek).toContain("sl-glass-overlay");
+    expect(peek).toContain("--peek-w");
+  });
+
+  it("frames confirm and undo surfaces without altering their contracts", () => {
+    const confirm = renderToStaticMarkup(
+      <ConfirmDialog title="Delete token?" confirmLabel="delete" onConfirm={() => undefined} onCancel={() => undefined}>
+        <p>This cannot be undone.</p>
+      </ConfirmDialog>,
+    );
+    expect(confirm).toContain('role="dialog"');
+    expect(confirm).toContain('aria-modal="true"');
+    expect(confirm).toContain("sl-glass-overlay");
+    expect(confirm).toContain("bg-overlay");
+
+    const undo = renderToStaticMarkup(<UndoToast message="Token revoked" onUndo={() => undefined} />);
+    expect(undo).toContain('role="status"');
+    expect(undo).toContain("sl-glass-popover");
   });
 });

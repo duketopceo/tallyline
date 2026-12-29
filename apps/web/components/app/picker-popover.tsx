@@ -58,8 +58,8 @@ export function PickerPopover({ req, close }: { req: PickerRequest; close: () =>
       ref={boxRef}
       role="dialog"
       aria-label={req.title}
-      style={{ top: pos?.top ?? -999, left: pos?.left ?? -999 }}
-      className="fixed z-[70] w-[248px] overflow-hidden rounded-md border border-lining-strong bg-surface-2 shadow-overlay"
+      style={{ position: "fixed", top: pos?.top ?? -999, left: pos?.left ?? -999, visibility: pos ? "visible" : "hidden" }}
+      className="sl-glass-popover sl-bezel-deco fixed z-[70] w-[248px] overflow-hidden rounded-md"
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -77,7 +77,7 @@ export function PickerPopover({ req, close }: { req: PickerRequest; close: () =>
         }
       }}
     >
-      <div className="border-b border-lining-faint p-1">
+      <div className="border-b border-[var(--sl-gold-hairline)] p-1">
       <Input
         autoFocus
         label={`${req.title}, filter`}
@@ -105,7 +105,7 @@ export function PickerPopover({ req, close }: { req: PickerRequest; close: () =>
             aria-disabled={o.disabled || undefined}
             onMouseMove={() => setActive(i)}
             onClick={() => choose(o)}
-            className={`flex h-8 cursor-pointer outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent items-center gap-2 rounded-xs px-2 text-body ${i === activeIdx ? "bg-surface-3 text-ink" : "text-ink-muted"} ${o.disabled ? "cursor-not-allowed opacity-50" : ""}`}
+            className={`flex h-8 cursor-pointer items-center gap-2 border-l-2 px-2 text-body outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${i === activeIdx ? "border-l-accent bg-surface-2 text-ink" : "border-l-transparent text-ink-muted"} ${o.disabled ? "cursor-not-allowed opacity-50" : ""}`}
           >
             {o.icon}
             <span className="truncate">{o.label}</span>

@@ -72,7 +72,7 @@ export function NewPill({ count, down, onShow }: { count: number; down?: boolean
     if (!down) return null;
     return (
       <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center">
-        <span className="h-7 rounded-pill border border-lining bg-surface-2 px-3 text-xs font-medium leading-7 text-ink-subtle">
+        <span className="sl-glass-popover h-7 rounded-pill px-3 text-xs font-medium leading-7 text-ink-subtle">
           Reconnecting to updates…
         </span>
       </div>

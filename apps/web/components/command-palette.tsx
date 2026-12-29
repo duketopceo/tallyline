@@ -9,7 +9,7 @@ export { recordRecent } from "@/lib/recent";
 
 // cmdk and the palette UI load on first use; only this hotkey listener ships
 // in the initial bundle (route JS budget, Silver Lining section 8).
-const PaletteDialog = dynamic(() => import("./command-palette-dialog").then((m) => m.PaletteDialog), { ssr: false, loading: () => <ModalFrame /> });
+const PaletteDialog = dynamic(() => import("./command-palette-dialog").then((m) => m.PaletteDialog), { ssr: false, loading: () => <ModalFrame variant="palette" /> });
 
 
 export function CommandPalette({ workspace }: { workspace: string }) {

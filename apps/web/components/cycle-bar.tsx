@@ -124,9 +124,9 @@ export function CycleBar({
   };
 
   return (
-    <div className="border-b border-lining-faint">
+    <div className="sl-glass-chrome sticky top-0 z-20 border-b border-[var(--sl-gold-hairline)]">
       <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
-        <h1 className="text-title font-semibold">Cycles</h1>
+        <h1 className="font-display text-title font-semibold">Cycles</h1>
         {selected && (
           <>
             <Button variant="ghost" onClick={(e) => switcher(e.currentTarget)} aria-label={`Cycle: ${label(selected)}. Switch cycle`}>
@@ -148,7 +148,7 @@ export function CycleBar({
         </div>
       </div>
       {creating && (
-        <form onSubmit={create} className="flex flex-wrap items-end gap-3 border-t border-lining-faint px-4 py-3">
+        <form onSubmit={create} className="flex flex-wrap items-end gap-3 border-t border-[var(--sl-gold-hairline)] px-4 py-3">
           <div className="flex flex-col gap-1">
             <span className="block text-xs text-ink-subtle">Team</span>
             <Button aria-label={`${teamKey || "Choose"}. Change team`} onClick={(e) => picker.open({ anchor: e.currentTarget, title: "Team", options: teams.map((t) => ({ id: t.key, label: t.key, checked: t.key === teamKey })), onSelect: setTeamKey })}>{teamKey || "Choose"}</Button>

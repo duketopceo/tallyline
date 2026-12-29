@@ -66,7 +66,10 @@ export function Shell({
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setDrawer(false);
     // a press outside the drawer closes it; the scrim is decoration, not a control
     const onDown = (e: PointerEvent) => {
-      if (!drawerRef.current?.contains(e.target as Node)) setDrawer(false);
+      const target = e.target;
+      // Portaled menus render in document.body; they belong to the drawer, not outside it.
+      if (target instanceof Element && target.closest("[data-shell-portal]")) return;
+      if (!drawerRef.current?.contains(target as Node)) setDrawer(false);
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
@@ -180,13 +183,14 @@ export function Shell({
       ref={drawerRef}
       aria-label="Sidebar"
       style={{ width: rail ? RAIL_W : width }}
-      className={`relative flex shrink-0 flex-col border-r border-lining-faint bg-surface-1 ${drawer ? "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:!w-[272px]" : "max-lg:hidden"}`}
+      className={`relative isolate flex shrink-0 flex-col border-r border-[var(--sl-gold-hairline)] bg-transparent lg:bg-surface-1 ${drawer ? "max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:!w-[272px]" : "max-lg:hidden"}`}
     >
+      {drawer && <div aria-hidden className="sl-glass-chrome pointer-events-none absolute inset-0 -z-10 lg:hidden" />}
       <div className={`flex h-14 shrink-0 items-center gap-2.5 border-b border-lining-faint ${rail ? "justify-center" : "px-4"}`}>
         <TallyMark size={rail ? 16 : 18} />
         {!rail && (
           <>
-            <span className="text-headline font-semibold tracking-tight">tallyline</span>
+            <span className="font-display text-headline font-semibold tracking-tight">tallyline</span>
             <span className="ml-auto truncate rounded-xs bg-surface-2 px-1.5 py-0.5 font-mono text-micro text-ink-subtle" title={`Workspace ${meta.workspace}`}>{meta.workspace}</span>
           </>
         )}
@@ -233,7 +237,7 @@ export function Shell({
                   <span id={hid} className="sr-only">{sec.label}</span>
                 </>
               ) : (
-                <p id={hid} className="px-2.5 pb-1.5 pt-5 text-micro font-medium uppercase tracking-[0.12em] text-ink-subtle first:pt-2">{sec.label}</p>
+                <p id={hid} className="px-2.5 pb-1.5 pt-5 font-mono text-micro font-medium uppercase tracking-[0.12em] text-ink-subtle first:pt-2">{sec.label}</p>
               )}
               <ul>{sec.items.map(link)}</ul>
               {!rail && sec.empty && <p className="px-2 py-1 text-xs text-ink-subtle">{sec.empty}</p>}
@@ -286,13 +290,13 @@ export function Shell({
 
   return (
     <div className="flex h-dvh overflow-hidden">
-      {drawer && <div className="fixed inset-0 z-40 bg-canvas/70 lg:hidden" aria-hidden />}
+      {drawer && <div className="fixed inset-0 z-40 bg-overlay lg:hidden" aria-hidden />}
       {sidebar}
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-[calc(3rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-lining-faint bg-surface-1 px-2.5 pt-[env(safe-area-inset-top)] lg:hidden">
+        <div className="sl-glass-chrome flex h-[calc(3rem+env(safe-area-inset-top))] shrink-0 items-center gap-2 border-b border-[var(--sl-gold-hairline)] px-2.5 pt-[env(safe-area-inset-top)] lg:hidden">
           <IconButton label="Open menu" icon={<NavIcon name="menu" size={16} />} onClick={() => setDrawer(true)} />
           <TallyMark size={16} />
-          <span className="truncate text-title font-semibold tracking-tight">{currentLabel}</span>
+          <span className="truncate font-display text-title font-semibold tracking-tight">{currentLabel}</span>
           <span className="ml-auto">
             <IconButton label="Search and commands" icon={<NavIcon name="search" size={16} />} onClick={() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", metaKey: true }))} />
           </span>
@@ -300,9 +304,10 @@ export function Shell({
         <div className="flex min-h-0 flex-1 flex-col max-sm:pb-[calc(3.5rem+env(safe-area-inset-bottom))]">{children}</div>
       </div>
       {peek}
-      <nav aria-label="Quick actions" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch justify-around border-t border-lining bg-surface-1 pb-[env(safe-area-inset-bottom)] sm:hidden">
+      <nav aria-label="Quick actions" className="fixed inset-x-0 bottom-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch justify-around border-t border-[var(--sl-gold-hairline)] bg-surface-1 pb-[env(safe-area-inset-bottom)] sm:hidden">
         {[["/overview", "Following"], ["/my-issues", "My issues"], ["/board", "Board"], ["/review", "Review"]].map(([href, label]) => (
           <Link key={href} href={href!} aria-current={pathname.startsWith(href!) ? "page" : undefined} className={`relative flex min-w-14 flex-1 items-center justify-center text-body font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${pathname.startsWith(href!) ? "text-ink" : "text-ink-subtle"}`}>
+            {pathname.startsWith(href!) && <span aria-hidden className="absolute inset-x-4 top-0 h-0.5 bg-accent" />}
             {label}
           </Link>
         ))}

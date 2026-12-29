@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { isTypingTarget } from "@/lib/typing-target";
 // the shortcut sheet loads on first `?`; only the listener ships in the shell
-const KeymapDialog = dynamic(() => import("./keymap-dialog").then((m) => m.KeymapDialog), { ssr: false, loading: () => <ModalFrame /> });
+const KeymapDialog = dynamic(() => import("./keymap-dialog").then((m) => m.KeymapDialog), { ssr: false, loading: () => <ModalFrame variant="compact" /> });
 
 
 export function KeymapOverlay() {

@@ -11,8 +11,8 @@ import type { ListIssue } from "@/components/issue-list-client";
 import { colonHint, runColonCommand } from "@/lib/colon-commands";
 import { readRecent, recordRecent } from "@/lib/recent";
 
-const ROW = "flex h-10 cursor-pointer items-center gap-3 rounded-sm px-2 text-body text-ink-muted aria-selected:bg-surface-3 aria-selected:text-ink";
-const GROUP = "px-1 py-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.4px] [&_[cmdk-group-heading]]:text-ink-subtle";
+const ROW = "flex h-10 cursor-pointer items-center gap-3 border-l-2 border-l-transparent px-2 text-body text-ink-muted outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent aria-selected:border-l-accent aria-selected:bg-surface-2 aria-selected:text-ink";
+const GROUP = "px-1 py-1 [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1 [&_[cmdk-group-heading]]:font-mono [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-[0.12em] [&_[cmdk-group-heading]]:text-ink-subtle";
 
 export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace: string; initialQuery: string; onClose: () => void }) {
   const router = useRouter();
@@ -71,31 +71,36 @@ export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace:
     >
       <Command
         data-palette
-        className="w-full max-w-[640px] overflow-hidden rounded-md border border-lining-bright bg-surface-1 max-sm:mx-2"
+        className="sl-glass-overlay sl-bezel-deco relative w-full max-w-[640px] overflow-hidden rounded-md max-sm:mx-2"
         label="Command palette"
         aria-label="Command palette"
         role="dialog"
         aria-modal="true"
       >
-        <Command.Input
-          autoFocus
-          value={query}
-          onValueChange={(v) => { setQuery(v); setStatus(null); }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && colonMode) {
-              e.preventDefault();
-              const line = query.slice(1);
-              if (!line.trim()) return;
-              void runColonCommand(line).then((r) => {
-                if (r.navigate) go(r.navigate);
-                else { setStatus(r.message); if (r.ok) router.refresh(); }
-              });
-            }
-          }}
-          placeholder="Search issues or run a command"
-          aria-label="Search issues or run a command"
-          className="h-12 w-full border-b border-lining-faint bg-transparent px-4 text-sm text-ink placeholder:text-ink-subtle"
-        />
+        <div className="relative">
+          {!colonMode && (
+            <span aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-mono text-sm text-accent">:</span>
+          )}
+          <Command.Input
+            autoFocus
+            value={query}
+            onValueChange={(v) => { setQuery(v); setStatus(null); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && colonMode) {
+                e.preventDefault();
+                const line = query.slice(1);
+                if (!line.trim()) return;
+                void runColonCommand(line).then((r) => {
+                  if (r.navigate) go(r.navigate);
+                  else { setStatus(r.message); if (r.ok) router.refresh(); }
+                });
+              }
+            }}
+            placeholder="Search issues or run a command"
+            aria-label="Search issues or run a command"
+            className={`h-12 w-full border-b border-[var(--sl-gold-hairline)] bg-transparent pr-4 text-sm text-ink placeholder:text-ink-subtle focus-visible:-outline-offset-2 ${colonMode ? "pl-4 font-mono" : "pl-8"}`}
+          />
+        </div>
         <Command.List className="scroll-quiet max-h-[min(420px,60vh)] overflow-y-auto p-1">
           {colonMode ? (
             <div className="px-3 py-4">
@@ -138,7 +143,7 @@ export function PaletteDialog({ workspace, initialQuery, onClose }: { workspace:
             </>
           )}
         </Command.List>
-        <div className="flex h-8 items-center justify-between border-t border-lining-faint px-3 text-micro text-ink-subtle">
+        <div className="flex h-8 items-center justify-between border-t border-[var(--sl-gold-hairline)] px-3 font-mono text-micro text-ink-subtle">
           <span>{workspace} · <Kbd>:</Kbd> command mode</span>
           <span><Kbd>↑</Kbd> <Kbd>↓</Kbd> navigate · <Kbd>Enter</Kbd> run · <Kbd>Esc</Kbd> close</span>
         </div>

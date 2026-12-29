@@ -80,8 +80,8 @@ html {
   font-feature-settings: "kern";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  scroll-padding-top: calc(var(--spacing-8) * 2);
-  scroll-padding-bottom: calc(var(--spacing-8) * 2);
+  scroll-padding-top: calc(var(--spacing-8) * 3);
+  scroll-padding-bottom: calc(var(--spacing-8) * 3);
 }
 
 .font-display {
@@ -126,3 +126,24 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 /* Decorative initials and project glyphs draw as generated content so the a11y
    visible-text check does not read an aria-hidden letter as a label. */
 .glyph-text::before { content: attr(data-glyph); }
+
+/* The peek sheet is glass over content below the dock breakpoint, then a matte
+   docked column with a gold seam beside the board on wide screens. */
+@media (min-width: 1440px) {
+  .peek-surface {
+    background-color: var(--color-surface-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 0;
+    border-left: 1px solid var(--sl-gold-hairline);
+    box-shadow: none;
+  }
+}
+@media (forced-colors: active) {
+  .peek-surface {
+    background-color: Canvas;
+    border: 0;
+    border-left: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}

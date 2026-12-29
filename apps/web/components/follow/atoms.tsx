@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Glint } from "@/components/app/ui";
 import type { Tone } from "@/lib/follow";
 
 // Small atoms with no kit equivalent. Tokens only: no raw colours, no off-scale sizes.
@@ -30,13 +31,7 @@ export function StatusBadge({ tone, label }: { tone: Tone; label: string }) {
 }
 
 /** Four-point concave star from DESIGN.md (Shapes, The Glint). Static, agent provenance only. */
-export function Glint({ size = 12 }: { size?: 12 | 16 | 20 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 16 16" aria-label="agent" role="img" className="shrink-0 fill-glint">
-      <path d="M8 0 L9.8 6.2 L16 8 L9.8 9.8 L8 16 L6.2 9.8 L0 8 L6.2 6.2 Z" />
-    </svg>
-  );
-}
+export { Glint };
 
 export function IdChip({ children }: { children: ReactNode }) {
   return <span className="shrink-0 rounded-xs border border-lining-faint bg-surface-2 px-1.5 font-mono text-micro text-ink-subtle">{children}</span>;

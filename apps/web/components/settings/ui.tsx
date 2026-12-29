@@ -44,22 +44,22 @@ export function ConfirmDialog({
     };
   }, [onCancel]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-canvas/70 px-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay px-6">
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-title"
-        className="w-full max-w-sm rounded-md border border-lining bg-surface-1 p-5"
+        className="sl-glass-overlay sl-bezel-deco relative w-full max-w-sm overflow-hidden rounded-md p-5"
       >
-        <h2 id="confirm-title" className="text-sm font-semibold">
+        <h2 id="confirm-title" className="font-display text-sm font-semibold">
           {title}
         </h2>
         <div className="mt-2 text-sm text-ink-subtle">{children}</div>
         <div className="mt-4 flex justify-end gap-2">
-          <Button ref={cancelRef} onClick={onCancel}>
+          <Button ref={cancelRef} onClick={onCancel} className="focus-visible:-outline-offset-2">
             cancel
           </Button>
-          <Button variant="danger" solid onClick={onConfirm}>
+          <Button variant="danger" solid onClick={onConfirm} className="focus-visible:-outline-offset-2">
             {confirmLabel}
           </Button>
         </div>
@@ -221,10 +221,10 @@ export function UndoToast({
   return (
     <div
       role="status"
-      className="fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-md border border-lining-bright bg-surface-3 px-4 py-2 text-sm text-ink"
+      className="sl-glass-popover fixed bottom-4 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-md px-4 py-2 text-sm text-ink"
     >
       <span>{message}</span>
-      <Button size="sm" onClick={onUndo}>
+      <Button size="sm" onClick={onUndo} className="focus-visible:-outline-offset-2">
         Undo
       </Button>
     </div>
