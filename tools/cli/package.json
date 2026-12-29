@@ -1,6 +1,6 @@
 {
   "name": "@duketopceo/tallyline-cli",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Tallyline CLI: work the issue board from the terminal or an agent",
   "keywords": [
     "cli",
@@ -10,6 +10,7 @@
   ],
   "type": "module",
   "bin": {
+    "tallyline-cli": "./dist/index.js",
     "tallyline": "./dist/index.js",
     "tly": "./dist/index.js",
     "dok": "./dist/dok.js"
