@@ -784,7 +784,7 @@ The Control Kit section is the implementation contract. The entries below define
 
 
 ### Buttons
-- **`button-primary`** — azure CTA. `{colors.accent}` fill, `{colors.on-accent}` near-black label (azure fails 4.5:1 against white text; near-black reads ~7.0:1). 32px height, `{rounded.sm}`, padding 6px 12px. One per view region.
+- **`button-primary`** — azure CTA. `{colors.accent}` fill, `{colors.on-accent}` near-black label (azure fails 4.5:1 against white text; near-black reads ~6.9:1). 32px height, `{rounded.sm}`, padding 6px 12px. One per view region.
 - **`button-primary-hover` / `-pressed`** — `accent-hover` / `accent-pressed` fills.
 - **`button-secondary`** — transparent + 1px `{colors.lining}`; the default action in lists and cards.
 - **`button-ghost`** — borderless, `ink-subtle` text; toolbar/inline actions only.
