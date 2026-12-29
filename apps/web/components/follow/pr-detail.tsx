@@ -30,7 +30,7 @@ export function PrDetail({ core, pr, ci, noRepo, nav }: { core: FollowCore; pr: 
         <IdChip>{`${pr.repo}#${pr.number}`}</IdChip>
         <span className="text-xs text-ink-subtle">{pr.state === "unknown" ? "State unknown" : pr.state === "merged" ? "Merged" : pr.state === "closed" ? "Closed" : "Open"}</span>
       </div>
-      <h2 className="mt-3 text-title font-medium text-ink">{pr.title}</h2>
+      <h2 className="mt-3 font-display text-title font-medium text-ink">{pr.title}</h2>
       {githubHref(pr.url) ? (
         <p className="mt-2">
           <a href={githubHref(pr.url)!} target="_blank" rel="noopener noreferrer" className={`text-body ${LINK}`}>

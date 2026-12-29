@@ -11,7 +11,9 @@ import {
   contrastRatio,
   gamutClamp,
   hexToOklch,
+  hexToRgb,
   oklchToHex,
+  rgbToHex,
   rgba,
 } from "./color.ts";
 
@@ -285,16 +287,45 @@ export function generateTheme(input: ThemeInput): ThemeTokens {
     lMin: dark ? accIn.l : 0,
     lMax: dark ? 1 : accIn.l,
   });
-  const accOk = hexToOklch(accent);
-  const accHover = oklchToHex({ ...accOk, l: clamp(accOk.l + (dark ? 0.07 : -0.04), 0.1, 0.95) });
-  const accPressed = oklchToHex({ ...accOk, l: clamp(accOk.l + (dark ? -0.05 : -0.08), 0.1, 0.95) });
   const near = (l: number) => oklchToHex({ l, c: Math.min(0.01, baseC), h });
-  const onAccent = [near(0.14), near(0.97)].reduce((a, b) =>
-    contrastRatio(a, accent) >= contrastRatio(b, accent) ? a : b,
-  );
+  const bestOnAccent = (bg: string): string =>
+    [near(0.14), near(0.97)].reduce((a, b) =>
+      contrastRatio(a, bg) >= contrastRatio(b, bg) ? a : b,
+    );
+  let finalAccent = accent;
+  let onAccent = bestOnAccent(finalAccent);
+  // Arbitrary custom accents can land in a luminance dead-zone where neither
+  // near-black nor near-white text reaches 4.5:1. Nudge accent lightness out of
+  // that band while keeping the accent readable on every surface.
+  if (contrastRatio(onAccent, finalAccent) < FLOORS.onAccent + EPS) {
+    const baseAcc = hexToOklch(accent);
+    for (let step = 1; step <= 100; step++) {
+      const d = step * 0.002;
+      const candidates = [baseAcc.l - d, baseAcc.l + d].filter((l) => l >= 0.05 && l <= 0.95);
+      let found = false;
+      for (const l of candidates) {
+        const cand = gamutClamp({ l, c: baseAcc.c, h: baseAcc.h });
+        const hex = oklchToHex(cand);
+        if (!surfaces.every((s) => contrastRatio(hex, s) >= FLOORS.accent + EPS)) continue;
+        const oa = bestOnAccent(hex);
+        if (contrastRatio(oa, hex) >= FLOORS.onAccent + EPS) {
+          finalAccent = hex;
+          onAccent = oa;
+          found = true;
+          break;
+        }
+      }
+      if (found) break;
+    }
+  }
+  const finalAccOk = hexToOklch(finalAccent);
+  const finalAccHover = oklchToHex({ ...finalAccOk, l: clamp(finalAccOk.l + (dark ? 0.07 : -0.04), 0.1, 0.95) });
+  const finalAccPressed = oklchToHex({ ...finalAccOk, l: clamp(finalAccOk.l + (dark ? -0.05 : -0.08), 0.1, 0.95) });
 
   const st = input.status;
   const wash = 0.14;
+  // 6% keeps every text role at its full surface floor even on selected rows.
+  const accentWash = 0.06;
   const overlayBase = oklchToHex({ l: dark ? 0.07 : 0.2, c: Math.min(0.01, baseC), h });
 
   return {
@@ -313,10 +344,10 @@ export function generateTheme(input: ThemeInput): ThemeTokens {
     "ink-subtle": subtle,
     "ink-tertiary": tertiary,
     "ink-disabled": disabled,
-    accent,
-    "accent-hover": accHover,
-    "accent-pressed": accPressed,
-    "accent-soft": rgba(accent, wash),
+    accent: finalAccent,
+    "accent-hover": finalAccHover,
+    "accent-pressed": finalAccPressed,
+    "accent-soft": rgba(finalAccent, accentWash),
     "on-accent": onAccent,
     "status-urgent": st.urgent,
     "status-attention": st.attention,
@@ -326,16 +357,89 @@ export function generateTheme(input: ThemeInput): ThemeTokens {
     "status-attention-soft": rgba(st.attention, wash),
     "status-healthy-soft": rgba(st.healthy, wash),
     "status-neutral-soft": rgba(st.neutral, wash),
-    glint: accent,
+    glint: finalAccent,
     "glint-silver": liningBright,
     overlay: rgba(overlayBase, dark ? 0.72 : 0.4),
     scrim: rgba(overlayBase, dark ? 0.5 : 0.24),
   };
 }
 
+export const MATERIAL_TOKEN_NAMES = [
+  "glass-chrome",
+  "glass-overlay",
+  "glass-popover",
+  "specular-top",
+  "gold-hairline",
+  "sheen-gold",
+  "ambient-bloom",
+  "blur-chrome",
+  "blur-overlay",
+  "shadow-glass",
+  "shadow-lift",
+  "duration-sheet",
+] as const;
+export type MaterialTokenName = (typeof MATERIAL_TOKEN_NAMES)[number];
+export type MaterialTokens = Record<MaterialTokenName, string>;
+export const MATERIAL_TOKENS = MATERIAL_TOKEN_NAMES;
+
+export const MATERIAL_ALPHA_FLOORS = {
+  chrome: { default: 0.82, hcDark: 0.96 },
+  overlay: { default: 0.88, hcDark: 0.96 },
+  popover: { default: 0.92, hcDark: 0.97 },
+} as const;
+
+/** Glass and decorative materials derived from the generated palette. */
+export function materialTokens(input: ThemeInput, tokens: ThemeTokens): MaterialTokens {
+  const dark = input.mode === "dark";
+  const hcDark = dark && input.contrast >= 60;
+  const alphaChrome = hcDark ? 0.96 : dark ? 0.84 : 0.86;
+  const alphaOverlay = hcDark ? 0.97 : dark ? 0.9 : 0.9;
+  const alphaPopover = hcDark ? 0.98 : dark ? 0.94 : 0.94;
+  const accent = tokens.accent;
+  const bloomAlpha = dark ? 0.16 : 0.12;
+  const shadowA = dark ? 0.42 : 0.14;
+  const shadowB = dark ? 0.26 : 0.08;
+  return {
+    "glass-chrome": rgba(tokens["surface-2"], alphaChrome),
+    "glass-overlay": rgba(tokens["surface-3"], alphaOverlay),
+    "glass-popover": rgba(tokens["surface-3"], alphaPopover),
+    "specular-top": rgba("#ffffff", dark ? (hcDark ? 0.2 : 0.14) : 0.62),
+    "gold-hairline": rgba(accent, hcDark ? 0.72 : dark ? 0.34 : 0.38),
+    "sheen-gold": `linear-gradient(105deg, transparent 0%, ${rgba(accent, dark ? 0.16 : 0.2)} 46%, transparent 100%)`,
+    "ambient-bloom": `radial-gradient(60% 55% at 50% 0%, ${rgba(accent, bloomAlpha)} 0%, transparent 72%)`,
+    "blur-chrome": "16px",
+    "blur-overlay": "24px",
+    "shadow-glass": `0 24px 64px rgba(0,0,0,${shadowA}), 0 2px 8px rgba(0,0,0,${shadowB})`,
+    "shadow-lift": `0 8px 24px rgba(0,0,0,${shadowB}), 0 1px 2px rgba(0,0,0,${dark ? 0.2 : 0.08})`,
+    "duration-sheet": "240ms",
+  };
+}
+
+function parseRgba(color: string): { rgb: [number, number, number]; alpha: number } | null {
+  const m = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([0-9.]+)\)$/.exec(color);
+  if (!m) return null;
+  return {
+    rgb: [Number(m[1]), Number(m[2]), Number(m[3])],
+    alpha: Number(m[4]),
+  };
+}
+
+/** Composite a translucent fill over an opaque backdrop, in sRGB space. */
+export function compositeOver(fill: string, backdrop: string): string {
+  const parsed = parseRgba(fill);
+  if (!parsed) return fill;
+  const bg = hexToRgb(backdrop);
+  const rgb = parsed.rgb.map((v, i) => Math.round(v * parsed.alpha + bg[i]! * (1 - parsed.alpha))) as [
+    number,
+    number,
+    number,
+  ];
+  return rgbToHex(rgb);
+}
+
 export interface ContrastPair {
   fg: TokenName;
-  bg: TokenName;
+  bg: string;
   ratio: number;
   floor: number;
   ceil?: number;
@@ -343,7 +447,11 @@ export interface ContrastPair {
 }
 
 /** Every text-role x surface pair with its floor (and the dark ink ceiling). */
-export function contrastPairs(tokens: ThemeTokens, mode: Mode): ContrastPair[] {
+export function contrastPairs(
+  tokens: ThemeTokens,
+  mode: Mode,
+  materials?: MaterialTokens,
+): ContrastPair[] {
   const roles: Array<[TokenName, number]> = [
     ["ink", FLOORS.ink],
     ["ink-muted", FLOORS.muted],
@@ -373,13 +481,51 @@ export function contrastPairs(tokens: ThemeTokens, mode: Mode): ContrastPair[] {
       });
     }
   }
+  const push = (fg: TokenName, bg: string, ratio: number, floor: number, ceil?: number) => {
+    out.push({
+      fg,
+      bg,
+      ratio,
+      floor,
+      ...(ceil !== undefined ? { ceil } : {}),
+      ok: ratio >= floor && (ceil === undefined || ratio <= ceil),
+    });
+  };
   const onAccent = contrastRatio(tokens["on-accent"], tokens.accent);
-  out.push({
-    fg: "on-accent",
-    bg: "accent",
-    ratio: onAccent,
-    floor: FLOORS.onAccent,
-    ok: onAccent >= FLOORS.onAccent,
-  });
+  push("on-accent", "accent", onAccent, FLOORS.onAccent);
+
+  // Glass is translucent over whatever sits behind it. Check the worst-case
+  // backdrop (canvas), plus a nested glass-over-glass stack.
+  const chromeFill = materials?.["glass-chrome"] ?? rgba(tokens["surface-2"], MATERIAL_ALPHA_FLOORS.chrome.default);
+  const overlayFill = materials?.["glass-overlay"] ?? rgba(tokens["surface-3"], MATERIAL_ALPHA_FLOORS.overlay.default);
+  const chromeOnCanvas = compositeOver(chromeFill, tokens.canvas);
+  const overlayOnCanvas = compositeOver(overlayFill, tokens.canvas);
+  const chromeOverOverlay = compositeOver(chromeFill, overlayOnCanvas);
+  const glassBackdrops: Array<[string, string]> = [
+    ["glass-chrome@canvas", chromeOnCanvas],
+    ["glass-overlay@canvas", overlayOnCanvas],
+    ["glass-chrome@overlay", chromeOverOverlay],
+  ];
+  for (const [fg, floor] of roles) {
+    for (const [bgName, bgHex] of glassBackdrops) {
+      const ceil = fg === "ink" && mode === "dark" ? DARK_INK_CEILING : undefined;
+      push(fg, bgName, contrastRatio(tokens[fg], bgHex), floor, ceil);
+    }
+  }
+
+  // Selection washes are accent-soft over the darkest/lightest surface.
+  const accentSoftOnSurface = compositeOver(tokens["accent-soft"], tokens["surface-4"]);
+  for (const [fg] of roles.filter(
+    ([name]) => name === "ink" || name === "ink-muted" || name === "ink-subtle",
+  )) {
+    // Selection washes are overlays, not surfaces: WCAG AA 4.5 is the bar, and
+    // selected rows elevate text to ink/ink-muted. This catches low-contrast subtles.
+    push(
+      fg,
+      "accent-soft@surface-4",
+      contrastRatio(tokens[fg], accentSoftOnSurface),
+      FLOORS.subtle,
+    );
+  }
   return out;
 }

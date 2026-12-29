@@ -18,9 +18,10 @@ export interface EmptyStateProps {
 
 function TallyStrokes() {
   return (
-    <svg aria-hidden viewBox="0 0 48 32" className="h-8 w-12 fill-none stroke-lining" strokeWidth={2} strokeLinecap="round">
-      <path d="M10 4v24M19 4v24M28 4v24M37 4v24" />
-      <path d="M4 22L44 10" className="stroke-lining-bright" />
+    <svg aria-hidden viewBox="0 0 48 32" className="h-8 w-12 fill-none stroke-lining" strokeWidth={1.5} strokeLinecap="square" strokeLinejoin="miter">
+      <path d="M5 4h38v24H5z" />
+      <path d="M11 8v16M20 8v16M29 8v16M38 8v16" />
+      <path d="M8 23L41 8" className="stroke-accent" />
     </svg>
   );
 }
@@ -45,7 +46,7 @@ export function EmptyState({ title, reason, action, flavor = "first-run", mark, 
       className="flex flex-col items-center px-6 py-12 text-center"
     >
       {mark ?? <TallyStrokes />}
-      <h3 className="mt-4 text-headline font-semibold text-ink">{title}</h3>
+      <h3 className="font-display mt-4 text-headline font-semibold text-ink">{title}</h3>
       <p className="mt-1 max-w-sm text-body text-ink-subtle">{reason}</p>
       {action ? <div className="mt-4">{action}</div> : null}
     </div>

@@ -321,7 +321,7 @@ export function IssueDetailView({
 
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-lining-faint px-5">
+      <header className="sl-glass-chrome sticky top-0 z-20 flex h-14 shrink-0 items-center gap-3 border-b border-[var(--sl-gold-hairline)] px-5">
         <Link href="/issues" className={`text-body text-ink-subtle hover:text-ink ${linkFocus}`}>Issues</Link>
         <span aria-hidden className="text-ink-tertiary">/</span>
         {project && <span title={`Project: ${project.name}`} className="flex"><ProjectIcon name={project.name} iconUrl={project.iconUrl} size={20} /></span>}
@@ -340,11 +340,11 @@ export function IssueDetailView({
                   if (e.key === "Enter") { const v = e.currentTarget.value.trim(); if (v && v !== issue.title) editors.setTitle(like, v); setEditingTitle(false); }
                   else if (e.key === "Escape") { e.stopPropagation(); setEditingTitle(false); }
                 }}
-                className="h-auto! py-1 text-2xl! font-semibold leading-tight"
+                className="h-auto! py-1 font-display text-2xl! font-semibold leading-tight"
               />
             ) : (
-              <h1 className="text-2xl font-semibold leading-tight tracking-[-0.4px]">
-                <Button variant="ghost" onClick={() => setEditingTitle(true)} title="Edit title (e)" className="h-auto! min-h-8 w-full whitespace-normal! py-1"><span className="w-full text-left text-2xl font-semibold leading-tight tracking-[-0.4px] text-ink">{issue.title}</span></Button>
+              <h1 className="font-display text-2xl font-semibold leading-tight tracking-[-0.4px]">
+                <Button variant="ghost" onClick={() => setEditingTitle(true)} title="Edit title (e)" className="h-auto! min-h-8 w-full whitespace-normal! py-1"><span className="w-full text-left font-display text-2xl font-semibold leading-tight tracking-[-0.4px] text-ink">{issue.title}</span></Button>
               </h1>
             )}
             {issue.creatorType === "agent" && (

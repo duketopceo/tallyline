@@ -55,7 +55,7 @@ function ProgressRing({ percent }: { percent: number }) {
         fill="none"
         stroke="currentColor"
         strokeWidth={2.25}
-        className="text-surface-3"
+        className="text-accent/25"
       />
       {clamped > 0 && (
         <circle
@@ -164,9 +164,9 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-lining-faint bg-canvas px-4 py-1.5">
+      <header className="sl-glass-chrome sticky top-0 z-20 flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-[var(--sl-gold-hairline)] px-4 py-1.5">
         <div className="flex items-center gap-2">
-          <h1 className="text-title font-semibold">Portfolio</h1>
+          <h1 className="font-display text-title font-semibold">Portfolio</h1>
           <span className="text-xs tabular-nums text-ink-subtle">{totals.projects}</span>
         </div>
         <div
@@ -221,7 +221,7 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
 
       <div className="min-h-0 flex-1 overflow-y-auto">
         <dl
-          className="flex flex-wrap divide-x divide-lining-faint border-b border-lining-faint bg-surface-1 px-4 py-1.5"
+          className="sl-bezel-deco mx-4 mt-3 flex flex-wrap divide-x divide-[var(--sl-gold-hairline)] rounded-sm bg-surface-1 px-4 py-1.5"
           aria-label="Totals across all projects"
         >
           <Stat label="projects" value={totals.projects} />
@@ -234,7 +234,7 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
 
         <div
           aria-hidden
-          className="hidden border-b border-lining-faint bg-surface-1 px-4 py-1.5 font-mono text-micro uppercase tracking-wider text-ink-subtle md:flex md:items-center"
+          className="mt-3 hidden border-b border-[var(--sl-gold-hairline)] bg-surface-1 px-4 py-1.5 font-mono text-micro uppercase tracking-wider text-ink-subtle md:flex md:items-center"
         >
           <div className="min-w-0 flex-1 md:grid md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.25fr)_minmax(0,0.55fr)] md:gap-x-4">
             <span>Project</span>
@@ -275,13 +275,14 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
                     <Link
                       ref={itemRef(idx)}
                       href={`/projects/${projectQ}`}
-                      className="grid min-w-0 flex-1 items-center gap-x-4 gap-y-1.5 px-4 py-2.5 outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-accent md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.25fr)_minmax(0,0.55fr)]"
+                      data-sl-control="row"
+                      className="grid min-w-0 flex-1 items-center gap-x-4 gap-y-1 px-4 py-2 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent max-md:min-h-11 md:py-1 md:grid-cols-[minmax(0,1.6fr)_minmax(0,0.9fr)_minmax(0,1.25fr)_minmax(0,0.55fr)]"
                     >
                       <div className="flex min-w-0 items-center gap-2.5">
                         <ProgressRing percent={p.progress.percent} />
                         <div className="min-w-0 flex-1">
                           <div className="flex min-w-0 items-center gap-2">
-                            <span className="truncate text-sm font-medium text-ink">{p.name}</span>
+                            <span title={p.name} className="truncate text-sm font-medium leading-tight text-ink">{p.name}</span>
                             {showStatus && (
                               <span className="shrink-0 rounded-full border border-lining bg-surface-1 px-1.5 py-0 font-mono text-micro uppercase text-ink-subtle">
                                 {STATUS_LABEL[p.status] ?? p.status}
@@ -289,7 +290,7 @@ export function PortfolioOverview({ projects, now }: { projects: PortfolioProjec
                             )}
                             <RunBadges live={p.liveRuns} waiting={p.waitingRuns} />
                           </div>
-                          <p className="truncate font-mono text-micro text-ink-subtle">
+                          <p className="truncate font-mono text-micro leading-tight text-ink-subtle">
                             {p.repos.length === 0 ? "Unlinked" : p.repos.join(", ")}
                           </p>
                         </div>

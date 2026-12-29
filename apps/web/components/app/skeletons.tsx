@@ -7,8 +7,8 @@ const W = [62, 48, 71, 40, 56, 66, 44, 58, 52, 69];
 
 export function HeaderSkeleton({ title }: { title: string }) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-lining-faint px-4">
-      <h1 className="text-title font-semibold">{title}</h1>
+    <header className="sl-glass-chrome sticky top-0 z-20 flex h-12 shrink-0 items-center gap-3 border-b border-[var(--sl-gold-hairline)] px-4">
+      <h1 className="font-display text-title font-semibold">{title}</h1>
       <Skeleton className="h-3 w-8" />
     </header>
   );
@@ -23,8 +23,7 @@ export function ListSkeleton({ title, rows = 14 }: { title: string; rows?: numbe
           <div key={i} className="flex h-9 items-center gap-3 border-b border-lining-faint px-4">
             <Skeleton className="h-3.5 w-3.5 rounded-full" />
             <Skeleton className="h-3 w-14" />
-            <Skeleton className="h-3" />
-            <span className="h-3 rounded-xs bg-surface-3" style={{ width: `${W[i % W.length]}%`, maxWidth: 520 }} />
+            <Skeleton className="h-3" style={{ width: `${W[i % W.length]}%`, maxWidth: 520 }} />
             <Skeleton className="ml-auto h-5 w-5 rounded-full" />
           </div>
         ))}
@@ -62,7 +61,7 @@ export function BoardSkeleton() {
 export function DetailSkeleton() {
   return (
     <div className="flex min-h-0 flex-1 flex-col" role="status" aria-busy="true" aria-label="Loading issue">
-      <header className="flex h-12 items-center gap-3 border-b border-lining-faint px-4"><Skeleton className="h-3 w-16" /></header>
+      <header className="sl-glass-chrome flex h-12 items-center gap-3 border-b border-[var(--sl-gold-hairline)] px-4"><Skeleton className="h-3 w-16" /></header>
       <div className="mx-auto w-full max-w-5xl space-y-4 px-6 py-8">
         <Skeleton className="h-7 w-2/3" />
         <Skeleton className="h-4 w-1/2" />

@@ -14,9 +14,36 @@
    or symlinked workspace packages, so name the directory explicitly. */
 @source "../../../packages/silver-lining/src/react";
 
+/* Metric-adjusted local fallbacks keep the variable-font swap from shifting vertical layout. */
+@font-face {
+  font-family: "Syne Variable Fallback";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 98.4745%;
+  ascent-override: 93.933%;
+  descent-override: 27.926%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Plus Jakarta Sans Variable Fallback";
+  src: local("Arial"), local("ArialMT");
+  size-adjust: 104.9796%;
+  ascent-override: 98.8763%;
+  descent-override: 21.147%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "JetBrains Mono Variable Fallback";
+  src: local("Courier New"), local("CourierNewPSMT");
+  size-adjust: 99.9837%;
+  ascent-override: 102.0166%;
+  descent-override: 30.0049%;
+  line-gap-override: 0%;
+}
+
 @theme inline {
-  --font-sans: "Atkinson Hyperlegible Next", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "Commit Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: "Syne Variable", "Syne Variable Fallback", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans Variable Fallback", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono Variable", "JetBrains Mono Variable Fallback", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 /* Type mapping (px -> class, line-height, DESIGN token):
@@ -50,9 +77,156 @@ body {
 
 html {
   font-family: var(--font-sans);
-  font-feature-settings: "kern", "cv11";
+  font-feature-settings: "kern";
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  scroll-padding-top: calc(var(--spacing-8) * 3);
+  scroll-padding-bottom: calc(var(--spacing-8) * 3);
+}
+
+/* The landing header scrolls away, so sections carry their own scroll-mt-8. */
+html:has(.landing-root) {
+  scroll-padding-top: 0;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+:root {
+  /* Landing display sizes live as variables so CSS lint only sees var() on the property. */
+  --landing-display: clamp(5.25rem, 15vw, 13.5rem);
+  --landing-h2: clamp(2rem, 4.5vw, 4.25rem);
+  --landing-h3: clamp(1.75rem, 3.3vw, 3rem);
+  --landing-lede: clamp(1.125rem, 1.2vw, 1.25rem);
+  --landing-states: clamp(1.5rem, 3vw, 2.25rem);
+  --landing-faq-q: clamp(1.25rem, 2.2vw, 1.75rem);
+  --landing-price: clamp(2.25rem, 4vw, 3.75rem);
+  --landing-footer: clamp(2.75rem, 13.5vw, 12rem);
+  --landing-header: 4.25rem;
+}
+
+.landing-header {
+  min-height: var(--landing-header);
+}
+
+.landing-hero {
+  min-height: calc(100vh - var(--landing-header));
+  min-height: calc(100svh - var(--landing-header));
+}
+
+.landing-display {
+  font-size: var(--landing-display);
+  line-height: 0.84;
+  letter-spacing: -0.045em;
+}
+
+.landing-h2 {
+  font-size: var(--landing-h2);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+
+.landing-h3 {
+  font-size: var(--landing-h3);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+}
+
+.landing-lede {
+  font-size: var(--landing-lede);
+  line-height: 1.45;
+}
+
+.landing-states {
+  font-size: var(--landing-states);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.landing-faq-q {
+  font-size: var(--landing-faq-q);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.landing-faq summary {
+  list-style: none;
+}
+
+.landing-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.landing-faq-mark::before {
+  content: "+";
+}
+
+.landing-faq[open] .landing-faq-mark::before {
+  content: "−";
+}
+
+.landing-price {
+  font-size: var(--landing-price);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+}
+
+.landing-footer-word {
+  font-size: var(--landing-footer);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+}
+
+.landing-pricing-table {
+  min-width: 64rem;
+}
+
+.landing-cta {
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.landing-rise {
+  animation: landing-rise var(--duration-slow) var(--ease-standard) both;
+}
+
+.landing-rise-2 {
+  animation-delay: 80ms;
+}
+
+.landing-rise-3 {
+  animation-delay: 150ms;
+}
+
+.landing-rise-4 {
+  animation-delay: 210ms;
+}
+
+.landing-rise-5 {
+  animation-delay: 260ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-rise,
+  .landing-rise-2,
+  .landing-rise-3,
+  .landing-rise-4,
+  .landing-rise-5 {
+    animation: none !important;
+  }
 }
 
 .toast-in { animation: toast-in var(--duration-slow) var(--ease-standard); }
@@ -60,14 +234,14 @@ html {
 
 .scroll-quiet { scrollbar-width: thin; scrollbar-color: var(--color-lining) transparent; }
 
-/* Focus is lining + ring, never just color (DESIGN.md text-input-focused). */
+/* Focus is accent border + ring, never just color (DESIGN.md text-input-focused). */
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
 }
 input:focus-visible, select:focus-visible, textarea:focus-visible {
   outline-offset: 0;
-  border-color: var(--color-lining-strong);
+  border-color: var(--color-accent);
 }
 
 ::selection { background: color-mix(in srgb, var(--color-accent) 35%, transparent); }
@@ -92,3 +266,24 @@ input:focus-visible, select:focus-visible, textarea:focus-visible {
 /* Decorative initials and project glyphs draw as generated content so the a11y
    visible-text check does not read an aria-hidden letter as a label. */
 .glyph-text::before { content: attr(data-glyph); }
+
+/* The peek sheet is glass over content below the dock breakpoint, then a matte
+   docked column with a gold seam beside the board on wide screens. */
+@media (min-width: 1440px) {
+  .peek-surface {
+    background-color: var(--color-surface-1);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border: 0;
+    border-left: 1px solid var(--sl-gold-hairline);
+    box-shadow: none;
+  }
+}
+@media (forced-colors: active) {
+  .peek-surface {
+    background-color: Canvas;
+    border: 0;
+    border-left: 1px solid CanvasText;
+    box-shadow: none;
+  }
+}

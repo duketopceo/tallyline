@@ -57,7 +57,7 @@ function UnitRow({ plan, unit, run, nav, firstKey }: { plan: FollowPlan; unit: F
               e.preventDefault();
               nav.select({ kind: "run", id: live.id });
             }}
-            className="ml-2 flex shrink-0 items-center gap-1 text-xs text-healthy hover:underline"
+            className="ml-2 flex shrink-0 items-center gap-1 rounded-xs text-xs text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
           >
             <Glint size={12} />
             Live
@@ -104,7 +104,7 @@ export function PlansPanel({ core, nav }: { core: PanelData<FollowCore>; nav: Ro
       {plans.map((plan) => (
         <div key={plan.path}>
           <p className="flex min-w-0 items-baseline gap-2 px-3 pb-1 pt-2">
-            <span className="shrink-0 text-body font-semibold text-ink">{plan.title}</span>
+            <span className="shrink-0 font-display text-body font-semibold text-ink">{plan.title}</span>
             <span className="min-w-0 truncate font-mono text-micro text-ink-subtle" title={plan.path}>
               {plan.path}
               {plan.latestImport ? ` @ ${plan.latestImport.sha}` : ""}

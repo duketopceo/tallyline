@@ -54,17 +54,24 @@ export function Panel({
 }) {
   const [table, setTable] = useState(false);
   const widths = columns.map((_, i) => (i === 0 ? "34%" : `${Math.floor(66 / Math.max(1, columns.length - 1))}%`));
+  const segment = (selected: boolean) =>
+    `min-h-6 rounded-xs px-2 font-mono text-micro uppercase tracking-[0.06em] tabular-nums ${
+      selected ? "sl-sheen-gold bg-surface-2 text-ink" : "text-ink-subtle"
+    }`;
   return (
-    <section aria-label={title} className="flex min-h-0 min-w-0 flex-col border-b border-lining-faint p-4">
+    <section aria-label={title} className="sl-bezel-deco flex min-h-0 min-w-0 flex-col rounded-sm bg-surface-1 p-4">
       <div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="text-body font-semibold text-ink">{title}</h2>
-        {hint && <span className="text-xs tabular-nums text-ink-subtle">{hint}</span>}
+        <h2 className="font-display text-body font-semibold text-ink">{title}</h2>
+        {hint && <span className="font-mono text-micro tabular-nums text-ink-subtle">{hint}</span>}
         {!empty && (
-          <span className="ml-auto">
-            <Button variant="ghost" size="sm" aria-pressed={table} onClick={() => setTable((t) => !t)}>
-              {table ? "Show chart" : "Show table"}
+          <div role="group" aria-label={`${title} view`} className="ml-auto inline-flex rounded-sm border border-control bg-surface-1 p-0.5">
+            <Button variant="ghost" size="sm" aria-pressed={!table} onClick={() => setTable(false)} className={segment(!table)}>
+              Show chart
             </Button>
-          </span>
+            <Button variant="ghost" size="sm" aria-pressed={table} onClick={() => setTable(true)} className={segment(table)}>
+              Show table
+            </Button>
+          </div>
         )}
       </div>
       {empty ? (
@@ -89,10 +96,10 @@ export function Panel({
 
 function Stat({ label, value, sub, glint }: { label: string; value: string; sub?: string | undefined; glint?: boolean }) {
   return (
-    <div className="border-b border-r border-lining-faint px-4 py-3">
-      <p className="flex items-center gap-1.5 text-xs text-ink-subtle">{glint && <Glint size={12} label="" />}{label}</p>
-      <p className="mt-1 font-mono text-2xl font-semibold leading-none tracking-[-0.4px] tabular-nums text-ink">{value}</p>
-      {sub && <p className="mt-1 text-xs tabular-nums text-ink-subtle">{sub}</p>}
+    <div className="sl-bezel-deco min-w-0 rounded-sm bg-surface-1 px-4 py-3">
+      <p className="flex items-center gap-1.5 text-micro uppercase tracking-[0.08em] text-ink-subtle">{glint && <Glint size={12} label="" />}{label}</p>
+      <p className="mt-1.5 font-display text-2xl font-semibold leading-none tracking-[-0.02em] tabular-nums text-ink">{value}</p>
+      {sub && <p className="mt-1.5 font-mono text-micro tabular-nums text-ink-subtle">{sub}</p>}
     </div>
   );
 }
@@ -115,13 +122,13 @@ export function InsightsClient({ insights }: { insights: Insights }) {
 
   return (
     <div className="scroll-quiet min-h-0 flex-1 overflow-y-auto">
-      <div className="grid grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 p-2 lg:grid-cols-4">
         <Stat label="Median cycle time" value={fmtDays(cycleTime.p50Days)} sub={`p90 ${fmtDays(cycleTime.p90Days)}`} />
         <Stat label="Issues done" value={String(lastBurn?.done ?? cycleTime.completed)} sub={lastBurn ? `of ${lastBurn.total} created` : undefined} />
         <Stat label="Finished by agents" value={`${agentShare}%`} sub={`${totals.g} of ${all} done events`} glint />
         <Stat label="Completed cycles" value={String(velocity.length)} />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2 px-2 pb-2 lg:grid-cols-2">
         <Panel
           title="Cycle time"
           hint={`${cycleTime.completed} done · avg ${fmtDays(cycleTime.avgDays)} · p50 ${fmtDays(cycleTime.p50Days)} · p90 ${fmtDays(cycleTime.p90Days)}`}

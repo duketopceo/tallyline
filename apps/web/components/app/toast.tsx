@@ -113,21 +113,22 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             key={t.id}
             role={t.error ? "alert" : "status"}
             data-toast
-            className={`toast-in pointer-events-auto flex min-h-9 max-w-[min(32rem,100%)] items-center gap-3 rounded-md border bg-surface-2 px-3 py-1.5 text-body text-ink ${t.error ? "border-urgent" : "border-lining-strong"}`}
+            className="toast-in sl-glass-popover sl-bezel-deco pointer-events-auto relative flex min-h-9 max-w-[min(32rem,100%)] items-center gap-3 overflow-hidden rounded-md py-1.5 pl-4 pr-3 text-body text-ink"
           >
+            <span aria-hidden className={`absolute inset-y-0 left-0 w-0.5 ${t.error ? "bg-urgent" : "bg-accent"}`} />
             <span className={t.error ? "text-urgent" : ""}>{t.message}</span>
             {t.undo && (
-              <Button size="sm" variant="secondary" onClick={() => runUndo(t)} kbd="⌘Z">
+              <Button size="sm" variant="secondary" onClick={() => runUndo(t)} kbd="⌘Z" className="focus-visible:-outline-offset-2">
                 Undo
               </Button>
             )}
             {t.actions?.map((a) => (
-              <Button key={a.label} size="sm" variant="secondary" onClick={() => { dismiss(t.id); void a.run(); }}>
+              <Button key={a.label} size="sm" variant="secondary" onClick={() => { dismiss(t.id); void a.run(); }} className="focus-visible:-outline-offset-2">
                 {a.label}
               </Button>
             ))}
             {t.error && !t.actions && (
-              <Button size="sm" variant="ghost" onClick={() => dismiss(t.id)}>
+              <Button size="sm" variant="ghost" onClick={() => dismiss(t.id)} className="focus-visible:-outline-offset-2">
                 Dismiss
               </Button>
             )}

@@ -187,6 +187,41 @@ test.describe("toggle", () => {
     await choose(page, "System");
     await ctx.close();
   });
+
+  test("appearance preview updates matte and glass live for custom OKLCH, and presets clear inline styles", async ({
+    browser,
+  }) => {
+    const ctx = await browser.newContext({
+      storageState: "tests/.auth/session.json",
+      colorScheme: "dark",
+      viewport: { width: 1440, height: 900 },
+    });
+    const page = await ctx.newPage();
+    await ready(page, "/settings/appearance");
+    const previewBg = () =>
+      page.getByTestId("appearance-preview").evaluate((el) => getComputedStyle(el).backgroundColor);
+    const glassBg = () =>
+      page.getByTestId("appearance-glass-preview").evaluate((el) => getComputedStyle(el).backgroundColor);
+
+    await page.getByRole("radio", { name: /Follow system/ }).check();
+    const mattePreset = await previewBg();
+    const glassPreset = await glassBg();
+
+    await page.getByRole("radio", { name: /Custom/ }).check();
+    await page.locator("label", { hasText: "Base lightness" }).locator("input").fill("0.85");
+    const matteCustom = await previewBg();
+    const glassCustom = await glassBg();
+    expect(matteCustom).not.toBe(mattePreset);
+    expect(glassCustom).not.toBe(glassPreset);
+
+    for (const name of [/^Light/, /^Dark/, /^High contrast dark/]) {
+      await page.getByRole("radio", { name }).check();
+      expect(
+        await page.evaluate(() => [...document.documentElement.style].filter((p) => p.startsWith("--sl-"))),
+      ).toEqual([]);
+    }
+    await ctx.close();
+  });
 });
 
 for (const vp of [

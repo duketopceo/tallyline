@@ -1,9 +1,9 @@
 // CSS design rules for `pnpm lint:design` (Design v1, U15). Pure: source in, violations out.
-//   css/banned-font        Inter or Roboto in a font declaration
+//   css/banned-font        Inter, Roboto or Geist in a font declaration
 //   css/motion-budget      durations off 120/150/180 ms, stock easings, other curves
 //   css/outline-removed    outline: none/0 with no replacement in the same rule
-//   css/overlay-shadow     box-shadow outside an overlay selector or an overlay token
-//   css/gradient-glass     gradients and backdrop-filter
+//   css/overlay-shadow     box-shadow outside an overlay/chrome selector or a tokenized shadow
+//   css/gradient-glass     raw gradients/backdrop-filter; tokenized material vars pass
 import { readFileSync } from "node:fs";
 import postcss, { type AtRule, type Container, type Declaration, type Document, type Root, type Rule } from "postcss";
 
@@ -15,10 +15,20 @@ export interface CssViolation {
   message: string;
 }
 
-const MOTION = (JSON.parse(readFileSync(new URL("../tokens.json", import.meta.url), "utf8")) as { motion: { duration: Record<string, string>; easing: string } }).motion;
-const OK_MS = new Set(Object.values(MOTION.duration).map((d) => Number.parseFloat(d)));
-const OVERLAY_SELECTOR = /dialog|popover|menu|tooltip|overlay|toast|modal|listbox|palette/i;
-const OVERLAY_SHADOW = /^var\(--(?:shadow-(?:overlay|tooltip)|sl-shadow-(?:overlay|tooltip))\)$/;
+const TOKENS = JSON.parse(readFileSync(new URL("../tokens.json", import.meta.url), "utf8")) as {
+  motion: { duration: Record<string, string>; easing: string };
+  materials?: { durationSheet?: string };
+};
+const MOTION = TOKENS.motion;
+const SHEET_MS = Number.parseFloat(TOKENS.materials?.durationSheet ?? "");
+const OK_MS = new Set([
+  ...Object.values(MOTION.duration).map((d) => Number.parseFloat(d)),
+  ...(Number.isFinite(SHEET_MS) ? [SHEET_MS] : []),
+]);
+const OVERLAY_SELECTOR = /dialog|popover|menu|tooltip|overlay|toast|modal|listbox|palette|glass|bezel|sticky|chrome|drawer|sheet|command|peek|keymap/i;
+const TOKEN_SHADOW_VAR = /^var\(--(?:shadow-(?:overlay|tooltip)|sl-shadow-(?:overlay|tooltip|glass|lift))\)$/;
+const SPECULAR_RIM = /^inset 0 1px 0 var\(--sl-specular-top\)$/;
+const TOKEN_BACKDROP = /^(?:blur\(var\(--sl-blur-(?:chrome|overlay)\)\)|saturate\([0-9.]+\)|\s)+$/;
 const STOCK_EASING = /(?<![\w-])(?:ease|ease-in|ease-out|ease-in-out|linear)(?![\w-])/;
 const CURVE = /cubic-bezier\(([^)]*)\)/g;
 const TOKEN_CURVE = MOTION.easing.replace(/\s+/g, "");
@@ -42,6 +52,20 @@ function ruleSelector(decl: Declaration): string {
   return decl.parent?.type === "rule" ? (decl.parent as Rule).selector : "";
 }
 
+function isTokenShadowValue(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return trimmed.split(",").every((layer) => {
+    const l = layer.trim();
+    return TOKEN_SHADOW_VAR.test(l) || SPECULAR_RIM.test(l);
+  });
+}
+
+function isTokenizedGradient(selector: string, value: string): boolean {
+  if (/var\(--sl-(?:sheen-gold|ambient-bloom)\)/.test(value)) return true;
+  return /\.sl-bezel-deco(?:[:.\s]|$)/.test(selector) && /var\(--sl-gold-hairline\)/.test(value);
+}
+
 function hasReplacementDecl(decl: Declaration, props: RegExp): boolean {
   let found = false;
   decl.parent?.walkDecls((d) => {
@@ -60,14 +84,14 @@ export function cssViolations(source: string | Root, file = "input.css"): CssVio
     const prop = decl.prop.toLowerCase();
     const add = (rule: CssRuleId, message: string) => out.push({ rule, line, message: `${message} (${decl.prop}: ${decl.value})` });
 
-    if ((prop === "font-family" || prop === "font") && /(?<![\w-])["']?(?:Inter|Roboto)["']?(?![\w-])/i.test(value)) {
-      add("css/banned-font", "Inter and Roboto are banned: use the font tokens");
+    if ((prop === "font-family" || prop === "font") && /(?<![\w-])["']?(?:Inter|Roboto|Geist)["']?(?![\w-])/i.test(value)) {
+      add("css/banned-font", "Inter, Roboto and Geist are banned: use the font tokens");
     }
 
     if (!inReducedMotion(decl)) {
       if (/^(?:transition|animation)(?:-duration)?$/.test(prop)) {
         for (const ms of durationsOf(value)) {
-          if (ms !== 0 && !OK_MS.has(ms)) add("css/motion-budget", `${ms} ms is off the 120/150/180 ms budget: use var(--duration-*)`);
+          if (ms !== 0 && !OK_MS.has(ms)) add("css/motion-budget", `${ms} ms is off the 120/150/180 ms budget (or 240 ms sheet token): use var(--duration-*)`);
         }
       }
       if (/^(?:transition|animation)(?:-timing-function)?$/.test(prop)) {
@@ -86,16 +110,23 @@ export function cssViolations(source: string | Root, file = "input.css"): CssVio
     }
 
     if (prop === "box-shadow") {
-      const isFocusRing = value.split(",").every((part) => /^(?:inset )?0 0 0 \d+px var\(--[\w-]+\)$/.test(part.trim())) && /:focus/.test(ruleSelector(decl));
-      const ok = value === "none" || OVERLAY_SHADOW.test(value) || OVERLAY_SELECTOR.test(ruleSelector(decl)) || isFocusRing;
-      if (!ok) add("css/overlay-shadow", "shadow outside an overlay: use a hairline");
+      const selector = ruleSelector(decl);
+      const isFocusRing = value.split(",").every((part) => /^(?:inset )?0 0 0 \d+px var\(--[\w-]+\)$/.test(part.trim())) && /:focus/.test(selector);
+      const allowed =
+        value === "none" ||
+        isFocusRing ||
+        (OVERLAY_SELECTOR.test(selector) && (TOKEN_SHADOW_VAR.test(value.trim()) || isTokenShadowValue(value)));
+      if (!allowed) add("css/overlay-shadow", "shadow outside tokenized overlay/chrome host: use a hairline or material token");
     }
 
     if (/(?:linear|radial|conic)-gradient\(/.test(value) && /^(?:background|background-image|border-image)/.test(prop)) {
-      add("css/gradient-glass", "gradient: surfaces are flat tokens");
+      if (!isTokenizedGradient(ruleSelector(decl), value)) add("css/gradient-glass", "gradient: use tokenized material vars or utilities");
     }
     if (prop === "backdrop-filter" || prop === "-webkit-backdrop-filter") {
-      if (value !== "none") add("css/gradient-glass", "backdrop-filter: no glass in content");
+      const v = value.trim();
+      if (v !== "none" && (!TOKEN_BACKDROP.test(v) || !OVERLAY_SELECTOR.test(ruleSelector(decl)))) {
+        add("css/gradient-glass", "backdrop-filter: use var(--sl-blur-chrome|overlay) on tokenized chrome");
+      }
     }
   });
   return out;

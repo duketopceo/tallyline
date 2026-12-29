@@ -55,7 +55,7 @@ export function ConnectAgentSteps({ apiUrl }: { apiUrl: string }) {
         })}
       </div>
 
-      <Section id="connect-step-1" title="1. Add Tallyline to the agent" hint="With the Tallyline CLI installed, run:">
+      <Section id="connect-step-1" title="1. Add Tallyline to the agent" hint="With the Tallyline CLI installed, run:" className="sl-bezel-deco rounded-sm bg-surface-1 p-4">
         <CopyBlock label="command" value={connectCommand(id)} />
         <p className="mt-3 text-xs text-ink-subtle">
           It adds only the tallyline entry, keeps a backup, and can be undone with{" "}
@@ -63,11 +63,11 @@ export function ConnectAgentSteps({ apiUrl }: { apiUrl: string }) {
         </p>
       </Section>
 
-      <Section id="connect-step-1b" title="Or add it by hand" hint={`Put this in ${g.path}, next to any servers already there:`}>
+      <Section id="connect-step-1b" title="Or add it by hand" hint={`Put this in ${g.path}, next to any servers already there:`} className="sl-bezel-deco rounded-sm bg-surface-1 p-4">
         <CopyBlock label="config" value={g.snippet} />
       </Section>
 
-      <Section id="connect-step-2" title="2. Sign in">
+      <Section id="connect-step-2" title="2. Sign in" className="sl-bezel-deco rounded-sm bg-surface-1 p-4">
         <p className="mt-2 text-sm text-ink">{g.signIn}</p>
         <p className="mt-2 text-xs text-ink-subtle">
           A browser window opens. Approve it, and the agent can read and update issues in this workspace.

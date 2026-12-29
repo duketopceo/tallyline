@@ -82,7 +82,11 @@ function AnswerForm({ run, focusToken, onSent }: { run: FollowRun; focusToken: n
   };
 
   return (
-    <section ref={root} aria-label="Answer the agent" className="mt-4 border border-lining-bright px-3 py-3">
+    <section
+      ref={root}
+      aria-label="Answer the agent"
+      className="mt-4 border border-lining-faint border-l-2 border-t-2 border-l-attention border-t-accent bg-surface-1 px-3 py-3"
+    >
       <p className="text-body font-semibold text-ink">{run.question ?? "Waiting for input"}</p>
       <div className="mt-2">
         <Textarea
@@ -156,7 +160,7 @@ export function RunDetail({ run, now, answerToken, onAnswered }: { run: FollowRu
           {durationText(run.startedAt, run.endedAt, now)}
         </span>
       </div>
-      <h2 className="mt-3 text-title font-medium text-ink">
+      <h2 className="mt-3 font-display text-title font-medium text-ink">
         <Link href={`/issues/${encodeURIComponent(run.issueKey)}`} className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
           {run.issueTitle}
         </Link>

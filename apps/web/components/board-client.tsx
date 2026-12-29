@@ -72,7 +72,10 @@ function BoardCard({
     id: issue.key,
     attributes: { roleDescription: "issue card", tabIndex: isCursor ? 0 : -1 },
   });
-  const style: CSSProperties = { transform: CSS.Translate.toString(transform), contentVisibility: "auto", containIntrinsicSize: "auto 76px" };
+  const style: CSSProperties = {
+    transform: CSS.Translate.toString(transform),
+    ...(isDragging ? {} : { contentVisibility: "auto", containIntrinsicSize: "auto 76px" }),
+  };
   return (
     <button
       ref={setNodeRef}
@@ -86,7 +89,7 @@ function BoardCard({
       onMouseEnter={() => onHover(issue.key)}
       onFocus={() => onFocusCard(issue.key)}
       style={style}
-      className={`w-full touch-none rounded-lg border-l-2 py-3.5 pl-3 pr-3.5 text-left transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${isDragging ? "opacity-40" : ""} ${isCursor ? "border-l-accent bg-surface-2" : "border-l-transparent bg-surface-1 hover:bg-surface-2"}`}
+      className={`w-full touch-none rounded-md border border-lining-faint border-l-2 py-3.5 pl-3 pr-3.5 text-left transition-colors duration-(--duration-fast) focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${isDragging ? "opacity-40" : ""} ${isCursor ? "border-l-accent bg-surface-3" : "border-l-transparent bg-surface-2 hover:border-l-accent hover:bg-surface-3"}`}
     >
       <CardFace issue={issue} names={names} />
     </button>
@@ -110,7 +113,7 @@ function BoardColumn({
       id={`col-${state}`}
       aria-label={`${STATE_LABEL[state]} column`}
       data-collapsed={collapsed}
-      className={`flex shrink-0 flex-col rounded-lg ${collapsed ? "w-11" : "w-[304px]"} ${isOver ? "bg-surface-2" : blocked ? "opacity-40" : ""}`}
+      className={`sl-bezel-deco flex shrink-0 flex-col rounded-md bg-surface-1 ${collapsed ? "w-11" : "w-[304px]"} ${isOver ? "bg-surface-2" : blocked ? "opacity-40" : ""}`}
     >
       {collapsed ? (
         <div className="flex h-full flex-col items-center gap-2 py-3 text-ink-subtle">
@@ -119,10 +122,10 @@ function BoardColumn({
         </div>
       ) : (
         <>
-          <header className="flex h-11 shrink-0 items-center gap-2 px-1.5">
+          <header className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--sl-gold-hairline)] px-2">
             <StateGlyph state={state} labelled={false} size={16} />
-            <h2 className="text-title font-semibold text-ink">{STATE_LABEL[state]}</h2>
-            <span className="ml-auto rounded-xs bg-surface-2 px-1.5 font-mono text-micro tabular-nums text-ink-subtle">{cards.length}</span>
+            <h2 className="font-display text-title font-semibold text-ink">{STATE_LABEL[state]}</h2>
+            <span className="ml-auto rounded-xs border border-[var(--sl-gold-hairline)] bg-surface-2 px-1.5 font-mono text-micro tabular-nums text-ink-subtle">{cards.length}</span>
           </header>
           <div role="group" aria-label={`${STATE_LABEL[state]} cards`} tabIndex={0} className="scroll-quiet flex min-h-28 flex-1 flex-col gap-2 overflow-y-auto p-1">
             {cards.slice(0, shown).map((issue) => (
@@ -400,7 +403,12 @@ export function BoardClient({ issues }: { issues: ListIssue[] }) {
         </div>
         <DragOverlay>
           {dragIssue ? (
-            <div className="w-[288px] rounded-lg border-l-2 border-l-accent bg-surface-3 py-3.5 pl-3 pr-3.5"><CardFace issue={dragIssue} names={names} /></div>
+            <div
+              data-board-drag-overlay
+              className="w-[288px] rounded-md border border-[var(--sl-gold-hairline)] bg-surface-3 py-3.5 pl-3 pr-3.5 shadow-lift"
+            >
+              <CardFace issue={dragIssue} names={names} />
+            </div>
           ) : null}
         </DragOverlay>
       </DndContext>

@@ -102,7 +102,7 @@ export function QuickCreateDialog({ onClose }: { onClose: () => void }) {
   return (
     <div
       tabIndex={-1}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-canvas/80 pt-[15vh]"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-overlay pt-[15vh]"
       onClick={(e) => {
         if (e.target === e.currentTarget) setOpen(false);
       }}
@@ -111,7 +111,7 @@ export function QuickCreateDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label="Quick create issue"
-        className="w-full max-w-lg rounded-md border border-lining-strong bg-surface-2 shadow-overlay"
+        className="sl-glass-overlay sl-bezel-deco relative w-full max-w-lg overflow-hidden rounded-md max-sm:mx-2"
       >
       <form
         onSubmit={submit}
@@ -122,7 +122,7 @@ export function QuickCreateDialog({ onClose }: { onClose: () => void }) {
           }
         }}
       >
-        <div className="flex items-center justify-between border-b border-lining-faint px-4 py-2">
+        <div className="flex items-center justify-between border-b border-[var(--sl-gold-hairline)] px-4 py-2.5">
           <span className="font-mono text-micro uppercase tracking-wider text-ink-tertiary">
             New issue → triage
           </span>
@@ -172,8 +172,8 @@ export function QuickCreateDialog({ onClose }: { onClose: () => void }) {
             {error} — check your connection and retry.
           </p>
         )}
-        <div className="flex items-center justify-between border-t border-lining-faint px-4 py-2">
-          <span className="font-mono text-micro text-ink-tertiary">
+        <div className="flex items-center justify-between border-t border-[var(--sl-gold-hairline)] px-4 py-2.5">
+          <span className="font-mono text-micro uppercase tracking-[0.08em] text-ink-tertiary">
             <kbd>⌘⏎</kbd> create · <kbd>esc</kbd> close · draft auto-saves
           </span>
           <Button
@@ -183,6 +183,7 @@ export function QuickCreateDialog({ onClose }: { onClose: () => void }) {
             disabled={!draft.title.trim()}
             loading={submitting}
             loadingLabel="Creating…"
+            className="focus-visible:-outline-offset-2"
           >
             Create issue
           </Button>

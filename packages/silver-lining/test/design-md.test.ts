@@ -47,8 +47,10 @@ describe("DESIGN.md stays in sync with the generator (within deltaE 2)", () => {
   });
   it("dark input matches the spec defaults", () => {
     expect(THEME_INPUTS.dark.contrast).toBe(30);
-    expect(THEME_INPUTS.dark.base).toEqual({ l: 0.16, c: 0.006, h: 65 });
+    expect(THEME_INPUTS.dark.base).toEqual({ l: 0.145, c: 0.008, h: 78 });
+    expect(THEME_INPUTS.light.base).toEqual({ l: 0.964, c: 0.012, h: 82 });
     expect(THEME_INPUTS["hc-dark"].contrast).toBe(70);
+    expect(THEME_INPUTS["hc-dark"].base).toEqual({ l: 0.13, c: 0.006, h: 78 });
   });
 });
 
@@ -60,13 +62,13 @@ describe("checked-in outputs are current", () => {
   });
 });
 
-describe("DESIGN.md is the v1 contract", () => {
+describe("DESIGN.md is the v2 Art Deco contract", () => {
   const motionBlock = /^motion:\n((?: {2}.+\n)+)/m.exec(front + "\n")?.[1] ?? "";
   const motionValues = new Map<string, string>();
   for (const m of motionBlock.matchAll(/^ {2}([a-z-]+): "?([^"\n]+)"?$/gm)) motionValues.set(m[1]!, m[2]!);
 
-  it("declares the released v1 version", () => {
-    expect(front).toMatch(/^version: 1\.0\.0$/m);
+  it("declares the released v2 version", () => {
+    expect(front).toMatch(/^version: 2\.0\.0$/m);
   });
 
   it("motion front matter equals the generated motion tokens", () => {
@@ -101,8 +103,12 @@ describe("DESIGN.md is the v1 contract", () => {
     expect(designMd).toContain("/projects/:id?sel=");
     expect(designMd).toContain("?run=<sessionId>");
     expect(designMd).toMatch(/44 x 44 pt/);
+    expect(designMd).toContain("Syne Variable");
+    expect(designMd).toContain("Plus Jakarta Sans Variable");
+    expect(designMd).toContain("JetBrains Mono Variable");
     expect(designMd).toContain("Atkinson Hyperlegible Next");
     expect(designMd).toContain("Commit Mono");
+    expect(designMd).toMatch(/Art Deco Gold/);
   });
 });
 

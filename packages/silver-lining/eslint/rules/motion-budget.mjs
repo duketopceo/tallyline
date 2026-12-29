@@ -1,11 +1,20 @@
 import { readFileSync } from "node:fs";
 import { classInfo, propKey, readStrings } from "./_util.mjs";
 
-const MOTION = JSON.parse(readFileSync(new URL("../../tokens.json", import.meta.url), "utf8")).motion;
+const TOKENS = JSON.parse(readFileSync(new URL("../../tokens.json", import.meta.url), "utf8"));
+const MOTION = TOKENS.motion;
+const SHEET_MS = Number.parseFloat(TOKENS.materials?.durationSheet ?? "");
 
-// Motion budget (DESIGN.md, rule 5): the duration tokens (tokens.json motion) on the token
-// easing, for state changes only. No bounce, ping or springs, no stock easings.
-const OK_DURATIONS = new Set(Object.values(MOTION.duration).map((d) => Number.parseFloat(d)));
+// Motion budget (DESIGN.md v2, R13): 120/150/180 ms for state changes plus the governed
+// 240 ms sheet token on overlays, all on the token easing. No bounce, ping or springs.
+const OK_DURATIONS = new Set([
+  ...Object.values(MOTION.duration).map((d) => Number.parseFloat(d)),
+  ...(Number.isFinite(SHEET_MS) ? [SHEET_MS] : []),
+]);
+const OK_DURATION_VARS = new Set([
+  ...Object.keys(MOTION.duration).map((name) => `--duration-${name}`),
+  "--sl-duration-sheet",
+]);
 const BAD_EASE = /^ease-(?:in|out|in-out|linear)$/;
 const BAD_ANIMATE = /^animate-(?:bounce|ping)$/;
 
@@ -21,7 +30,8 @@ export default {
     type: "problem",
     schema: [],
     messages: {
-      duration: "{{value}} is off the motion budget: use duration-(--duration-fast|base|slow) (120, 150 or 180 ms).",
+      duration:
+        "{{value}} is off the motion budget: use duration-(--duration-fast|base|slow) (120, 150 or 180 ms) or duration-(--sl-duration-sheet) (240 ms, overlays only).",
       easing: "{{value}} is not the token easing: use ease-standard.",
       bounce: "{{value}}: no bounce or ping motion. Nothing animates on mount except an opacity skeleton pulse.",
       spring: "Spring motion ({{value}}) is banned: state changes use the token curve.",
@@ -34,6 +44,8 @@ export default {
         for (const b of bases) {
           let m = /^duration-(\d+)$/.exec(b);
           if (m && Number(m[1]) !== 0 && !OK_DURATIONS.has(Number(m[1]))) context.report({ node, messageId: "duration", data: { value: b } });
+          m = /^duration-\((--[a-z0-9-]+)\)$/.exec(b);
+          if (m && !OK_DURATION_VARS.has(m[1])) context.report({ node, messageId: "duration", data: { value: b } });
           m = /^duration-\[(.+)\]$/.exec(b);
           if (m) context.report({ node, messageId: "duration", data: { value: b } });
           if (BAD_EASE.test(b)) context.report({ node, messageId: "easing", data: { value: b } });

@@ -14,15 +14,17 @@ describe("Input", () => {
     expect(el.tagName).toBe("INPUT");
     expect(el.getAttribute("data-sl-control")).toBe("input");
     expect(el.getAttribute("class")).toContain("focus-visible:outline-accent");
-    expect(el.getAttribute("class")).toContain("focus-visible:border-lining-strong");
+    expect(el.getAttribute("class")).toContain("focus-visible:border-accent");
+    expect(el.getAttribute("class")).toContain("bg-surface-1");
     expect(el.getAttribute("class")).toContain("h-8");
   });
 
-  it("invalid sets aria-invalid, lifts the border and announces the message", () => {
+  it("invalid sets aria-invalid, lifts the border to urgent and announces the message", () => {
     render(<Input label="Email" error="Enter a valid address" helper="We never share it" />);
     const el = screen.getByLabelText("Email");
     expect(el.getAttribute("aria-invalid")).toBe("true");
-    expect(el.getAttribute("class")).toContain("border-lining-bright");
+    expect(el.getAttribute("class")).toContain("border-urgent");
+    expect(el.getAttribute("class")).not.toContain("border-lining-bright");
     expect(screen.getByRole("alert").textContent).toBe("Enter a valid address");
     expect(el.getAttribute("aria-describedby")).toContain(screen.getByRole("alert").id);
   });
@@ -84,7 +86,9 @@ describe("Textarea and Select", () => {
     expect(el.tagName).toBe("SELECT");
     expect(el.getAttribute("data-sl-control")).toBe("select");
     expect(el.getAttribute("class")).toContain("appearance-none");
-    expect(container.querySelector("svg")).not.toBeNull();
+    const chevron = container.querySelector("svg");
+    expect(chevron).not.toBeNull();
+    expect(chevron?.getAttribute("class")).toContain("stroke-accent");
     expectTokensOnly(container.innerHTML);
   });
 });
@@ -109,6 +113,9 @@ describe("Checkbox", () => {
     const mark = container.querySelector("svg");
     expect(mark?.parentElement?.getAttribute("class")).toContain("peer-checked:[&>svg]:opacity-100");
     expect(mark?.parentElement?.previousElementSibling?.tagName).toBe("INPUT");
+    expect(mark?.getAttribute("stroke-linecap")).toBe("square");
+    expect(mark?.getAttribute("stroke-linejoin")).toBe("miter");
+    expect(container.querySelector("svg path[d='M3.5 8.25l2.75 2.75L12.5 4.5']")).not.toBeNull();
   });
 
   it("uses the control border and an accent fill, with a focus ring", () => {
@@ -117,6 +124,8 @@ describe("Checkbox", () => {
     expect(cls).toContain("border-control");
     expect(cls).toContain("checked:bg-accent");
     expect(cls).toContain("focus-visible:outline-accent");
+    expect(cls).toContain("focus-visible:border-accent");
+    expect(cls).toContain("bg-surface-1");
     expect(cls).toContain("rounded-xs");
   });
 

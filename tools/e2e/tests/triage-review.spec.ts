@@ -57,12 +57,18 @@ test("@keyboard review: evidence pane, held approval with undo, required note on
   // so this assertion is scoped to the first match rather than failing strict mode
   await expect(evidence.getByText("agent/fix-it").first()).toBeVisible();
 
-  // send back needs a note
+  // send back needs a note; the glass decision bar grows its scroll margin to clear the open form
+  const decisionBar = evidence.locator("[data-review-decision-bar]");
+  await expect(decisionBar).toHaveClass(/sl-glass-chrome/);
+  await expect(decisionBar).toHaveClass(/scroll-mb-16/);
   await page.keyboard.press("r");
   const note = evidence.getByRole("textbox", { name: /What should/ });
   await expect(note).toBeFocused();
+  await expect(decisionBar).toHaveClass(/scroll-mb-48/);
+  await expect(decisionBar).not.toHaveClass(/scroll-mb-16/);
   await expect(evidence.getByRole("button", { name: "Send back to agent" })).toBeDisabled();
   await page.keyboard.press("Escape");
+  await expect(decisionBar).toHaveClass(/scroll-mb-16/);
 
   // approve is held 8s; undo brings it back
   await row.hover();

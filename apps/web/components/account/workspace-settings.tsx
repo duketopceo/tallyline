@@ -136,7 +136,7 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
       )}
       {restored && !ws.deletedAt && <Notice tone="healthy" title={`${ws.name} is restored`} />}
 
-      <Section title="Workspace">
+      <Section title="Workspace" className="sl-bezel-deco rounded-sm bg-surface-1 p-4">
         <dl className="mt-3 grid grid-cols-[96px_1fr] gap-y-2 text-body">
           <dt className="text-ink-subtle">Name</dt>
           <dd className="text-ink">{ws.name}</dd>
@@ -150,6 +150,7 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
       {canEdit && (
         <Section
           title="Edit workspace"
+          className="sl-bezel-deco rounded-sm bg-surface-1 p-4"
           hint={
             isOwner
               ? "Changing the slug changes every link to this workspace. Old links stop working."
@@ -191,6 +192,7 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
 
       <Section
         title="Export"
+        className="sl-bezel-deco rounded-sm bg-surface-1 p-4"
         hint="One JSON file with every issue, comment, project, cycle, view, agent, webhook and activity entry in this workspace, plus an attachments manifest. Secrets and token hashes are left out."
       >
         <div className="mt-4">
@@ -201,6 +203,7 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
       <Section
         title="Leave workspace"
         tone="danger"
+        className="sl-bezel-deco rounded-sm bg-surface-1 p-4"
         hint={
           isOwner
             ? "You can leave once another person is an owner. You lose access to its issues and your personal access tokens for it stop working."
@@ -216,6 +219,7 @@ export function WorkspaceSettings({ ws, role }: { ws: WorkspaceInfo; role: strin
         <Section
           title="Danger zone"
           tone="danger"
+          className="sl-bezel-deco rounded-sm bg-surface-1 p-4"
           hint={
             isOwner
               ? "Deleting closes the workspace for everyone right away. You can restore it for 7 days; after that it is permanently deleted with everything in it."

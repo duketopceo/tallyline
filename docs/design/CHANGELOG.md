@@ -5,6 +5,38 @@ contract. The latest heading must match that version; `design-md.test.ts`
 enforces it. A design release is tagged `design-vX.Y.Z` (see
 `docs/releasing.md`).
 
+## 2.0.0 — 2026-12-29
+
+Design v2: Art Deco Gold + Techno Glass, balancing obsidian precision with
+transparent macOS-style chrome and warm alabaster light mode. Plan:
+`docs/plans/2026-12-29-001-feat-art-deco-techno-glass-redesign-plan.md`.
+
+### Contract
+
+- DESIGN.md rewritten as the v2 contract with Art Deco Gold palette, material
+  hierarchy M0–M4, four themes (dark, light, high-contrast dark and system),
+  and dual typography: self-hosted Syne Variable, Plus Jakarta Sans Variable
+  and JetBrains Mono Variable on web; Atkinson Hyperlegible Next and Commit
+  Mono retained for iOS until the native follow-up.
+- Gold is the single accent for action, link, focus, selection and provenance.
+  Status attention stays copper-tangerine, separated from gold by at least 35°
+  of OKLCH hue. Gold is never a status color.
+
+### Tokens and materials
+
+- OKLCH palette inputs move to dark `L 0.145 C 0.008 H 78`, light
+  `L 0.964 C 0.012 H 82` and hc-dark `L 0.13 C 0.006 H 78`; accents resolve to
+  dark `#dfb856`, light `#876002` and hc-dark `#f2cf6d`.
+- 32 color-only tokens remain unchanged for Swift parity. A new `materials`
+  block adds glass chrome, overlay and popover alphas, specular rims, gold
+  hairlines, gold sheen, ambient bloom, 16px/24px blurs, glass/lift shadows and
+  the 240ms sheet duration, all derived from theme inputs.
+- Added utilities `sl-glass-chrome`, `sl-glass-overlay`, `sl-glass-popover`,
+  `sl-bezel-deco`, `sl-sheen-gold` and `sl-ambient-bloom`, plus reduced
+  transparency, no-backdrop-filter, forced-colors and reduced-motion fallbacks.
+- Contrast audit extended to worst-case glass composites and selected-row
+  accent washes, plus accent/status hue separation.
+
 ## 1.0.0 — 2026-11-30
 
 Design v1: Tallyline redesigned for following agents, unified across web and iOS

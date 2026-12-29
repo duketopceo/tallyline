@@ -20,22 +20,29 @@ describe("insights views", () => {
     );
     expect(html).toContain("Nothing created yet.");
     expect(html).not.toContain("Show table");
+    expect(html).not.toContain("Show chart");
     expect(html).not.toContain(">chart<");
   });
 
-  it("a panel with data renders the chart inside a figure with a table toggle", () => {
+  it("a panel with data renders the chart inside a Deco frame with segmented view toggles", () => {
     const html = renderToStaticMarkup(
       <Panel title="Burnup" summary="s" rows={[{ week: "W1" }]} columns={[{ key: "week", label: "Week" }]}>
         <span>chart</span>
       </Panel>,
     );
     expect(html).toContain("<figure");
+    expect(html).toContain("sl-bezel-deco");
+    expect(html).toContain("font-display");
+    expect(html).toContain('role="group"');
+    expect(html).toContain("Show chart");
     expect(html).toContain("Show table");
+    expect(html).toContain('aria-pressed="true"');
   });
 
-  it("renders the usage charts without a chart library, one panel each", () => {
+  it("renders the usage charts without a chart library, one framed panel each", () => {
     const html = renderToStaticMarkup(<UsageCharts daily={[{ day: "2026-10-11", seats: 2, agents: 1, agentRuns: 3, apiCalls: 9, storageBytes: 2_000_000 }]} />);
     for (const t of ["Agent runs", "API calls", "Members and agents", "Storage"]) expect(html).toContain(t);
+    expect(html.match(/sl-bezel-deco/g)?.length).toBeGreaterThanOrEqual(4);
   });
 
   it("empty usage shows the empty line", () => {

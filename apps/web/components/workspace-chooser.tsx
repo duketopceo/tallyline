@@ -50,7 +50,7 @@ export function WorkspaceChooser({
           disabled={pending !== null}
           className="h-auto w-full justify-between px-4 py-3 text-left"
         >
-          <span className="text-sm font-medium text-ink">{m.workspaceSlug}</span>
+          <span className="truncate text-sm font-medium text-ink" title={m.workspaceSlug}>{m.workspaceSlug}</span>
           <span className="font-mono text-micro uppercase tracking-widest text-ink-subtle">
             {pending === m.workspaceSlug ? "entering…" : m.role}
           </span>

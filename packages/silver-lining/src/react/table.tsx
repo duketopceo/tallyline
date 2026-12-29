@@ -56,15 +56,15 @@ export function Table<T>({ label, columns, rows, rowKey, density = "default", se
       // relative: absolutely positioned descendants (sr-only labels) stay inside the scroller
       className={cx("relative min-w-0 overflow-x-clip max-[480px]:overflow-x-auto", FOCUS_RING)}
     >
-      <table className="w-full table-fixed border-collapse text-body tabular-nums max-[480px]:min-w-160">
+      <table className="w-full table-fixed border-separate border-spacing-0 text-body tabular-nums max-[480px]:min-w-160">
         <caption className="sr-only">{label}</caption>
         <colgroup>
           {columns.map((c) => (
             <col key={c.key} style={{ width: c.width }} />
           ))}
         </colgroup>
-        <thead className="sticky top-0 z-10 bg-canvas">
-          <tr className="h-8 border-b border-lining-faint">
+        <thead className="sticky top-0 z-10">
+          <tr className="h-8">
             {columns.map((c) => {
               const sorted = sort?.key === c.key ? sort.direction : undefined;
               return (
@@ -72,7 +72,10 @@ export function Table<T>({ label, columns, rows, rowKey, density = "default", se
                   key={c.key}
                   scope="col"
                   aria-sort={c.sortable ? (sorted ?? "none") : undefined}
-                  className={cx("truncate px-3 text-micro font-medium uppercase text-ink-subtle", c.numeric ? "text-right" : "text-left")}
+                  className={cx(
+                    "sl-glass-chrome truncate border-b border-lining-faint px-3 text-micro font-medium uppercase text-ink-subtle",
+                    c.numeric ? "text-right" : "text-left",
+                  )}
                 >
                   {c.sortable && onSortChange ? (
                     <button
@@ -111,7 +114,11 @@ export function Table<T>({ label, columns, rows, rowKey, density = "default", se
                     <td
                       key={c.key}
                       {...(title ? { title } : {})}
-                      className={cx("truncate px-3", c.numeric && "text-right font-mono tabular-nums", c.mono && "font-mono")}
+                      className={cx(
+                        "truncate border-b border-lining-faint px-3",
+                        c.numeric && "text-right font-mono tabular-nums",
+                        c.mono && "font-mono",
+                      )}
                     >
                       {content}
                     </td>

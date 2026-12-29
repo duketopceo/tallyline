@@ -128,7 +128,7 @@ export function RelationsSection({ issueKey }: { issueKey: string }) {
             <Row as="li" key={r.id}>
               <span className="w-[92px] shrink-0 text-xs text-ink-subtle">{LABEL[r.relationType][r.direction === "outgoing" ? 0 : 1]}</span>
               {r.other ? (
-                <Link href={`/issues/${r.other.key}`} className="flex min-w-0 flex-1 items-center gap-2 rounded-xs text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                <Link href={`/issues/${r.other.key}`} className="flex min-w-0 flex-1 items-center gap-2 rounded-xs text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent">
                   <StateGlyph state={r.other.state} size={12} />
                   <span className="font-mono text-xs text-ink-subtle">{r.other.key}</span>
                   <span className="truncate">{r.other.title}</span>

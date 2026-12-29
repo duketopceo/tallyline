@@ -38,7 +38,7 @@ export function UnitDetail({ core, plan, unit, nav }: { core: FollowCore; plan: 
         <IdChip>{unit.id}</IdChip>
         {unit.phase ? <span className="text-xs text-ink-subtle">{unit.phase}</span> : null}
       </div>
-      <h2 className="mt-3 text-title font-medium text-ink">{unit.title}</h2>
+      <h2 className="mt-3 font-display text-title font-medium text-ink">{unit.title}</h2>
       <p className="mt-1 truncate font-mono text-xs text-ink-subtle" title={plan.path}>
         {plan.path}
       </p>

@@ -57,9 +57,9 @@ export function PlanNextCycle({
   }
 
   return (
-    <section aria-label="Plan next cycle" className="shrink-0 border-t border-lining-faint">
+    <section aria-label="Plan next cycle" className="shrink-0 border-t border-[var(--sl-gold-hairline)]">
       <div className="flex items-center gap-3 px-4 py-2">
-        <h2 className="text-body font-semibold text-ink">Plan next cycle</h2>
+        <h2 className="font-display text-body font-semibold text-ink">Plan next cycle</h2>
         <span className="text-xs text-ink-subtle">{cycleLabel}</span>
         <Button
           size="sm"
@@ -76,7 +76,7 @@ export function PlanNextCycle({
       {candidates.length === 0 ? (
         <EmptyState compact title="Nothing to plan" reason="Nothing in todo or backlog is waiting for a cycle." />
       ) : (
-        <ul className="max-h-64 divide-y divide-lining-faint overflow-y-auto border-t border-lining-faint">
+        <ul className="max-h-64 divide-y divide-lining-faint overflow-y-auto border-t border-[var(--sl-gold-hairline)]">
           {candidates.map((i) => (
             <li key={i.key}>
               <div className="flex items-center gap-3 px-4 py-0.5 hover:bg-surface-2">

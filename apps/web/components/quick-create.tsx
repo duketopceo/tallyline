@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 
 import { isTypingTarget } from "@/lib/typing-target";
 // the form loads on first use; only the `c` listener ships in the shell
-const QuickCreateDialog = dynamic(() => import("./quick-create-dialog").then((m) => m.QuickCreateDialog), { ssr: false, loading: () => <ModalFrame /> });
+const QuickCreateDialog = dynamic(() => import("./quick-create-dialog").then((m) => m.QuickCreateDialog), { ssr: false, loading: () => <ModalFrame variant="form" /> });
 
 
 export function QuickCreate() {

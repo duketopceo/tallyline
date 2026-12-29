@@ -15,8 +15,10 @@ describe("SecretsKeyCallout", () => {
     expect(html).toContain(SECRETS_KEY_VAR);
     expect(html).toContain("JWT_SECRET");
     expect(html).toContain("restart the API");
-    // an operator callout, not a failure toast
+    // an operator callout, not a failure toast, framed with the attention accent
     expect(html).toContain('role="alert"');
+    expect(html).toContain("border-x-4");
+    expect(html).toContain("border-attention");
     expect(html).not.toContain("SECRETS_KEY_MISSING");
   });
 });

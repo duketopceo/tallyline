@@ -48,7 +48,7 @@ async function sessionCookie(): Promise<{
     );
     if (ws.rows.length === 0) return null;
     const user = await pool.query(
-      "SELECT id FROM users WHERE workspace_id = $1 LIMIT 1",
+      "SELECT u.id FROM users u JOIN workspace_members m ON m.user_id = u.id WHERE m.workspace_id = $1 LIMIT 1",
       [ws.rows[0].id],
     );
     const token = randomBytes(32).toString("base64url");
@@ -69,13 +69,46 @@ async function measure(
   path: string,
 ): Promise<Vitals> {
   await page.addInitScript(() => {
-    (window as unknown as { __vitals: Vitals }).__vitals = {
+    const state = window as unknown as {
+      __vitals: Vitals;
+      __pending: number;
+      __lastActivity: number;
+    };
+    state.__vitals = {
       lcp: 0,
       fcp: 0,
       settled: 0,
       cls: 0,
       inp: 0,
       inpSamples: 0,
+    };
+    // The live event stream (EventSource) is one long-lived connection, so
+    // `networkidle` never fires on this app. Count ordinary fetch/XHR instead:
+    // SSE is excluded, so "quiet" means the data queries have resolved.
+    state.__pending = 0;
+    state.__lastActivity = performance.now();
+    const origFetch = window.fetch.bind(window);
+    window.fetch = (...args) => {
+      state.__pending += 1;
+      state.__lastActivity = performance.now();
+      return origFetch(...args).finally(() => {
+        state.__pending -= 1;
+        state.__lastActivity = performance.now();
+      });
+    };
+    const origSend = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.send = function (this: XMLHttpRequest, ...args: Parameters<XMLHttpRequest["send"]>) {
+      state.__pending += 1;
+      state.__lastActivity = performance.now();
+      this.addEventListener(
+        "loadend",
+        () => {
+          state.__pending -= 1;
+          state.__lastActivity = performance.now();
+        },
+        { once: true },
+      );
+      return origSend.apply(this, args);
     };
     const track = () => {
       const w = (window as unknown as { __vitals: Vitals }).__vitals;
@@ -125,11 +158,23 @@ async function measure(
     }).observe({ type: "first-input", buffered: true });
   });
   await page.goto(path);
+  await page.waitForLoadState("load");
   // hydration marker used by every other spec in the suite
   await page.waitForSelector("[data-qc-ready]", { timeout: 15_000 });
-  // settle: data fetches resolved, then one painted frame — this is the
-  // honest LCP bound (largest element can only paint after data lands)
-  await page.waitForLoadState("networkidle");
+  // settle: ordinary fetches resolved and 500ms quiet (the event stream is
+  // excluded), fonts ready, then one painted frame — this is the honest LCP
+  // bound (largest element can only paint after data lands)
+  await page.waitForFunction(
+    () => {
+      const state = window as unknown as { __pending: number; __lastActivity: number };
+      return state.__pending === 0 && performance.now() - state.__lastActivity >= 500;
+    },
+    undefined,
+    { timeout: 15_000, polling: 50 },
+  );
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
   const settled = await page.evaluate(
     () =>
       new Promise<number>((r) =>

@@ -15,7 +15,7 @@ export function LegalLinks({ className = "" }: { className?: string }) {
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-1">
         {LEGAL_LINKS.map((l) => (
           <li key={l.href}>
-            <Link href={l.href} className="underline-offset-2 hover:text-ink-muted hover:underline">
+            <Link href={l.href} className="rounded-xs underline-offset-2 transition-colors duration-(--duration-fast) ease-standard hover:text-ink-muted hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none">
               {l.label}
             </Link>
           </li>

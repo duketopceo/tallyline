@@ -1,7 +1,8 @@
-// Asserts every brand export exists with the right pixel size, and that the
-// tally mark geometry is unchanged. Run: node tools/brand/verify.mjs
+// Asserts every brand export exists with the right pixel size, that the
+// tally mark geometry is unchanged, and that retired navy/azure hexes are gone.
+// Run: node tools/brand/verify.mjs
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "../..");
@@ -26,7 +27,16 @@ for (const [rel, [w, h]] of Object.entries(expected)) {
     bad++;
   }
 }
-for (const rel of ["apps/web/app/favicon.ico", "apps/web/app/icon.svg", "assets/brand/mark.svg", "assets/brand/lockup.svg"]) {
+for (const rel of [
+  "apps/web/app/favicon.ico",
+  "apps/web/app/icon.svg",
+  "apps/web/public/brand/glint.svg",
+  "apps/web/public/brand/mark-dark.svg",
+  "apps/web/public/brand/mark-small-dark.svg",
+  "apps/web/public/brand/marks/tallyline.svg",
+  "assets/brand/mark.svg",
+  "assets/brand/lockup.svg",
+]) {
   if (!existsSync(path.join(root, rel))) {
     console.error(`FAIL ${rel}: missing`);
     bad++;
@@ -41,5 +51,30 @@ if (hash !== MARK_HASH) {
   console.error("FAIL mark geometry changed");
   bad++;
 }
+
+// Retired pre-Dispatch navy/azure brand values must not survive in active assets.
+const LEGACY_HEX = ["#3ea1f7", "#0b66cc", "#339fee", "#10141b", "#0a0c10"];
+const TEXT_EXT = new Set([".svg", ".md", ".txt"]);
+const walk = (rel) => {
+  const abs = path.join(root, rel);
+  if (!existsSync(abs)) return [];
+  if (statSync(abs).isFile()) return [rel];
+  return readdirSync(abs).flatMap((name) => walk(path.join(rel, name)));
+};
+const brandTextFiles = [
+  ...walk("assets/brand"),
+  ...walk("apps/web/public/brand"),
+  "apps/web/app/icon.svg",
+].filter((rel) => TEXT_EXT.has(path.extname(rel)) || rel === "apps/web/app/icon.svg");
+for (const rel of brandTextFiles) {
+  const text = readFileSync(path.join(root, rel), "utf8").toLowerCase();
+  for (const hex of LEGACY_HEX) {
+    if (text.includes(hex)) {
+      console.error(`FAIL ${rel}: legacy brand hex ${hex}`);
+      bad++;
+    }
+  }
+}
+
 if (bad) process.exit(1);
 console.log("brand verify ok");

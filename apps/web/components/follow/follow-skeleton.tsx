@@ -15,9 +15,9 @@ const PANELS: [string, number][] = [
 export function FollowSkeleton({ name, projectId, canAdmin }: { name: string | null; projectId: string | null; canAdmin: boolean }) {
   return (
     <main className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-lining-faint bg-canvas">
+      <div className="sl-glass-chrome sticky top-0 z-20 shrink-0 border-b border-[var(--sl-gold-hairline)]">
         <div className="flex min-h-10 min-w-0 items-center gap-3 px-4">
-          {name ? <h1 className="shrink-0 text-headline font-semibold text-ink">{name}</h1> : <Skeleton width="10rem" />}
+          {name ? <h1 className="shrink-0 font-display text-headline font-semibold text-ink">{name}</h1> : <Skeleton width="10rem" />}
         </div>
         {projectId ? <ProjectTabs projectId={projectId} current="follow" canAdmin={canAdmin} /> : <div className="h-8" />}
       </div>

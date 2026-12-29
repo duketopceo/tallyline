@@ -32,11 +32,14 @@ export function Checkbox({ label, description, indeterminate = false, id, classN
           type="checkbox"
           disabled={disabled}
           aria-describedby={description ? `${fieldId}-d` : undefined}
-          className="peer absolute inset-0 size-4 cursor-pointer appearance-none rounded-xs border border-control bg-transparent checked:border-accent checked:bg-accent indeterminate:border-accent indeterminate:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-lining-faint disabled:checked:bg-surface-3"
+          className={cx(
+            "peer absolute inset-0 size-4 cursor-pointer appearance-none rounded-xs border border-control bg-surface-1 checked:border-accent checked:bg-accent indeterminate:border-accent indeterminate:bg-accent focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:border-lining-faint disabled:checked:bg-surface-3",
+            TRANSITION_COLORS,
+          )}
         />
         <span aria-hidden className={cx("pointer-events-none absolute inset-0 peer-checked:[&>svg]:opacity-100", TRANSITION_COLORS)}>
-          <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-on-accent opacity-0" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <path d="M4 8.5l2.5 2.5L12 5.5" />
+          <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-on-accent opacity-0" strokeWidth={2} strokeLinecap="square" strokeLinejoin="miter">
+            <path d="M3.5 8.25l2.75 2.75L12.5 4.5" />
           </svg>
         </span>
         {indeterminate ? (

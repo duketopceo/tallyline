@@ -4,8 +4,8 @@ export type SettingsSkeletonVariant = "form" | "list" | "stats";
 
 function Header({ title }: { title: string }) {
   return (
-    <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-lining-faint px-4 py-2">
-      <h1 className="min-w-0 truncate text-sm font-semibold">{title}</h1>
+    <header className="sl-glass-chrome sticky top-0 z-20 flex min-h-[4.5rem] shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-lining-faint px-5 py-3.5">
+      <h1 className="min-w-0 truncate font-display text-2xl font-semibold leading-tight tracking-tight" title={title}>{title}</h1>
     </header>
   );
 }

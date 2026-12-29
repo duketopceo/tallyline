@@ -239,9 +239,9 @@ export function SupportBoard({
     <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
       <section
         aria-label="Reports"
-        className="flex min-h-0 w-full flex-col border-b border-lining-faint lg:w-[46%] lg:border-b-0 lg:border-r"
+        className="flex min-h-0 w-full flex-col border-b border-lining-faint bg-surface-1 lg:w-[46%] lg:border-b-0 lg:border-r lg:border-r-[var(--sl-gold-hairline)]"
       >
-        <div className="flex flex-wrap items-center gap-1.5 border-b border-lining-faint px-4 py-2">
+        <div className="sl-glass-chrome sticky top-0 z-20 flex flex-wrap items-center gap-1.5 border-b border-[var(--sl-gold-hairline)] px-4 py-2">
           <Button
             size="sm"
             variant={activeKind === null ? "secondary" : "ghost"}
@@ -319,7 +319,7 @@ export function SupportBoard({
                       setCursor(idx);
                     }}
                     aria-current={current ? "true" : undefined}
-                    className={`flex w-full items-start gap-3 border-b border-lining-faint border-l-2 px-4 py-2.5 text-left transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none ${
+                    className={`flex w-full items-start gap-3 border-b border-lining-faint border-l-2 px-4 py-1.5 text-left transition-colors duration-(--duration-fast) ease-standard focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent motion-reduce:transition-none ${
                       current
                         ? "border-l-accent bg-surface-2"
                         : atCursor
@@ -336,20 +336,20 @@ export function SupportBoard({
                         <span className={`text-micro font-medium ${kindTone(row.kind)}`}>
                           {KIND_LABEL[row.kind]}
                         </span>
-                        <span className="truncate text-micro text-ink-tertiary">
+                        <span title={row.provider} className="truncate text-micro text-ink-tertiary">
                           {row.provider}
                         </span>
                       </span>
-                      <span className="mt-0.5 block truncate text-body text-ink">
+                      <span title={row.title} className="mt-0.5 block truncate text-body leading-tight text-ink">
                         {row.title}
                       </span>
-                      <span className="mt-1 flex items-center gap-2 text-xs text-ink-subtle">
-                        <span className="truncate">{reporterLabel(row.reporter)}</span>
+                      <span className="mt-0.5 flex items-center gap-2 text-xs leading-tight text-ink-subtle">
+                        <span title={reporterLabel(row.reporter)} className="truncate">{reporterLabel(row.reporter)}</span>
                         {row.handleExpired && (
                           <span className="shrink-0 text-ink-tertiary">link expired</span>
                         )}
                         {row.projectName && (
-                          <span className="truncate text-ink-tertiary">{row.projectName}</span>
+                          <span title={row.projectName} className="truncate text-ink-tertiary">{row.projectName}</span>
                         )}
                         {row.publicReplies > 0 && (
                           <span className="text-ink-tertiary">
@@ -379,7 +379,7 @@ export function SupportBoard({
           </div>
         ) : (
           <>
-            <header className="border-b border-lining-faint px-4 py-2">
+            <header className="sl-glass-chrome sticky top-0 z-10 border-b border-[var(--sl-gold-hairline)] px-4 py-2">
               <div className="flex items-center gap-2">
                 <Link
                   href={`/issues/${item.key}`}
@@ -400,7 +400,7 @@ export function SupportBoard({
                   </span>
                 )}
               </div>
-              <h2 className="mt-1 text-sm font-medium text-ink">{item.title}</h2>
+              <h2 className="mt-1 font-display text-sm font-semibold text-ink">{item.title}</h2>
               <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-subtle">
                 <span>
                   Reporter <span className="text-ink-muted">{reporterLabel(item.reporter)}</span>
@@ -444,7 +444,12 @@ export function SupportBoard({
               </p>
             </header>
 
-            <div className="min-h-0 flex-1 overflow-y-auto scroll-quiet px-4 py-3">
+            <div
+              role="region"
+              aria-label="Report thread"
+              tabIndex={0}
+              className="min-h-0 flex-1 overflow-y-auto scroll-quiet px-4 py-3 outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+            >
               {threadError ? (
                 <p role="alert" className="text-body text-urgent">
                   The thread did not load. The report is unchanged.
@@ -488,7 +493,7 @@ export function SupportBoard({
                 e.preventDefault();
                 void sendReply();
               }}
-              className="border-t border-lining-faint px-4 py-3"
+              className="border-t border-[var(--sl-gold-hairline)] px-4 py-3"
             >
               <Textarea
                 id="support-reply"

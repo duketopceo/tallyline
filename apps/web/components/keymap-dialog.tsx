@@ -75,8 +75,8 @@ export function KeymapDialog({ onClose }: { onClose: () => void }) {
         if (e.key === "Escape") setOpen(false);
       }}
     >
-      <div role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" className="w-full max-w-md overflow-hidden rounded-md border border-lining-strong bg-surface-2 shadow-overlay max-sm:mx-2">
-        <div className="border-b border-lining-faint p-3">
+      <div role="dialog" aria-modal="true" aria-label="Keyboard shortcuts" className="sl-glass-overlay sl-bezel-deco relative w-full max-w-md overflow-hidden rounded-md max-sm:mx-2">
+        <div className="border-b border-[var(--sl-gold-hairline)] p-3">
         <Input
           ref={inputRef}
           label="Filter keyboard shortcuts"
@@ -84,13 +84,13 @@ export function KeymapDialog({ onClose }: { onClose: () => void }) {
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
           placeholder="filter bindings…"
-          className="font-mono"
+          className="font-mono focus-visible:-outline-offset-2"
         />
         </div>
-        <div className="max-h-[55vh] overflow-y-auto p-3">
+        <div className="scroll-quiet max-h-[55vh] overflow-y-auto p-3">
           {groups.map((g) => (
             <div key={g.name} className="mb-3 last:mb-0">
-              <p className="px-2 pb-1 font-mono text-micro uppercase tracking-wider text-ink-tertiary">
+              <p className="px-2 pb-1 font-mono text-micro uppercase tracking-[0.12em] text-ink-subtle">
                 {g.name}
               </p>
               <ul>
@@ -99,7 +99,7 @@ export function KeymapDialog({ onClose }: { onClose: () => void }) {
                     key={i}
                     className="flex items-center justify-between rounded-sm px-2 py-1 text-xs text-ink-muted"
                   >
-                    <kbd className="font-mono text-micro text-ink">{b.keys}</kbd>
+                    <kbd className="font-mono text-micro uppercase tracking-[0.08em] text-ink">{b.keys}</kbd>
                     <span className="text-ink-subtle">{b.action}</span>
                   </li>
                 ))}
@@ -112,7 +112,7 @@ export function KeymapDialog({ onClose }: { onClose: () => void }) {
             </p>
           )}
         </div>
-        <div className="border-t border-lining-faint px-3 py-1.5 font-mono text-micro text-ink-tertiary">
+        <div className="border-t border-[var(--sl-gold-hairline)] px-3 py-1.5 font-mono text-micro uppercase tracking-[0.08em] text-ink-tertiary">
           <kbd>esc</kbd> close
         </div>
       </div>

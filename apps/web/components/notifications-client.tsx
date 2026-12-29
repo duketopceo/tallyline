@@ -79,7 +79,7 @@ export function NotificationsClient({ rows }: { rows: InboxRow[] }) {
   return (
     <>
       {unread.length > 0 && (
-        <div className="flex justify-end border-b border-lining-faint px-4 py-1.5">
+        <div className="sl-glass-chrome sticky top-0 z-10 flex justify-end border-b border-[var(--sl-gold-hairline)] px-4 py-1.5">
           <Button size="sm" variant="ghost" onClick={() => void markAll()} loading={busy} loadingLabel="Marking…">
             mark all read
           </Button>
@@ -112,7 +112,10 @@ export function NotificationsClient({ rows }: { rows: InboxRow[] }) {
                   {n.issueKey}
                 </span>
               )}
-              <span className="min-w-0 flex-1 truncate text-body text-ink-muted">
+              <span
+                title={`${n.issueTitle ?? ""} — ${KIND_TEXT[n.kind]}`}
+                className="min-w-0 flex-1 truncate text-body text-ink-muted"
+              >
                 {n.issueTitle ?? ""}
                 <span className="text-ink-subtle"> — {KIND_TEXT[n.kind]}</span>
               </span>

@@ -33,9 +33,9 @@ Following Linear's approach, themes are generated, not hand-picked. Each theme i
 
 | Input | Meaning | Default (dark) |
 |---|---|---|
-| `base` | Chroma, hue and lightness of the canvas | `oklch(0.16 0.006 65)` dark (≈ `#090806`, warm graphite); light `oklch(0.965 0.012 80)` (≈ `#f6f3ee`, warm chalk) |
-| `accent` | The single chromatic accent | `#339fee` dark / `#005fba` light target, contrast-clamped to `#005eb7` (signal azure, owner pick A); the one input for web, iOS and brand assets |
-| `contrast` | 0–100; spreads the surface ladder and text steps | `30` |
+| `base` | Chroma, hue and lightness of the canvas | `oklch(0.145 0.008 78)` dark (obsidian ≈ `#0a0806`); light `oklch(0.964 0.012 82)` (alabaster ≈ `#f7f5f0`); hc-dark `oklch(0.13 0.006 78)` |
+| `accent` | The single chromatic accent | `#dfb856` dark Champagne Gold / `#8c640c` light target, contrast-clamped to `#876002`; hc-dark `#f2cf6d`; the one input for web, iOS and brand assets |
+| `contrast` | 0–100; spreads the surface ladder and text steps | `30` (`70` for hc-dark) |
 
 From those three inputs the generator derives:
 
@@ -43,6 +43,7 @@ From those three inputs the generator derives:
 - **Linings:** the 4 lining steps (`faint`, default, `strong`, `bright`).
 - **Text:** the 4 text steps (`ink`, `muted`, `subtle`, `tertiary`).
 - **Overlays:** overlay and scrim.
+- **Materials:** glass chrome/overlay/popover fills, specular rims, gold hairlines, gold sheen, ambient bloom, 16px/24px blurs, glass/lift shadows and the 240ms sheet duration. Materials derive in a separate `materials` block; Swift keeps only the 32 color tokens.
 
 Status colors are **not** generated. They are fixed per theme (section 5), so meaning never shifts with taste.
 
@@ -53,7 +54,7 @@ Users may set their own `base`, `accent` and `contrast`. The generator clamps ev
 **Rules**
 
 - The canvas is never `#000000`, and text is never `#ffffff`. Pure black and pure white cause halation and eye strain over long sessions. Darkest canvas L ≥ 0.13; brightest text L ≤ 0.96.
-- The accent covers at most about 5% of any screen's pixels (*review*). If everything is blue, nothing is.
+- The gold accent covers at most about 5% of any screen's pixels (*review*). If everything is gold, nothing is. Never use gold as a status color.
 - No large saturated surfaces. Chroma above 0.08 is allowed only on elements of 32px height or less, such as pills, badges and the focus ring. Banners use the soft (14% alpha) variants.
 - Theme switches apply instantly, with no reload, and persist per device.
 
@@ -78,8 +79,10 @@ The ceiling exists for comfort: past about 16:1 on a dark canvas, text starts to
 ## 4. Typography
 
 - **Faces:**
-  - **Atkinson Hyperlegible Next** for interface text, self-hosted (`@fontsource/atkinson-hyperlegible-next`), `font-feature-settings: "kern"`. It is chosen for legibility over long sessions — maximum character discrimination (l/I/1, O/0, rn/m) at 11–15px — not for how it screenshots. True italics for prose emphasis.
-  - **Commit Mono** for issue keys, IDs, hashes, code and log lines — and for tabular numerals anywhere (counts, estimates, durations). Numerals that describe data are data; the mono face is the data face. Self-hosted (`@fontsource/commit-mono`).
+  - **Syne Variable** for display and page headlines on web, self-hosted (`@fontsource-variable/syne`), tight tracking at display sizes only.
+  - **Plus Jakarta Sans Variable** for interface text on web, self-hosted (`@fontsource-variable/plus-jakarta-sans`), with `font-feature-settings: "kern"`.
+  - **JetBrains Mono Variable** for issue keys, IDs, hashes, code, log lines and tabular numerals on web, self-hosted (`@fontsource-variable/jetbrains-mono`).
+  - **Atkinson Hyperlegible Next** and **Commit Mono** stay bundled on iOS until the native typography follow-up; they are no longer the web faces.
   - **No template faces.** The primary UI face is a deliberate, licensed pick — never a platform default (Inter, Roboto, Geist, SF/system-ui) serving as the branded face. A face earns its place on legibility over hours and letterform distinction, not familiarity.
   - No third face.
 - **Scale:** `micro 11 / caption 12 / body 13 / body-lg 14 / title 15 / headline 17 / display 24`. Nothing below 11px, anywhere.
@@ -100,11 +103,15 @@ Color carries fixed meanings. A color is never reused for decoration.
 | Needs attention | `status-attention` (amber) | High priority, waiting on approval, nearing budget or limit |
 | Healthy or done | `status-healthy` (green) | Done, passed, approved |
 | Neutral | `status-neutral` | Backlog, idle, cancelled |
-| Accent | `accent` (azure) | Primary action, link, focus, selection, **agent provenance glint** |
+| Accent | `accent` (Champagne Gold dark / Antique Gold light) | Primary action, link, focus, selection, **agent provenance glint** |
 
-- Blue is never a status color, and red is never used just to draw the eye.
+- Gold is never a status color. `status-attention` is copper-tangerine, at least 35° of OKLCH hue from gold. Red is never used just to draw the eye.
 - Status is never conveyed by color alone. It always pairs with an icon shape and a text label, which matters for color-blind users and for monochrome screenshots.
 - The lining brightens (`lining-bright`) only on the element that needs action, never on whole regions.
+
+### Materials and glass hierarchy
+
+Glass is structural, never cosmetic over data. M0 ambient canvas carries tokenized gold bloom only on auth and landing; M1 matte operational surfaces cover dense rows, tables, board cards, issue details, run streams and review queues with no blur. M2 translucent chrome covers sticky headers, mobile bottom bars and floating bulk bars (16px blur, alpha ≥0.82; ≥0.96 in hc-dark). M3 floating glass covers palettes, menus, pickers, peek overlays, sheets, toasts, the project switcher and chart tooltips (24px blur, alpha ≥0.88; ≥0.96 in hc-dark). M4 tactile controls use gold primary fills, machined secondary plates, crisp 4–6px corners and subtle press feedback only where motion is allowed. Never nest backdrop-filter ancestors; portal overlays to `document.body`. Reduced transparency, unsupported backdrop-filter, forced-colors and reduced motion all have deterministic fallbacks.
 
 ---
 
@@ -233,7 +240,7 @@ Each gate runs in CI and fails the build.
 
 | Gate | What it checks | Command |
 |---|---|---|
-| Token-only styling | No raw hex, rgb or hsl colors; no Tailwind palette classes (`bg-red-600`), no `text-white`/`bg-black/50`, no arbitrary colour or shadow values; no arbitrary px/rem/em font sizes or off-scale named sizes (`text-[13px]`, `text-lg`; other units such as `vw` are not covered) in component code. Use the type tokens `text-micro/xs/body/sm/title/headline/2xl`, radius `rounded-xs..xl`, `shadow-overlay/tooltip`, `ease-standard` and `duration-(--duration-fast/base/slow)` | `pnpm lint:design` (postcss scan of CSS plus ESLint rules on className and style; zero tolerance: any violation fails, no allowlist) |
+| Token-only styling | No raw hex, rgb or hsl colors; no Tailwind palette classes (`bg-red-600`), no `text-white`/`bg-black/50`, no raw gradients, blur or arbitrary colour/shadow values; no arbitrary px/rem/em font sizes or off-scale named sizes (`text-[13px]`, `text-lg`) in component code. Use the type tokens `text-micro/xs/body/sm/title/headline/2xl`, radius `rounded-xs..xl`, material utilities `sl-glass-chrome`, `sl-glass-overlay`, `sl-glass-popover`, `sl-bezel-deco`, `sl-sheen-gold`, `sl-ambient-bloom`, `shadow-glass/lift/overlay/tooltip`, `ease-standard` and `duration-(--duration-fast/base/slow)` (plus `duration-(--sl-duration-sheet)` for overlays) | `pnpm lint:design` (postcss scan of CSS plus ESLint rules on className and style; zero tolerance: any violation fails, no allowlist) |
 | Contrast | Every text-step × surface-step pair in every theme meets section 3 | `pnpm test:contrast` (computes from the generated tokens) |
 | Theme parity | Tallyline and open-computer ship the same generated token set (hash match) | `pnpm test:token-parity` |
 | Accessibility | axe at 0 violations, WCAG 2.2 AA, both themes, 1440 and 390, every route | `pnpm test:e2e --grep @a11y` |
@@ -258,7 +265,7 @@ The DESIGN.md scales (spacing, radius, type, motion) come from `packages/silver-
 | `text-headline` | 17 | 1.35 | headline |
 | `text-2xl` | 24 | 1.25 | display |
 
-Radius: `rounded-xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 14, `rounded-full`/`rounded-pill` 9999. Shadow: `shadow-overlay`, `shadow-tooltip` (theme-aware, built from `--sl-scrim` and `--sl-lining-strong`). Motion: `ease-standard` (`cubic-bezier(0.2, 0, 0, 1)`) and `duration-(--duration-fast|base|slow)` (120, 150, 180 ms; Tailwind v4 has no duration theme namespace). The values come from `packages/silver-lining/src/motion.ts` and are emitted to CSS, JSON and Swift.
+Radius: `rounded-xs` 4, `sm` 6, `md` 8, `lg` 10, `xl` 14, `rounded-full`/`rounded-pill` 9999. Shadow: `shadow-overlay`, `shadow-tooltip`, `shadow-glass` and `shadow-lift` (theme-aware; `shadow-glass` includes the gold hairline). Motion: `ease-standard` (`cubic-bezier(0.2, 0, 0, 1)`) and `duration-(--duration-fast|base|slow)` (120, 150, 180 ms; Tailwind v4 has no duration theme namespace). The values come from `packages/silver-lining/src/motion.ts` and are emitted to CSS, JSON and Swift.
 
 ---
 
@@ -273,7 +280,7 @@ open-computer renders server-side from Python's standard library, with no build 
   - `j`/`k`, `Enter`, `Esc` and `?` behave identically.
 - **Console-specific patterns:**
   - Dense tables use the compact density.
-  - Log streams use JetBrains Mono at 12px with line numbers, capped at 5,000 lines in the DOM and virtualized.
+  - Log streams use the technical mono face at 12px with line numbers, capped at 5,000 lines in the DOM and virtualized.
   - The approvals queue follows section 10 exactly.
   - Cost appears next to every action that spends money.
 - **Its own safety rules:**
@@ -302,7 +309,7 @@ The un-happy paths are designed surfaces, not afterthoughts. Every state below i
 - **Every routed surface ships a `loading.tsx`.** A route without a skeleton is a spec violation. The known gap: `notifications` and the `settings/*` tree.
 - **Lazy surfaces acknowledge instantly, fill progressively.** The palette, quick-create, peek, pickers and keymap load their bodies on first use: the frame opens on the keypress and rows stream in — the trigger never waits on the chunk.
 - **Slow path escalates quietly.** A skeleton visible longer than ~4 seconds gains one muted line ("Still loading — the API is slow to answer") plus a `button-secondary` Retry. No spinner swap, no page change.
-- **Cold boot is a static mark.** First paint into the app shows the tally strokes struck through by the azure line, the mark itself, with no animation. Nothing animates on mount (DESIGN.md Motion). It never appears between routes or on refetches.
+- **Cold boot is a static mark.** First paint into the app shows the tally strokes struck through by the gold line, the mark itself, with no animation. Nothing animates on mount (DESIGN.md Motion). It never appears between routes or on refetches.
 - **Live data degrades to quiet.** When the event stream drops, a subtle "reconnecting" pill sits top-right; reads stay live, writes disable with the reason attached. The stream dying must never freeze reading.
 
 ### Empty

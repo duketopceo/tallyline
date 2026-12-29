@@ -146,14 +146,19 @@ describe("Menu", () => {
     expect(screen.getAllByRole("menu")).toHaveLength(1);
   });
 
-  it("styles destructive items with the urgent token and fades with the token duration", async () => {
+  it("styles destructive items with the urgent token and enters with the frosted sheet motion", async () => {
     const user = userEvent.setup();
     render(<Menu label="Actions" items={items()} />);
     await openMenu(user);
     expect(screen.getByRole("menuitem", { name: "Delete" }).getAttribute("class")).toContain("text-urgent");
     const cls = screen.getByRole("menu").getAttribute("class") ?? "";
-    expect(cls).toContain("duration-(--duration-base)");
+    expect(cls).toContain("sl-glass-overlay");
+    expect(cls).toContain("sl-bezel-deco");
+    expect(cls).toContain("shadow-glass");
+    expect(cls).toContain("border-[var(--sl-gold-hairline)]");
+    expect(cls).toContain("duration-(--sl-duration-sheet)");
     expect(cls).toContain("ease-standard");
-    expect(cls).toContain("shadow-overlay");
+    expect(cls).toContain("starting:opacity-0");
+    expect(cls).toContain("starting:translate-y-1");
   });
 });

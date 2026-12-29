@@ -109,7 +109,7 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
           close();
         }
       }}
-      className="fixed inset-y-0 right-0 z-40 flex w-[min(480px,100vw)] shrink-0 flex-col border-l border-lining-faint bg-surface-1 min-[1440px]:static min-[1440px]:z-auto min-[1440px]:w-[var(--peek-w)]"
+      className="peek-surface sl-glass-overlay fixed inset-y-0 right-0 z-40 flex w-[min(480px,100vw)] shrink-0 flex-col min-[1440px]:static min-[1440px]:z-auto min-[1440px]:w-[var(--peek-w)]"
     >
       <div
         role="separator"
@@ -128,7 +128,7 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
         }}
         className="absolute -left-1 top-0 hidden h-full w-2 cursor-col-resize hover:bg-accent/30 focus-visible:bg-accent/40 min-[1440px]:block"
       />
-      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-lining-faint px-5">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b border-[var(--sl-gold-hairline)] px-5">
         <span className="rounded-xs bg-surface-2 px-1.5 py-0.5 font-mono text-micro text-ink-muted">{issueKey}</span>
         <Link href={`/issues/${issueKey}`} className="ml-auto text-xs text-accent hover:text-accent-hover">Open full <Kbd>⏎</Kbd></Link>
         <IconButton size="sm" label="Close peek" icon={<IconX size={14} aria-hidden />} onClick={close} />
@@ -159,11 +159,11 @@ export function PeekBody({ issueKey }: { issueKey: string }) {
                     setEditing(false);
                   }
                 }}
-                className="h-auto! py-1 text-2xl! font-semibold"
+                className="h-auto! py-1 font-display text-2xl! font-semibold"
               />
             ) : (
-              <h2 className="text-2xl font-semibold leading-tight tracking-tight">
-                <Button variant="ghost" onClick={() => setEditing(true)} title="Edit title (e)" className="h-auto! min-h-8 w-full whitespace-normal! py-1"><span className="w-full text-left text-2xl font-semibold leading-tight tracking-tight text-ink">{issue.title}</span></Button>
+              <h2 className="font-display text-2xl font-semibold leading-tight tracking-tight">
+                <Button variant="ghost" onClick={() => setEditing(true)} title="Edit title (e)" className="h-auto! min-h-8 w-full whitespace-normal! py-1"><span className="w-full text-left font-display text-2xl font-semibold leading-tight tracking-tight text-ink">{issue.title}</span></Button>
               </h2>
             )}
             <div className="mt-5 space-y-0.5">

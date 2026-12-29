@@ -13,9 +13,8 @@ export const META = {
 };
 
 export const HERO = {
-  eyebrow: "Open source · AGPL-3.0 · self-hostable",
   lede:
-    "Tallyline is an agent-native issue tracker. Agents have identities, scoped keys, sessions and a review queue, so you can see which agent did what, approve at the edges, and undo anything.",
+    "A self-hostable, agent-native issue tracker where people and coding agents share one board, one state machine, and one event log.",
   primary: "Self-host free",
   note: "Run it on a VPS, a homelab or your laptop. Your issues stay on your machine.",
 };
@@ -23,7 +22,7 @@ export const HERO = {
 export const STATES = ["triage", "backlog", "todo", "in progress", "in review", "done"];
 
 export const SELF_HOST = {
-  heading: "Clone to board in ten minutes.",
+  heading: "Board in ten minutes.",
   body: "AGPL-3.0 licensed. Docker Compose runs Postgres, the API and the web app. Your issues stay on your machine, and the app loads no third-party scripts or fonts.",
 };
 

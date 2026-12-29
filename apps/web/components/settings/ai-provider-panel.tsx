@@ -154,6 +154,7 @@ export function AiProviderPanel() {
     <div className="grid gap-6 p-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">
       <Section
         id="ai-current"
+        className="sl-bezel-deco min-w-0 rounded-sm bg-surface-1 p-4"
         title="Current provider"
         hint="Summaries, triage suggestions and drafts use this. Each call is counted against the monthly limit."
       >
@@ -256,6 +257,7 @@ export function AiProviderPanel() {
       <div className="flex flex-col gap-6">
         <Section
           id="ai-openrouter"
+          className="sl-bezel-deco rounded-sm bg-surface-1 p-4"
           title="Connect OpenRouter"
           hint="Sign in to OpenRouter and approve. Tallyline gets a key for your account; you never copy or paste it. Starts with a $10 monthly limit."
         >
@@ -271,6 +273,7 @@ export function AiProviderPanel() {
 
         <Section
           id="ai-compatible"
+          className="sl-bezel-deco rounded-sm bg-surface-1 p-4"
           title="Use another endpoint"
           hint="Any server that speaks the OpenAI chat API: OpenAI, Ollama, LM Studio, vLLM or a gateway. The address must be https and public unless the server allows private networks."
         >

@@ -32,7 +32,7 @@ export function WelcomeChecklist({
 
   return (
     <div className="mx-auto w-full max-w-2xl p-4">
-      <h2 className="text-title font-semibold">{heading}</h2>
+      <h2 className="font-display text-title font-semibold">{heading}</h2>
       <p className="mt-1 text-body text-ink-subtle">
         {p.allSet
           ? "Everything required is in place."
@@ -52,7 +52,7 @@ export function WelcomeChecklist({
           </Button>
         </div>
       )}
-      <ol className="mt-4 divide-y divide-lining-faint border-y border-lining-faint">
+      <ol className="mt-4 divide-y divide-lining-faint border-y border-[var(--sl-gold-hairline)]">
         {steps.map((s) => {
           const m = MARK[s.state];
           return (

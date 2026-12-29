@@ -207,7 +207,11 @@ function countLines(text: string, test: (line: string) => boolean): number {
 export function countWebRules(src: string): WebRuleCounts {
   const { noComments, code } = maskSource(src, "ts");
   return {
-    cardShadows: countLines(noComments, (l) => /\brounded-(xl|2xl|3xl)\b/.test(l) && /\bshadow(?!-none)(-|\b)/.test(l)),
+    cardShadows: countLines(noComments, (l) => {
+      if (!/\brounded-(xl|2xl|3xl)\b/.test(l)) return false;
+      const stripped = l.replace(/\bshadow-(?:overlay|tooltip|glass|lift)\b/g, "");
+      return /\bshadow(?!-none)(-|\b)/.test(stripped);
+    }),
     purpleGradients: countLines(noComments, (l) => /gradient/.test(l) && /(purple|indigo|violet)/.test(l)),
     bounceMotion: (noComments.match(/\banimate-bounce\b|\bstagger\w*|type:\s*["']spring["']/g) ?? []).length,
     tables: (code.match(/<table(?=[\s>])/g) ?? []).length,

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@tallyline/silver-lining/react";
 import { useMeta } from "./providers";
+import { StreamIndicator } from "./ui";
 
 // Live data never moves rows under the cursor (Silver Lining section 9):
 // events from other actors are counted in batches of at most one per 250ms
@@ -72,8 +73,8 @@ export function NewPill({ count, down, onShow }: { count: number; down?: boolean
     if (!down) return null;
     return (
       <div className="pointer-events-none absolute inset-x-0 top-2 z-10 flex justify-center">
-        <span className="h-7 rounded-pill border border-lining bg-surface-2 px-3 text-xs font-medium leading-7 text-ink-subtle">
-          Reconnecting to updates…
+        <span className="sl-glass-popover inline-flex h-7 items-center rounded-pill px-1.5 text-xs font-medium text-ink-subtle">
+          <StreamIndicator state="reconnecting" label="Reconnecting to updates…" />
         </span>
       </div>
     );

@@ -24,19 +24,20 @@ export function SettingsOverview({
 }) {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 p-4 pb-12">
+      <div aria-hidden="true" className="h-1.5 w-24 border-x-4 border-b-2 border-accent" />
       <Link
         href="/settings/account"
-        className="flex items-center gap-4 border-y border-lining-faint px-4 py-4 hover:bg-surface-1"
+        className="sl-bezel-deco flex items-center gap-4 rounded-sm bg-surface-1 px-4 py-4 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <span
           aria-hidden="true"
-          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-3 text-title font-semibold text-ink"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-3 font-display text-title font-semibold text-ink"
         >
           {initials(name)}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-title font-medium text-ink">{name}</span>
-          <span className="block truncate text-body text-ink-subtle">
+          <span className="block truncate text-title font-medium text-ink" title={name}>{name}</span>
+          <span className="block truncate text-body text-ink-subtle" title={`${email} · ${workspaceName}`}>
             {email} · {workspaceName}
           </span>
         </span>
@@ -47,7 +48,7 @@ export function SettingsOverview({
         <section key={s.id} aria-labelledby={`settings-group-${s.id}`}>
           <h2
             id={`settings-group-${s.id}`}
-            className="px-1 pb-1.5 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle"
+            className="px-1 pb-1.5 font-mono text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle"
           >
             {s.label}
           </h2>
@@ -74,7 +75,7 @@ export function SettingsOverview({
       <section aria-labelledby="settings-group-danger">
         <h2
           id="settings-group-danger"
-          className="px-1 pb-1.5 text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle"
+          className="px-1 pb-1.5 font-mono text-micro font-medium uppercase tracking-[0.4px] text-ink-subtle"
         >
           Danger zone
         </h2>

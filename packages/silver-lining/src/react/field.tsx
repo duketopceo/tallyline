@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import { cx, FIELD_FOCUS, TRANSITION_COLORS, type Size } from "./shared.ts";
 
 /** Label above a field: caption size, never a placeholder. */
-export const labelClass = "block text-xs text-ink-subtle";
+export const labelClass = "block text-xs font-medium text-ink-subtle";
 
 const CHROME =
-  "w-full rounded-sm border bg-surface-1 text-body text-ink placeholder:text-ink-tertiary read-only:cursor-default disabled:border-lining-faint disabled:text-ink-disabled";
+  "min-w-0 w-full rounded-sm border bg-surface-1 text-body text-ink placeholder:text-ink-tertiary read-only:cursor-default disabled:border-lining-faint disabled:text-ink-disabled";
 
 /** Class list of a text-like field. Exported so legacy class-string call sites can adopt it. */
 export function fieldClass({ size = "md", invalid = false }: { size?: Size; invalid?: boolean } = {}): string {
@@ -15,7 +15,7 @@ export function fieldClass({ size = "md", invalid = false }: { size?: Size; inva
     // touch layouts: a 44 px target (an input cannot carry the inset hit-region pseudo-element)
     "max-[480px]:min-h-11 pointer-coarse:min-h-11",
     "px-2.5",
-    invalid ? "border-lining-bright" : "border-lining hover:border-lining-strong",
+    invalid ? "border-urgent hover:border-urgent" : "border-lining hover:border-lining-strong",
     TRANSITION_COLORS,
     FIELD_FOCUS,
   );

@@ -94,6 +94,7 @@ export function AgentsPanel({ canAdmin }: { canAdmin: boolean }) {
       <div>
         <Section
           id="new-agent"
+          className="sl-bezel-deco h-fit rounded-sm bg-surface-1 p-4"
           title="New agent identity"
           hint="An identity is who shows up in the activity feed. Give it keys to let a tool act as it. Agent keys can never approve a review or mint other credentials; only people do."
         >
@@ -289,7 +290,7 @@ function AgentCard({ agent, canAdmin }: { agent: AgentRow; canAdmin: boolean }) 
       : []),
   ];
   return (
-    <Section id={id} title={agent.name} hint={<span className="font-mono uppercase tracking-wider">{agent.harness}</span>}>
+    <Section id={id} title={agent.name} hint={<span className="font-mono uppercase tracking-wider">{agent.harness}</span>} className="sl-bezel-deco min-w-0 rounded-sm bg-surface-1 p-4">
       <ErrorLine message={error} />
       {secret && (
         <SecretReveal label="API key" value={secret} onDismiss={() => setSecret(null)} />

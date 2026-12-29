@@ -188,13 +188,13 @@ export function FilterBar({ title, count, hint, dims, display: showDisplay = tru
   }
 
   return (
-    <div className="border-b border-lining-faint">
+    <div className="sl-glass-chrome sticky top-0 z-20 border-b border-[var(--sl-gold-hairline)]">
       <div className="flex min-h-12 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5">
-        <h1 className="text-title font-semibold">{matchingView ? matchingView.name : title}</h1>
+        <h1 className="font-display text-title font-semibold">{matchingView ? matchingView.name : title}</h1>
         <span className="text-xs tabular-nums text-ink-subtle">{count}{hint ? ` ${hint}` : ""}</span>
         {layoutEnabled && (
           <div
-            className="inline-flex items-center gap-0.5 rounded-sm border border-lining-faint bg-surface-1 p-0.5"
+            className="inline-flex items-center gap-0.5 rounded-sm border border-[var(--sl-gold-hairline)] bg-surface-1 p-0.5"
             role="group"
             aria-label="View layout"
           >

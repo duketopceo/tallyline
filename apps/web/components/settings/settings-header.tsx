@@ -20,7 +20,7 @@ export function SettingsHeader({
   const pathname = usePathname();
   const back = pathname === "/settings" ? null : backTarget(pathname);
   return (
-    <header className="flex min-h-[4.5rem] shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-lining-faint px-5 py-3.5">
+    <header className="sl-glass-chrome sticky top-0 z-20 flex min-h-[4.5rem] shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-lining-faint px-5 py-3.5">
       {back && (
         <Link
           href={back.href}
@@ -30,7 +30,7 @@ export function SettingsHeader({
           {back.label}
         </Link>
       )}
-      <h1 className="min-w-0 truncate text-2xl font-semibold leading-tight tracking-tight">{title}</h1>
+      <h1 className="min-w-0 truncate font-display text-2xl font-semibold leading-tight tracking-tight" title={title}>{title}</h1>
       {(meta || actions) && (
         <div className="ml-auto flex shrink-0 items-center gap-3 font-mono text-micro text-ink-tertiary">
           {meta && <span className="rounded-xs bg-surface-2 px-1.5 py-0.5">{meta}</span>}

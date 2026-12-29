@@ -58,7 +58,7 @@ export function TypeToConfirm({
     };
   }, [onCancel]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-scrim px-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-overlay px-4">
       <form
         role="dialog"
         aria-modal="true"
@@ -67,9 +67,9 @@ export function TypeToConfirm({
           e.preventDefault();
           if (matches && !busy) onConfirm(typed.trim());
         }}
-        className="w-full max-w-md rounded-md border border-lining bg-surface-1 p-5"
+        className="sl-glass-overlay sl-bezel-deco relative w-full max-w-md overflow-hidden rounded-md p-5"
       >
-        <h2 id={titleId} className="text-sm font-semibold text-ink">
+        <h2 id={titleId} className="font-display text-sm font-semibold text-ink">
           {title}
         </h2>
         <div className="mt-2 space-y-2 text-body text-ink-muted">{children}</div>

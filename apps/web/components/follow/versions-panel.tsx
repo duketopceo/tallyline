@@ -11,7 +11,7 @@ function VersionRow({ v, now, muted }: { v: FollowVersion; now: number; muted: b
       href={githubHref(v.url) ?? undefined}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex min-h-9 items-center gap-2 border-b border-lining-faint px-3 text-body hover:bg-surface-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+      className="flex min-h-9 items-center gap-2 border-b border-lining-faint px-3 text-body hover:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
     >
       <span className={`w-20 shrink-0 truncate font-mono text-xs tabular-nums ${muted ? "text-ink-muted" : "text-ink"}`} title={v.tag}>
         {v.tag}

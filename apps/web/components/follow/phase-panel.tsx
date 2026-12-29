@@ -42,7 +42,7 @@ export function PhasePanel({ core, projectId }: { core: PanelData<FollowCore>; p
     <Panel id="roadmap" title="Roadmap phase">
       <div className="px-3 pb-3 pt-1">
         <div className="flex items-baseline gap-2">
-          <span className="min-w-0 flex-1 truncate text-body text-ink" title={current.title}>
+          <span className="min-w-0 flex-1 truncate font-display text-body font-semibold text-ink" title={current.title}>
             {current.title}
           </span>
           <span className="shrink-0 font-mono text-xs tabular-nums text-ink-subtle">

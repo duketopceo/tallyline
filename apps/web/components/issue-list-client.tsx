@@ -375,12 +375,12 @@ export function IssueListClient({
               <section
                 key={col}
                 aria-label={STATE_LABEL[col]}
-                className="flex w-[304px] shrink-0 flex-col rounded-lg"
+                className="sl-bezel-deco flex w-[304px] shrink-0 flex-col rounded-md bg-surface-1"
               >
-                <header className="flex h-11 shrink-0 items-center gap-2 px-1.5">
+                <header className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--sl-gold-hairline)] px-2">
                   <StateGlyph state={col} labelled={false} size={16} />
-                  <h2 className="text-title font-semibold text-ink">{STATE_LABEL[col]}</h2>
-                  <span className="ml-auto rounded-xs bg-surface-2 px-1.5 font-mono text-micro tabular-nums text-ink-subtle">{colIssues.length}</span>
+                  <h2 className="font-display text-title font-semibold text-ink">{STATE_LABEL[col]}</h2>
+                  <span className="ml-auto rounded-xs border border-[var(--sl-gold-hairline)] bg-surface-2 px-1.5 font-mono text-micro tabular-nums text-ink-subtle">{colIssues.length}</span>
                 </header>
                 <div className="scroll-quiet flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-1">
                   {colIssues.length === 0 ? (
@@ -393,7 +393,7 @@ export function IssueListClient({
                       return (
                         <article
                           key={issue.key}
-                          className="flex flex-col gap-1.5 rounded-lg border-l-2 border-l-transparent bg-surface-1 p-3.5 transition-colors duration-(--duration-fast) hover:border-l-accent hover:bg-surface-2"
+                          className="flex flex-col gap-1.5 rounded-md border border-lining-faint border-l-2 border-l-transparent bg-surface-2 p-3.5 transition-colors duration-(--duration-fast) hover:border-l-accent hover:bg-surface-3 focus-within:outline-2 focus-within:-outline-offset-2 focus-within:outline-accent"
                         >
                           <div className="flex items-center gap-1.5">
                             <PriorityGlyph priority={m.priority} size={12} />
@@ -406,7 +406,7 @@ export function IssueListClient({
                           </div>
                           <Link
                             href={`/issues/${issue.key}`}
-                            className="line-clamp-2 text-sm font-medium text-ink hover:underline"
+                            className="line-clamp-2 text-sm font-medium text-ink outline-none hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                           >
                             {m.title}
                           </Link>
@@ -439,7 +439,7 @@ export function IssueListClient({
         {groups
           ? groups.map((g) => (
               <section key={g.key} aria-label={g.label}>
-                <div className="sticky top-0 z-[1] flex h-9 items-center gap-2 border-b border-lining-faint bg-canvas px-5 text-xs font-medium text-ink-subtle">
+                <div className="sl-glass-chrome sticky top-0 z-10 flex h-9 items-center gap-2 border-b border-[var(--sl-gold-hairline)] px-5 text-xs font-medium text-ink-subtle">
                   {g.label}<span className="rounded-xs bg-surface-2 px-1.5 font-mono text-micro tabular-nums text-ink-subtle">{g.issues.length}</span>
                 </div>
                 <div role="list" aria-label={g.label}>{g.issues.map(renderRow)}</div>
@@ -454,8 +454,8 @@ export function IssueListClient({
       </div>
       )}
       {selected.size > 0 && (
-        <div role="toolbar" aria-label="Bulk actions" className="absolute inset-x-0 bottom-10 z-10 flex justify-center px-2">
-          <div className="flex items-center gap-1 rounded-lg border border-lining bg-surface-3 p-1.5 max-sm:flex-wrap">
+        <div className="absolute inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom)+0.5rem)] z-40 flex justify-center px-2 sm:bottom-10">
+          <div role="toolbar" aria-label="Bulk actions" className="sl-glass-overlay flex max-w-full items-center gap-1 rounded-pill p-1.5 max-sm:flex-wrap">
             <span className="px-2 text-body font-medium tabular-nums text-ink">{selected.size} selected</span>
             {[["State", "state"], ["Priority", "priority"], ["Assignee", "assignee"], ["Labels", "labels"], ["Project", "project"]].map(([l, id]) => (
               <Button key={id} size="sm" variant="ghost" onClick={(e) => { const t = flat.filter((x) => selected.has(x.key)).map(like); const a = e.currentTarget; if (id === "state") editors.pickState(a, t); else if (id === "priority") editors.pickPriority(a, t); else if (id === "assignee") editors.pickAssignee(a, t); else if (id === "labels") editors.pickLabels(a, t); else editors.pickProject(a, t); }}>{l}</Button>
@@ -492,7 +492,7 @@ function Row({
   const assignee = names.assignee(m.assigneeType, m.assigneeId);
   const agentFiled = m.creatorType === "agent";
   const tab = isCursor ? 0 : -1;
-  const ctl = "flex h-6 w-6 shrink-0 items-center justify-center rounded-xs outline-none hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent max-sm:h-8 max-sm:w-8";
+  const ctl = "flex h-6 w-6 shrink-0 items-center justify-center rounded-xs outline-none hover:bg-surface-3 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent max-sm:h-8 max-sm:w-8";
   return (
     <div
       role="listitem"
@@ -502,7 +502,7 @@ function Row({
       data-key={issue.key}
       onMouseMove={onCursor}
       style={{ height: "var(--row-h)", contentVisibility: "auto", containIntrinsicSize: "auto 36px" }}
-      className={`group flex items-center gap-1.5 border-b border-lining-faint border-l-2 pl-2 pr-3 text-body transition-colors duration-(--duration-fast) max-sm:!h-auto max-sm:min-h-[52px] max-sm:py-1 ${isSelected ? "border-l-accent bg-surface-3" : isCursor ? "border-l-accent bg-surface-2" : "border-l-transparent hover:bg-surface-1"} ${peekOpen ? "bg-surface-3" : ""}`}
+      className={`group scroll-mb-24 flex scroll-mt-10 items-center gap-1.5 border-b border-lining-faint border-l-2 pl-2 pr-3 text-body transition-colors duration-(--duration-fast) max-sm:!h-auto max-sm:min-h-[52px] max-sm:py-1 ${isSelected ? "border-l-accent bg-surface-3" : isCursor ? "border-l-accent bg-surface-2" : "border-l-transparent hover:bg-surface-1"} ${peekOpen ? "bg-surface-3" : ""}`}
     >
       <Checkbox
         label={<span className="sr-only">Select {issue.key}</span>}
@@ -531,7 +531,7 @@ function Row({
           />
         </div>
       ) : (
-        <Link href={`/issues/${issue.key}`} data-title-link tabIndex={tab} title={m.title} className="min-w-0 flex-1 truncate font-medium text-ink hover:underline max-sm:whitespace-normal max-sm:[display:-webkit-box] max-sm:[-webkit-box-orient:vertical] max-sm:[-webkit-line-clamp:2]">
+        <Link href={`/issues/${issue.key}`} data-title-link tabIndex={tab} title={m.title} className="min-w-0 flex-1 truncate font-medium text-ink outline-none hover:underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent max-sm:whitespace-normal max-sm:[display:-webkit-box] max-sm:[-webkit-box-orient:vertical] max-sm:[-webkit-line-clamp:2]">
           <span className="font-mono text-xs text-ink-subtle sm:hidden">{issue.key} </span>{m.title}
         </Link>
       )}

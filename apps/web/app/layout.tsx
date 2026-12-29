@@ -6,12 +6,9 @@ import {
   themeToStyle,
 } from "@tallyline/silver-lining";
 import type { CSSProperties, ReactNode } from "react";
-import "@fontsource/atkinson-hyperlegible-next/400.css";
-import "@fontsource/atkinson-hyperlegible-next/400-italic.css";
-import "@fontsource/atkinson-hyperlegible-next/500.css";
-import "@fontsource/atkinson-hyperlegible-next/600.css";
-import "@fontsource/commit-mono/400.css";
-import "@fontsource/commit-mono/500.css";
+import "@fontsource-variable/syne";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
 import { TelemetryProvider } from "@/components/telemetry-provider";
 import { getUmamiConfig } from "@/lib/analytics";
@@ -60,10 +57,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       ? {}
       : appearance.theme === "custom"
         ? (() => {
-            const { mode, tokens } = generateCustom(appearance.custom);
+            const { mode, tokens, materials } = generateCustom(appearance.custom);
             return {
               "data-theme": "custom",
-              style: themeToStyle(tokens, mode) as CSSProperties,
+              style: themeToStyle(tokens, mode, materials) as CSSProperties,
             };
           })()
         : { "data-theme": appearance.theme };

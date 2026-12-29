@@ -42,7 +42,7 @@ export function ProfileForm({ name, avatarUrl }: { name: string; avatarUrl: stri
   }
 
   return (
-    <Section title="Edit profile" hint="Your name and picture show on issues, comments and the members list.">
+    <Section title="Edit profile" hint="Your name and picture show on issues, comments and the members list." className="sl-bezel-deco rounded-sm bg-surface-1 p-4">
       <form onSubmit={submit} className="mt-1" noValidate>
         <div className="mt-3 flex flex-col gap-3">
           <Input id="profile-name" label="Name" name="name" defaultValue={name} maxLength={120} autoComplete="name" />
@@ -85,7 +85,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
 
   if (!hasPassword) {
     return (
-      <Section title="Password">
+      <Section title="Password" className="sl-bezel-deco rounded-sm bg-surface-1 p-4">
         <p className="mt-2 text-body text-ink-muted">
           You sign in without a password. To add one,{" "}
           <Link href="/forgot-password" className="rounded-xs text-accent underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
@@ -130,6 +130,7 @@ export function PasswordForm({ hasPassword }: { hasPassword: boolean }) {
     <Section
       title="Change password"
       hint={`At least ${PASSWORD_MIN} characters. Your other signed-in browsers and devices are signed out; personal access tokens keep working.`}
+      className="sl-bezel-deco rounded-sm bg-surface-1 p-4"
     >
       <form onSubmit={submit} className="mt-1" noValidate>
         <div className="mt-3 flex flex-col gap-3">

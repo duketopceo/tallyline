@@ -13,6 +13,7 @@ describe("IconButton", () => {
     expect(btn.getAttribute("data-sl-control")).toBe("icon-button");
     expect(btn.getAttribute("aria-keyshortcuts")).toBe("Esc");
     expect(btn.getAttribute("class")).toContain("focus-visible:outline-accent");
+    expect(btn.getAttribute("class")).toContain("active:scale-[0.98]");
     expect(container.textContent).toContain("Close panel");
     expect(container.textContent).toContain("Esc");
     expectTokensOnly(container.innerHTML);
@@ -21,6 +22,10 @@ describe("IconButton", () => {
   it("reveals the tooltip on hover and keyboard focus only", () => {
     const { container } = render(<IconButton label="Close" icon={<svg />} />);
     const tip = container.querySelector("[aria-hidden].hidden");
+    expect(tip?.getAttribute("class")).toContain("sl-glass-popover");
+    expect(tip?.getAttribute("class")).toContain("shadow-glass");
+    expect(tip?.getAttribute("class")).toContain("max-w-[calc(100vw-1rem)]");
+    expect(tip?.getAttribute("class")).toContain("whitespace-normal");
     expect(tip?.getAttribute("class")).toContain("group-hover:block");
     expect(tip?.getAttribute("class")).toContain("group-has-[:focus-visible]:block");
   });

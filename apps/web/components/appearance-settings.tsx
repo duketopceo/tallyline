@@ -11,6 +11,7 @@ import {
   themeToStyle,
   generateCustom,
   normalizeCustom,
+  materials,
   tokens,
 } from "@tallyline/silver-lining";
 import { Button } from "@tallyline/silver-lining/react";
@@ -119,14 +120,18 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
   const preview = useMemo(() => {
     if (theme === "custom") {
       const g = generateCustom(custom);
-      return { mode: g.mode, t: g.tokens };
+      return { mode: g.mode, t: g.tokens, m: g.materials };
     }
     const id: ThemeId =
       theme === "system" ? (resolvedMode({ theme }, osLight) === "light" ? "light" : "dark") : theme;
-    return { mode: id === "light" ? ("light" as const) : ("dark" as const), t: tokens[id] };
+    return {
+      mode: id === "light" ? ("light" as const) : ("dark" as const),
+      t: tokens[id],
+      m: materials[id],
+    };
   }, [theme, custom, osLight]);
 
-  const style = themeToStyle(preview.t as never, preview.mode) as CSSProperties;
+  const style = themeToStyle(preview.t as never, preview.mode, preview.m) as CSSProperties;
   const ratio = (fg: "ink" | "ink-muted" | "ink-subtle") =>
     contrastRatio(preview.t[fg], preview.t["surface-4"]).toFixed(1);
   const setBase = (patch: Partial<CustomTheme["base"]>) =>
@@ -136,9 +141,9 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
 
   return (
     <div className="grid min-h-0 flex-1 gap-8 overflow-auto p-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
-      <div>
+      <div className="sl-bezel-deco h-fit rounded-sm bg-surface-1 p-4">
         <fieldset>
-          <legend className="text-xs text-ink-subtle">Theme</legend>
+          <legend className="font-mono text-micro uppercase tracking-[0.4px] text-ink-subtle">Theme</legend>
           <div className="mt-2 flex flex-col divide-y divide-lining-faint border-y border-lining-faint">
             {THEME_CHOICES.map((c) => (
               <label
@@ -165,7 +170,7 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
 
         {theme === "custom" && (
           <fieldset className="mt-6 flex flex-col gap-3">
-            <legend className="text-xs text-ink-subtle">Custom theme (OKLCH)</legend>
+            <legend className="font-mono text-micro uppercase tracking-[0.4px] text-ink-subtle">Custom theme (OKLCH)</legend>
             <Slider label="Base lightness" min={0} max={1} step={0.005} value={custom.base.l} onChange={(l) => setBase({ l })} />
             <Slider label="Base chroma" min={0} max={0.05} step={0.001} value={custom.base.c} onChange={(c) => setBase({ c })} />
             <Slider label="Base hue" min={0} max={360} step={1} value={custom.base.h} onChange={(h) => setBase({ h })} />
@@ -185,7 +190,7 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
       </div>
 
       <section aria-label="Theme preview">
-        <h2 className="text-xs text-ink-subtle">Preview</h2>
+        <h2 className="font-mono text-micro uppercase tracking-[0.4px] text-ink-subtle">Preview</h2>
         <div
           style={style}
           className="mt-2 border border-lining bg-canvas p-4 text-ink"
@@ -194,7 +199,7 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
           <div className="border-y border-lining-faint bg-surface-1">
             <div className="flex h-9 items-center gap-3 border-b border-lining-faint px-3 text-body">
               <span className="font-mono text-xs text-ink-subtle">TAL-42</span>
-              <span className="min-w-0 flex-1 truncate text-ink">Triage the failing nightly run</span>
+              <span className="min-w-0 flex-1 truncate text-ink" title="Triage the failing nightly run">Triage the failing nightly run</span>
               <span className="rounded-full border border-attention px-2 py-0.5 font-mono text-xs text-attention">
                 in progress
               </span>
@@ -224,6 +229,23 @@ export function AppearanceSettings({ initial }: { initial: Appearance }) {
               <dd className="font-mono tabular-nums text-ink">{ratio("ink-subtle")}:1</dd>
             </div>
           </dl>
+          <div className="relative mt-3 overflow-hidden rounded-sm bg-surface-2 p-2">
+            <div aria-hidden className="sl-ambient-bloom pointer-events-none absolute inset-0" />
+            <div
+              data-testid="appearance-glass-preview"
+              className="sl-glass-chrome relative rounded-sm px-3 py-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-display text-sm font-semibold text-ink">Glass chrome</span>
+                <span className="font-mono text-micro uppercase tracking-[0.4px] text-ink-subtle">live</span>
+              </div>
+              <div className="mt-2 border-t border-[var(--sl-gold-hairline)] pt-2">
+                <p className="text-xs text-ink-muted">
+                  Chrome bars and floating panels use the same derived glass fill and gold hairline.
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
         <p className="mt-3 text-xs text-ink-subtle">
           Saved on this device. Changes apply immediately; no reload needed.
