@@ -28,6 +28,11 @@ class TallylineUITestCase: XCTestCase {
         app.launch()
     }
 
+    /// Budget for one element wait. A loaded CI simulator has taken about ten
+    /// seconds to answer a single accessibility query, so a wait must outlast
+    /// several queries; a 10-second budget was spent by one slow evaluation.
+    static let elementTimeout: TimeInterval = 60
+
     /// Opens the fixture project's Follow screen from the Following tab. The list can
     /// still be settling when the row first exists, so the tap waits until the row is
     /// hittable and is repeated once if the Follow screen has not appeared.
@@ -36,14 +41,14 @@ class TallylineUITestCase: XCTestCase {
     func openFixtureProject(file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let row = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Project tlysentinelios'")).firstMatch
         let screen = app.descendants(matching: .any)["follow-screen"]
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "The Following list must show the fixture project", file: file, line: line)
+        XCTAssertTrue(row.waitForExistence(timeout: Self.elementTimeout), "The Following list must show the fixture project", file: file, line: line)
         let hittable = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: row)
-        wait(for: [hittable], timeout: 10)
+        wait(for: [hittable], timeout: Self.elementTimeout)
         row.tap()
-        if !screen.waitForExistence(timeout: 10), row.exists {
+        if !screen.waitForExistence(timeout: Self.elementTimeout), row.exists {
             row.tap()
         }
-        XCTAssertTrue(screen.waitForExistence(timeout: 20), "The Follow screen did not open", file: file, line: line)
+        XCTAssertTrue(screen.waitForExistence(timeout: Self.elementTimeout), "The Follow screen did not open", file: file, line: line)
         return screen
     }
 }
