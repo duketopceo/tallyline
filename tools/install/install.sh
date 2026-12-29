@@ -2,7 +2,7 @@
 # Tallyline one-line installer.
 #   curl -fsSL https://tallyline.app/install.sh | sh
 #
-# Installs the @tallyline/cli release this file is pinned to. It never follows
+# Installs the @duketopceo/tallyline-cli release this file is pinned to. It never follows
 # "latest": the version and the SHA-512 of its tarball are written into this file
 # at release time by tools/install/pin.sh, and the download is refused when it
 # does not match. Needs Node 20+ (never installs Node for you). No sudo.
@@ -28,7 +28,7 @@ done
 
 if [ -z "$PINNED_VERSION" ] || [ -z "$PINNED_SHA512" ]; then
   die "this installer has not been pinned to a release yet, so it will not install anything.
-Use instead:  npx @tallyline/cli setup"
+Use instead:  npx @duketopceo/tallyline-cli setup"
 fi
 
 command -v node >/dev/null 2>&1 || die "Tallyline needs Node.js 20 or newer, and it is not installed.
@@ -48,14 +48,14 @@ prefix="${TALLYLINE_PREFIX:-$HOME/.local}"
 say "Installing Tallyline $PINNED_VERSION into $prefix/bin"
 
 if [ "$dry" = 1 ]; then
-  say "Dry run: would download @tallyline/cli@$PINNED_VERSION, check it against the pinned checksum,"
+  say "Dry run: would download @duketopceo/tallyline-cli@$PINNED_VERSION, check it against the pinned checksum,"
   say "and install it under $prefix. Nothing was changed."
   exit 0
 fi
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT INT TERM
-( cd "$tmp" && npm pack "@tallyline/cli@$PINNED_VERSION" --silent >/dev/null 2>"$tmp/err" ) \
-  || die "could not download @tallyline/cli@$PINNED_VERSION. $(tail -n 2 "$tmp/err" 2>/dev/null)"
+( cd "$tmp" && npm pack "@duketopceo/tallyline-cli@$PINNED_VERSION" --silent >/dev/null 2>"$tmp/err" ) \
+  || die "could not download @duketopceo/tallyline-cli@$PINNED_VERSION. $(tail -n 2 "$tmp/err" 2>/dev/null)"
 tarball="$(ls "$tmp"/tallyline-cli-*.tgz 2>/dev/null | head -n 1)"
 [ -n "$tarball" ] || die "the download was not where expected"
 

@@ -6,7 +6,7 @@
       "node"
     ],
     "paths": {
-      "@tallyline/mcp-server/lib": [
+      "@duketopceo/tallyline-mcp-server/lib": [
         "./src/lib.ts"
       ]
     }

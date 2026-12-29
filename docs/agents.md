@@ -110,7 +110,7 @@ curl -s $API/v1/whoami -H "Authorization: Bearer tly_pat_…"
 
 ### MCP — Claude Code, Cursor, Codex, opencode
 
-The server is `apps/mcp-server` (`@tallyline/mcp-server`, stdio by default,
+The server is `apps/mcp-server` (`@duketopceo/tallyline-mcp-server`, stdio by default,
 `--http` for Streamable HTTP). Full reference: [`docs/mcp.md`](./mcp.md).
 
 ```jsonc

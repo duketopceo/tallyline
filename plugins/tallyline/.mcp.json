@@ -2,7 +2,7 @@
   "mcpServers": {
     "tallyline": {
       "command": "npx",
-      "args": ["-y", "@tallyline/mcp-server"],
+      "args": ["-y", "@duketopceo/tallyline-mcp-server"],
       "env": {
         "TALLYLINE_API_URL": "${user_config.api_url}",
         "TALLYLINE_WORKSPACE": "${user_config.workspace}",

@@ -57,7 +57,7 @@ test(".mcp.json wraps the published MCP server and carries no secret values", ()
   assert.deepEqual(Object.keys(mcp.mcpServers), ["tallyline"]);
   const s = mcp.mcpServers.tallyline;
   assert.equal(s.command, "npx");
-  assert.deepEqual(s.args, ["-y", "@tallyline/mcp-server"]);
+  assert.deepEqual(s.args, ["-y", "@duketopceo/tallyline-mcp-server"]);
   for (const v of Object.values(s.env)) assert.match(v, /^\$\{user_config\.\w+\}$/);
 });
 

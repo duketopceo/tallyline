@@ -9,7 +9,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
-      "@tallyline/mcp-server/lib": fileURLToPath(new URL("./src/lib.ts", import.meta.url)),
+      "@duketopceo/tallyline-mcp-server/lib": fileURLToPath(new URL("./src/lib.ts", import.meta.url)),
     },
   },
   test: {

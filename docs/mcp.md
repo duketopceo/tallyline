@@ -1,6 +1,6 @@
 # tallyline MCP server
 
-`apps/mcp-server` (`@tallyline/mcp-server`) exposes the issue/workflow surface
+`apps/mcp-server` (`@duketopceo/tallyline-mcp-server`) exposes the issue/workflow surface
 to MCP clients — Claude Code, Cursor, opencode, or anything else that speaks
 MCP. It is a thin client over the REST API: every tool call is an
 authenticated HTTP request, so the API's auth, scope, and state-machine rules
@@ -24,7 +24,7 @@ per-request header passthrough instead (see below).
 
 - **stdio** (default) — what local MCP clients spawn:
   `tsx apps/mcp-server/src/index.ts` (dev) or `tallyline-mcp` / `node
-  apps/mcp-server/dist/index.js` after `pnpm --filter @tallyline/mcp-server
+  apps/mcp-server/dist/index.js` after `pnpm --filter @duketopceo/tallyline-mcp-server
   build`.
 - **Streamable HTTP** — `--http[=PORT]` (or `MCP_HTTP_PORT`, default `3101`)
   serves a stateless `POST /mcp` endpoint plus `GET /health`. Credentials
