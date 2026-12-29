@@ -4,7 +4,7 @@ import base from "../../eslint.config.mjs";
 export default [
   ...base,
   {
-    files: ["components/**/*.{ts,tsx}", "app/**/*.{ts,tsx}"],
+    files: ["**/*.{ts,tsx}"],
     plugins: { "react-hooks": reactHooks },
     rules: {
       "react-hooks/rules-of-hooks": "error",
