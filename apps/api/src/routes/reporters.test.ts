@@ -12,6 +12,7 @@ import {
   reporterReplyDeliveries,
 } from "../db/schema.js";
 import { settleBackground } from "../services/background.js";
+import { resetClock, setClock } from "../services/clock.js";
 import { hashIntakeKey } from "../services/intake-credentials.js";
 import { clearDevInbox, devInbox } from "../services/mailer.js";
 import {
@@ -338,14 +339,17 @@ describe("reporter handle", () => {
 
   it("expires a handle 30 days after the report", async () => {
     const issue = await mkIssue(A);
-    const before = Date.now();
-    const handle = await issueReporterHandle({
-      workspaceId: A.ws.id,
-      issueId: issue.id,
-      reporterEmail: null,
-    });
-    const days = (handle.expiresAt.getTime() - before) / 86_400_000;
-    expect(days).toBeGreaterThan(29.9);
-    expect(days).toBeLessThanOrEqual(30);
+    const now = Date.UTC(2026, 0, 1, 12, 0, 0);
+    setClock(() => now);
+    try {
+      const handle = await issueReporterHandle({
+        workspaceId: A.ws.id,
+        issueId: issue.id,
+        reporterEmail: null,
+      });
+      expect(handle.expiresAt.getTime() - now).toBe(30 * 86_400_000);
+    } finally {
+      resetClock();
+    }
   });
 });
