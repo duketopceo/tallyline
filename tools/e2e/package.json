@@ -13,9 +13,9 @@
     "test:design-gate": "playwright test --project design-gate"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.11.0",
-    "@playwright/test": "^1.58.2",
-    "@types/node": "^26.6.4",
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "pg": "^8.23.1",
     "@tallyline/web": "workspace:*"
