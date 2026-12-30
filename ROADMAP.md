@@ -82,7 +82,7 @@ The full open-question list is at the end of the requirements document. Ordered 
 |---|---|---|
 | Safety (U1, U4, U5, U7, U8; U2/U3 repo side) | Done | #113, #142, #141, #154, #165, #188 |
 | PM-ready (U9, U10, U12, U13, U15, U16) | Done | #140, #143, #145, #147, #146, #150, #158, #197, #270 |
-| Daily use (U14, U17, U18, U20, U21) | Done | #170, #171, #166, #169, #167, #197 |
+| Daily use (U14, U17, U18, U20; U21 code) | Done | #170, #171, #166, #169, #167, #197 |
 | Agent protocol (U19, U22, U23, U24, U25) | Done | #155, #149, #207, #212, #240 |
 | S1 CLI | Done | Home screen, grouped help, keychain config, `connect`, `doctor`, browser sign-in (#179, #180, #181, #183, #189) |
 | S2 install | Done | `setup`, `stop`/`resume`/`backup`/`update`, installer script, Railway config, `/welcome` checklist (#190, #194) |
