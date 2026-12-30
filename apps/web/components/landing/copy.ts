@@ -13,6 +13,7 @@ export const META = {
 };
 
 export const HERO = {
+  eyebrow: "Open source · AGPL-3.0 · self-hostable",
   lede:
     "A self-hostable, agent-native issue tracker where people and coding agents share one board, one state machine, and one event log.",
   primary: "Self-host free",

@@ -60,6 +60,37 @@ test.describe("logged out", () => {
     expect(errors).toEqual([]);
   });
 
+  test("hero fills common viewports without clipping the call to action", async ({ browser }) => {
+    const baseURL = test.info().project.use.baseURL;
+    const sizes = [
+      [390, 844],
+      [768, 1024],
+      [1024, 768],
+      [1280, 720],
+      [1338, 868],
+      [1440, 900],
+    ] as const;
+    for (const [width, height] of sizes) {
+      const ctx = await browser.newContext({
+        ...(baseURL ? { baseURL } : {}),
+        viewport: { width, height },
+        storageState: { cookies: [], origins: [] },
+      });
+      const page = await ctx.newPage();
+      await page.goto("/");
+      await expect(landingHero(page)).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const box = await page.evaluate(() => {
+        const hero = document.querySelector(".landing-hero")!.getBoundingClientRect();
+        const cta = document.querySelector(".landing-cta")!.getBoundingClientRect();
+        return { heroBottom: hero.bottom, ctaBottom: cta.bottom };
+      });
+      expect(Math.abs(box.heroBottom - height), `${width}x${height} hero bottom`).toBeLessThanOrEqual(1);
+      expect(box.ctaBottom, `${width}x${height} CTA bottom`).toBeLessThanOrEqual(height);
+      await ctx.close();
+    }
+  });
+
   test("section anchors land headings in view", async ({ page }) => {
     await page.goto("/");
     for (const id of ["jobs", "connect", "self-host", "faq", "pricing"]) {
