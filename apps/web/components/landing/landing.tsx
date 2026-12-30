@@ -72,7 +72,7 @@ function Shot({
 }) {
   return (
     <figure className="min-w-0">
-      <picture>
+      <picture className="block border border-lining-faint bg-surface-1">
         <source media="(prefers-color-scheme: light)" srcSet={`/landing/${name}-light.webp`} />
         <img
           src={`/landing/${name}-dark.webp`}
@@ -229,8 +229,8 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
               </Reveal>
             </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-x-8 gap-y-14 md:mt-16 md:grid-cols-12">
-              <Reveal className="md:col-span-7">
+            <div className="mt-12 grid grid-cols-1 gap-x-8 gap-y-12 md:mt-16 md:grid-cols-2 md:gap-y-14">
+              <Reveal>
                 <Shot
                   name="board"
                   priority
@@ -238,35 +238,35 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                   caption="Board view: issues move between triage, backlog, todo, in progress, and review as people and agents work."
                 />
               </Reveal>
-              <Reveal className="md:col-span-5">
+              <Reveal>
                 <Shot
                   name="review"
                   alt="Review queue with an agent report, session log, pull request, and Approve and Send back actions"
                   caption="Review queue with the agent report, session log, and pull request beside Approve and Send back."
                 />
               </Reveal>
-              <Reveal className="md:col-span-5">
+              <Reveal>
                 <Shot
                   name="issue"
                   alt="Issue detail with an agent session card and the activity log showing who changed each field"
                   caption="Issue detail with an agent session card and the activity log showing who changed each field."
                 />
               </Reveal>
-              <Reveal className="md:col-span-7">
+              <Reveal>
                 <Shot
                   name="list"
                   alt="Issue list with the peek panel open on an agent-assigned issue and its running session"
                   caption="Issue list with the peek panel open on an agent-assigned issue and its running session."
                 />
               </Reveal>
-              <Reveal className="md:col-span-7">
+              <Reveal>
                 <Shot
                   name="triage"
                   alt="Triage queue listing incoming issues from GitHub, Slack, the API, and agents"
                   caption="Triage queue for incoming issues from GitHub, Slack, the API, and agents."
                 />
               </Reveal>
-              <Reveal className="md:col-span-5">
+              <Reveal>
                 <Shot
                   name="roadmap"
                   alt="Roadmap showing the Public beta project timeline, active cycles, and shipped issues"
