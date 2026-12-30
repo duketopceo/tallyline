@@ -83,6 +83,8 @@ export const followPullRequestSchema = z.object({
   /** `unknown` when only a session named the PR and no PR link record carries its state */
   state: z.enum(["open", "merged", "closed", "unknown"]),
   url: z.string().url().startsWith("https://github.com/"),
+  /** plan that owns the linked unit; null when the PR has no plan unit */
+  planPath: z.string().min(1).nullable(),
   unitId: z.string().nullable(),
   runIds: z.array(z.string()),
 });

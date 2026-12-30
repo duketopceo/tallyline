@@ -35,11 +35,15 @@ describe("follow schemas", () => {
       title: "Fix retry",
       state: "open",
       url: "https://example.test/acme-labs/harbor-ledger/pull/3",
+      planPath: null,
       unitId: null,
       runIds: [],
     };
     expect(followPullRequestSchema.safeParse(pr).success).toBe(false);
     expect(followPullRequestSchema.safeParse({ ...pr, url: "https://github.com/acme-labs/harbor-ledger/pull/3" }).success).toBe(true);
+    const { planPath: _planPath, ...withoutPlan } = pr;
+    expect(followPullRequestSchema.safeParse(withoutPlan).success).toBe(false);
+    expect(followPullRequestSchema.safeParse({ ...pr, url: "https://github.com/acme-labs/harbor-ledger/pull/3", planPath: "docs/plans/x.md" }).success).toBe(true);
   });
 
   it("rejects an unknown CI state", () => {
