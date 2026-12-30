@@ -12,6 +12,7 @@ const VIDEO = "/landing/product-demo.mp4";
 // the preference is read.
 export function DemoVideo() {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const wantsPlayRef = useRef(true);
   const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
@@ -24,7 +25,7 @@ export function DemoVideo() {
         setPlaying(false);
         return;
       }
-      if (video.paused) {
+      if (wantsPlayRef.current && video.paused) {
         void video.play().catch(() => setPlaying(false));
       }
     };
@@ -37,8 +38,10 @@ export function DemoVideo() {
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      wantsPlayRef.current = true;
       void video.play().catch(() => setPlaying(false));
     } else {
+      wantsPlayRef.current = false;
       video.pause();
     }
   };

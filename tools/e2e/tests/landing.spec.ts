@@ -84,8 +84,24 @@ test.describe("logged out", () => {
     await expect(pause).toBeVisible();
     await pause.click();
     await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).paused)).toBe(true);
-    await expect(page.getByRole("button", { name: "Play product demo" })).toBeVisible();
-    await page.getByRole("button", { name: "Play product demo" }).click();
+    const play = page.getByRole("button", { name: "Play product demo" });
+    await expect(play).toBeVisible();
+
+    // An explicit pause outranks a later reduced-motion change.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForTimeout(100);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.waitForTimeout(250);
+    expect(await video.evaluate((v) => (v as HTMLVideoElement).paused)).toBe(true);
+    await expect(play).toBeVisible();
+
+    await play.click();
+    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).paused)).toBe(false);
+
+    // Without an explicit pause, preference changes may pause and resume playback.
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).paused)).toBe(true);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).paused)).toBe(false);
     await movingCtx.close();
   });
@@ -284,7 +300,7 @@ test.describe("logged out", () => {
       await expect(landingHero(page)).toBeVisible();
       const columns = await page
         .locator("#jobs .grid")
-        .first()
+        .filter({ has: page.locator("article") })
         .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length);
       expect(columns).toBe(1);
     });
@@ -306,7 +322,7 @@ test.describe("logged out", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       const columns = await page
         .locator("#jobs .grid")
-        .first()
+        .filter({ has: page.locator("article") })
         .evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").filter(Boolean).length);
       expect(columns).toBe(1);
     });
