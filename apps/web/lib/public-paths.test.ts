@@ -13,7 +13,7 @@ describe("isPublicPath", () => {
     }
   });
   it("treats static assets, SEO crawlers, llms.txt and metadata images as public", () => {
-    for (const p of ["/_next/static/a.js", "/api/auth/methods", "/favicon.ico", "/brand/mark.svg", "/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/llms.txt", "/landing/board-dark.webp", "/opengraph-image.png", "/twitter-image.png"]) {
+    for (const p of ["/_next/static/a.js", "/api/auth/methods", "/favicon.ico", "/brand/mark.svg", "/manifest.webmanifest", "/robots.txt", "/sitemap.xml", "/llms.txt", "/landing/product-demo.mp4", "/opengraph-image.png", "/twitter-image.png"]) {
       expect(isPublicPath(p), p).toBe(true);
     }
   });

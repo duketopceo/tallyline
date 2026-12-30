@@ -3,6 +3,7 @@ import { ButtonLink } from "@tallyline/silver-lining/react";
 import { TallyMark } from "@/components/tally-mark";
 import { FAQ, HERO, PRICING, REPO, SELF_HOST, STATES } from "@/components/landing/copy";
 import { CopyCommand } from "@/components/landing/copy-command";
+import { DemoVideo } from "@/components/landing/demo-video";
 import { Reveal } from "@/components/landing/reveal";
 import { LegalLinks } from "@/components/legal-links";
 
@@ -59,37 +60,6 @@ const CLI = `tallyline ready --json
 tallyline claim ENG-42
 tallyline done ENG-42`;
 
-function Shot({
-  name,
-  alt,
-  caption,
-  priority = false,
-}: {
-  name: string;
-  alt: string;
-  caption: string;
-  priority?: boolean;
-}) {
-  return (
-    <figure className="min-w-0">
-      <picture className="block border border-lining-faint bg-surface-1">
-        <source media="(prefers-color-scheme: light)" srcSet={`/landing/${name}-light.webp`} />
-        <img
-          src={`/landing/${name}-dark.webp`}
-          alt={alt}
-          width={1280}
-          height={800}
-          decoding="async"
-          loading={priority ? "eager" : "lazy"}
-          {...(priority ? { fetchPriority: "high" as const } : {})}
-          className="block h-auto w-full bg-surface-1"
-        />
-      </picture>
-      <figcaption className="mt-3 max-w-[60ch] text-title leading-snug text-ink">{caption}</figcaption>
-    </figure>
-  );
-}
-
 export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
   return (
     <div className="landing-root min-h-svh bg-canvas text-ink">
@@ -135,55 +105,57 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
       </header>
 
       <main id="main">
-        <section aria-labelledby="hero-heading" className="landing-hero flex flex-col bg-canvas">
-          <div className={`${SHELL} flex flex-1 flex-col justify-center gap-8 pb-6 pt-6 lg:justify-between lg:gap-0`}>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-8">
+        <section aria-labelledby="hero-heading" className="landing-hero relative overflow-hidden bg-canvas">
+          <div aria-hidden="true" className="sl-ambient-bloom pointer-events-none absolute inset-0" />
+          <div className={`${SHELL} relative grid grid-cols-1 items-center gap-10 py-10 md:py-14 lg:grid-cols-12 lg:gap-12 lg:py-16`}>
+            <div className="min-w-0 lg:col-span-5">
+              <p className="landing-rise font-mono text-micro uppercase tracking-wider text-accent">{HERO.eyebrow}</p>
               <h1
                 id="hero-heading"
                 aria-label="Tallyline, a self-hostable, agent-native issue tracker"
-                className="landing-display font-display font-extrabold text-ink md:col-span-8"
+                className="landing-display landing-rise landing-rise-2 mt-4 font-display font-extrabold text-ink"
               >
-                <span className="landing-rise block">Tally</span>
-                <span className="landing-rise landing-rise-2 block text-accent">line.</span>
+                Tallyline<span className="text-accent">.</span>
               </h1>
-              <p className="hidden text-right font-mono text-micro uppercase tracking-wider text-ink-muted lg:col-span-4 lg:col-start-9 lg:block lg:pt-2">
-                {HERO.eyebrow}
+              <p className="landing-rise landing-rise-3 landing-lede mt-5 max-w-[52ch] font-medium text-ink">
+                {HERO.lede}
+              </p>
+              <div className="landing-rise landing-rise-4 mt-7">
+                <ButtonLink variant="primary" href="#self-host" className="landing-cta">
+                  {HERO.primary}
+                </ButtonLink>
+              </div>
+              <p className="landing-rise landing-rise-5 mt-5 max-w-[46ch] text-sm leading-relaxed text-ink-muted">
+                {HERO.note}
               </p>
             </div>
-
-            <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-end md:gap-8 lg:mt-4">
-              <div className="md:col-span-6 md:col-start-7 xl:col-span-5 xl:col-start-8">
-                <p className="landing-rise landing-rise-3 landing-lede font-medium text-ink">{HERO.lede}</p>
-                <p className="landing-rise landing-rise-4 mt-3 text-title leading-snug text-ink">{HERO.note}</p>
-                <div className="landing-rise landing-rise-5 mt-5">
-                  <ButtonLink variant="primary" sheen={false} href="#self-host" className="landing-cta">
-                    {HERO.primary}
-                  </ButtonLink>
-                </div>
-              </div>
+            <div className="landing-rise landing-rise-3 min-w-0 lg:col-span-7">
+              <DemoVideo />
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="states-heading" className="bg-accent text-on-accent">
-          <div className={`${SHELL} py-14 md:py-20`}>
-            <Reveal>
-              <h2 id="states-heading" className="landing-h2 font-display font-extrabold text-on-accent">
-                Six states, one machine.
-              </h2>
-              <ol className="landing-states mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 font-display font-bold text-on-accent">
-                {STATES.map((state, index) => (
-                  <li key={state} className="flex items-center gap-3">
-                    <span>{state}</span>
-                    {index < STATES.length - 1 ? <span aria-hidden="true">→</span> : null}
-                  </li>
-                ))}
-              </ol>
-            </Reveal>
+        <section aria-labelledby="states-heading" className="sl-sheen-gold border-y border-lining-faint bg-surface-1">
+          <div className={`${SHELL} flex flex-col gap-3 py-4 md:flex-row md:items-center md:gap-8`}>
+            <h2 id="states-heading" className="shrink-0 font-mono text-micro uppercase tracking-wider text-accent">
+              Six states, one machine.
+            </h2>
+            <ol className="landing-states flex flex-wrap items-center gap-x-3 gap-y-1 font-display font-bold text-ink">
+              {STATES.map((state, index) => (
+                <li key={state} className="flex items-center gap-3">
+                  <span>{state}</span>
+                  {index < STATES.length - 1 ? (
+                    <span aria-hidden="true" className="text-accent">
+                      →
+                    </span>
+                  ) : null}
+                </li>
+              ))}
+            </ol>
           </div>
         </section>
 
-        <section id="jobs" aria-labelledby="jobs-heading" className="scroll-mt-8 bg-canvas py-20 md:py-28">
+        <section id="jobs" aria-labelledby="jobs-heading" className="scroll-mt-8 bg-canvas py-16 md:py-24">
           <div className={SHELL}>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-end md:gap-8">
               <Reveal className="md:col-span-7">
@@ -199,85 +171,27 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
               </Reveal>
             </div>
 
-            <div className="mt-16 space-y-16 md:mt-24 md:space-y-24">
-              {CAPABILITIES.map((capability) => (
+            <div className="mt-10 grid grid-cols-1 gap-4 md:mt-12 md:grid-cols-2 md:gap-6">
+              {CAPABILITIES.map((capability, index) => (
                 <Reveal
                   key={capability.title}
                   {...(capability.id ? { id: capability.id } : {})}
-                  className="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-8"
+                  className="h-full"
                 >
-                  <h3 className="landing-h3 font-display font-bold text-ink md:col-span-7">{capability.title}</h3>
-                  <p className="text-headline leading-relaxed text-ink md:col-span-5">{capability.body}</p>
+                  <article className="sl-bezel-deco flex h-full flex-col gap-3 bg-surface-1 p-6 transition-[transform,border-color] duration-(--duration-slow) ease-standard hover:-translate-y-1 motion-reduce:hover:translate-y-0 motion-reduce:transition-none md:p-8">
+                    <span className="font-mono text-micro tracking-wider text-accent">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <h3 className="landing-h3 font-display font-bold text-ink">{capability.title}</h3>
+                    <p className="max-w-[52ch] text-headline leading-relaxed text-ink">{capability.body}</p>
+                  </article>
                 </Reveal>
               ))}
             </div>
           </div>
         </section>
 
-        <section aria-labelledby="showcase-heading" className="bg-surface-1 py-20 md:py-28">
-          <div className={SHELL}>
-            <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-end md:gap-8">
-              <Reveal className="md:col-span-7">
-                <h2 id="showcase-heading" className="landing-h2 font-display font-extrabold text-ink">
-                  Real screens.
-                </h2>
-              </Reveal>
-              <Reveal className="md:col-span-5">
-                <p className="text-headline leading-relaxed text-ink">
-                  Six captures at 1280×800 from a seeded demo workspace. No composited chrome.
-                </p>
-              </Reveal>
-            </div>
-
-            <div className="mt-12 grid grid-cols-1 gap-x-8 gap-y-12 md:mt-16 md:grid-cols-2 md:gap-y-14">
-              <Reveal>
-                <Shot
-                  name="board"
-                  priority
-                  alt="Board view with issues in columns for triage, backlog, todo, in progress, and review"
-                  caption="Board view: issues move between triage, backlog, todo, in progress, and review as people and agents work."
-                />
-              </Reveal>
-              <Reveal>
-                <Shot
-                  name="review"
-                  alt="Review queue with an agent report, session log, pull request, and Approve and Send back actions"
-                  caption="Review queue with the agent report, session log, and pull request beside Approve and Send back."
-                />
-              </Reveal>
-              <Reveal>
-                <Shot
-                  name="issue"
-                  alt="Issue detail with an agent session card and the activity log showing who changed each field"
-                  caption="Issue detail with an agent session card and the activity log showing who changed each field."
-                />
-              </Reveal>
-              <Reveal>
-                <Shot
-                  name="list"
-                  alt="Issue list with the peek panel open on an agent-assigned issue and its running session"
-                  caption="Issue list with the peek panel open on an agent-assigned issue and its running session."
-                />
-              </Reveal>
-              <Reveal>
-                <Shot
-                  name="triage"
-                  alt="Triage queue listing incoming issues from GitHub, Slack, the API, and agents"
-                  caption="Triage queue for incoming issues from GitHub, Slack, the API, and agents."
-                />
-              </Reveal>
-              <Reveal>
-                <Shot
-                  name="roadmap"
-                  alt="Roadmap showing the Public beta project timeline, active cycles, and shipped issues"
-                  caption="Roadmap: project timelines, active cycles, and shipped issues in one view."
-                />
-              </Reveal>
-            </div>
-          </div>
-        </section>
-
-        <section id="connect" aria-labelledby="connect-heading" className="scroll-mt-8 bg-canvas py-20 md:py-28">
+        <section id="connect" aria-labelledby="connect-heading" className="scroll-mt-8 bg-canvas py-16 md:py-24">
           <div className={SHELL}>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-end md:gap-8">
               <Reveal className="md:col-span-7">
@@ -338,7 +252,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
           </div>
         </section>
 
-        <section id="self-host" aria-labelledby="self-host-heading" className="scroll-mt-8 bg-surface-1 py-20 md:py-28">
+        <section id="self-host" aria-labelledby="self-host-heading" className="scroll-mt-8 bg-surface-1 py-16 md:py-24">
           <div className={SHELL}>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-end md:gap-8">
               <Reveal className="md:col-span-7">
@@ -370,7 +284,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
           </div>
         </section>
 
-        <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-8 bg-canvas py-20 md:py-28">
+        <section id="faq" aria-labelledby="faq-heading" className="scroll-mt-8 bg-canvas py-16 md:py-24">
           <div className={`${SHELL} grid grid-cols-1 gap-10 md:grid-cols-12 md:gap-8`}>
             <Reveal className="md:col-span-4">
               <h2 id="faq-heading" className="landing-h2 font-display font-extrabold text-ink">
@@ -397,7 +311,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
           </div>
         </section>
 
-        <section id="pricing" aria-labelledby="pricing-heading" className="scroll-mt-8 bg-surface-1 py-20 md:py-28">
+        <section id="pricing" aria-labelledby="pricing-heading" className="scroll-mt-8 bg-surface-1 py-16 md:py-24">
           <div className={SHELL}>
             <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-start md:gap-8">
               <Reveal className="md:col-span-7">
@@ -527,7 +441,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
       </main>
 
       <footer className="bg-canvas">
-        <div className={`${SHELL} pb-6 pt-20 md:pt-28`}>
+        <div className={`${SHELL} pb-6 pt-16 md:pt-24`}>
           <div className="grid grid-cols-1 gap-12 md:grid-cols-12 md:gap-8">
             <Reveal className="md:col-span-6">
               <h2 className="landing-h2 font-display font-extrabold text-ink">
@@ -582,7 +496,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             </Reveal>
           </div>
 
-          <Reveal className="mt-20 md:mt-24">
+          <Reveal className="mt-16 md:mt-20">
             <p aria-hidden="true" className="landing-footer-word font-display font-extrabold text-ink">
               Tallyline<span className="text-accent">.</span>
             </p>

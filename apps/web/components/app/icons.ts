@@ -40,6 +40,8 @@ export {
   Sun as IconSun,
   Moon as IconMoon,
   Monitor as IconMonitor,
+  Pause as IconPause,
+  Play as IconPlay,
 } from "@phosphor-icons/react";
 
 import {
