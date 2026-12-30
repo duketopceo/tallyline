@@ -1,0 +1,85 @@
+"use client";
+
+import { IconPause, IconPlay } from "@/components/app/icons";
+import { useEffect, useRef, useState } from "react";
+import { Button } from "@tallyline/silver-lining/react";
+
+const POSTER = "/landing/product-demo-poster.webp";
+const VIDEO = "/landing/product-demo.mp4";
+
+// The clip is muted and looping, so autoplay is safe. It starts from an effect
+// instead of an attribute so reduced-motion visitors never get motion before
+// the preference is read.
+export function DemoVideo() {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [playing, setPlaying] = useState(false);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => {
+      if (query.matches) {
+        video.pause();
+        setPlaying(false);
+        return;
+      }
+      if (video.paused) {
+        void video.play().catch(() => setPlaying(false));
+      }
+    };
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  const toggle = () => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.paused) {
+      void video.play().catch(() => setPlaying(false));
+    } else {
+      video.pause();
+    }
+  };
+
+  return (
+    <figure className="min-w-0">
+      <div className="sl-bezel-deco group relative overflow-hidden bg-surface-1">
+        <video
+          ref={videoRef}
+          src={VIDEO}
+          poster={POSTER}
+          width={1600}
+          height={900}
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          aria-label="Product demo"
+          aria-describedby="product-demo-caption"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+          className="block h-auto w-full bg-surface-1 transition-transform duration-(--duration-slow) ease-standard group-hover:scale-[1.01] motion-reduce:transform-none motion-reduce:transition-none"
+        />
+        <span className="absolute bottom-3 right-3">
+          <Button
+            variant="secondary"
+            size="sm"
+            sheen={false}
+            icon={playing ? <IconPause weight="fill" /> : <IconPlay weight="fill" />}
+            onClick={toggle}
+            aria-label={playing ? "Pause product demo" : "Play product demo"}
+            className="sl-glass-overlay"
+          >
+            {playing ? "Pause" : "Play"}
+          </Button>
+        </span>
+      </div>
+      <figcaption id="product-demo-caption" className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm leading-snug text-ink-muted">
+        <span className="font-mono text-micro uppercase tracking-wider text-accent">Real seeded workspace</span>
+        <span>Approve agent work from the review queue. Recorded in one take.</span>
+      </figcaption>
+    </figure>
+  );
+}

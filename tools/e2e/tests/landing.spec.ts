@@ -8,25 +8,20 @@ const landingHero = (page: Page) => page.getByRole("heading", { level: 1, name: 
 test.describe("logged out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("landing explains humans and agents on one board with real product screenshots", async ({ page }) => {
+  test("landing leads with a real product demo instead of a screenshot gallery", async ({ page }) => {
     await page.goto("/");
     await expect(landingHero(page)).toBeVisible();
-    for (const alt of [
-      /Board view with issues in columns/,
-      /Review queue with an agent report/,
-      /Issue detail with an agent session card/,
-      /Issue list with the peek panel open/,
-      /Triage queue listing incoming issues/,
-      /Roadmap showing the Public beta project timeline,/
-    ]) {
-      const img = page.getByRole("img", { name: alt });
-      await expect(img).toHaveCount(1);
-      expect(await img.getAttribute("width")).toBe("1280");
-      expect(await img.getAttribute("height")).toBe("800");
-      expect(await img.getAttribute("src")).toMatch(/^\/landing\/.*-dark\.webp$/);
-    }
-    // light variants are served to light-scheme browsers
-    expect(await page.locator('picture source[media="(prefers-color-scheme: light)"]').count()).toBeGreaterThanOrEqual(6);
+    const video = page.locator("video");
+    await expect(video).toHaveCount(1);
+    await expect(video).toHaveAttribute("poster", "/landing/product-demo-poster.webp");
+    await expect(video).toHaveAttribute("width", "1600");
+    await expect(video).toHaveAttribute("height", "900");
+    await expect(video).toHaveAttribute("src", "/landing/product-demo.mp4");
+    await expect(video).toHaveAttribute("muted", "");
+    await expect(video).toHaveAttribute("loop", "");
+    await expect(video).toHaveAttribute("playsinline", "");
+    await expect(page.locator("#product-demo-caption")).toContainText("Approve agent work from the review queue");
+    await expect(page.getByRole("heading", { level: 2, name: "Real screens." })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Sign in" }).first()).toHaveAttribute("href", "/login");
     await expect(page.getByRole("link", { name: "AGPL-3.0 license" })).toBeVisible();
   });
@@ -60,7 +55,42 @@ test.describe("logged out", () => {
     expect(errors).toEqual([]);
   });
 
-  test("hero fills common viewports without clipping the call to action", async ({ browser }) => {
+  test("demo video loops on its own, pauses under reduced motion, and has a working control", async ({ browser }) => {
+    const baseURL = test.info().project.use.baseURL;
+    const reducedCtx = await browser.newContext({
+      ...(baseURL ? { baseURL } : {}),
+      reducedMotion: "reduce",
+      storageState: { cookies: [], origins: [] },
+    });
+    const reducedPage = await reducedCtx.newPage();
+    await reducedPage.goto("/");
+    await reducedPage.waitForLoadState("networkidle");
+    const reducedVideo = reducedPage.locator("video");
+    await expect(reducedVideo).toBeVisible();
+    expect(await reducedVideo.evaluate((v) => (v as HTMLVideoElement).paused)).toBe(true);
+    await expect(reducedPage.getByRole("button", { name: "Play product demo" })).toBeVisible();
+    await reducedCtx.close();
+
+    const movingCtx = await browser.newContext({
+      ...(baseURL ? { baseURL } : {}),
+      reducedMotion: "no-preference",
+      storageState: { cookies: [], origins: [] },
+    });
+    const page = await movingCtx.newPage();
+    await page.goto("/");
+    const video = page.locator("video");
+    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).paused), { timeout: 5000 }).toBe(false);
+    const pause = page.getByRole("button", { name: "Pause product demo" });
+    await expect(pause).toBeVisible();
+    await pause.click();
+    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).paused)).toBe(true);
+    await expect(page.getByRole("button", { name: "Play product demo" })).toBeVisible();
+    await page.getByRole("button", { name: "Play product demo" }).click();
+    await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).paused)).toBe(false);
+    await movingCtx.close();
+  });
+
+  test("hero keeps the copy, call to action, and demo in the first viewport", async ({ browser }) => {
     const baseURL = test.info().project.use.baseURL;
     const sizes = [
       [390, 844],
@@ -83,10 +113,18 @@ test.describe("logged out", () => {
       const box = await page.evaluate(() => {
         const hero = document.querySelector(".landing-hero")!.getBoundingClientRect();
         const cta = document.querySelector(".landing-cta")!.getBoundingClientRect();
-        return { heroBottom: hero.bottom, ctaBottom: cta.bottom };
+        const frame = document.querySelector(".landing-hero video")!.getBoundingClientRect();
+        return {
+          heroBottom: hero.bottom,
+          ctaBottom: cta.bottom,
+          frameBottom: frame.bottom,
+          pageFits: document.documentElement.scrollWidth <= window.innerWidth,
+        };
       });
-      expect(Math.abs(box.heroBottom - height), `${width}x${height} hero bottom`).toBeLessThanOrEqual(1);
+      expect(box.pageFits, `${width}x${height} page width`).toBe(true);
+      expect(box.heroBottom, `${width}x${height} hero bottom`).toBeLessThanOrEqual(height + 1);
       expect(box.ctaBottom, `${width}x${height} CTA bottom`).toBeLessThanOrEqual(height);
+      expect(box.frameBottom, `${width}x${height} demo bottom`).toBeLessThanOrEqual(height);
       await ctx.close();
     }
   });
@@ -136,10 +174,11 @@ test.describe("logged out", () => {
     }
   });
 
-  test("showcase grid keeps six captures aligned in equal columns", async ({ browser }) => {
+  test("demo sits beside the hero copy on desktop and stacks cleanly on mobile", async ({ browser }) => {
     const baseURL = test.info().project.use.baseURL;
     const sizes = [
       [390, 844],
+      [768, 1024],
       [1024, 768],
       [1338, 868],
       [1440, 900],
@@ -153,27 +192,29 @@ test.describe("logged out", () => {
       const page = await ctx.newPage();
       await page.goto("/");
       await expect(landingHero(page)).toBeVisible();
-      await expect(page.getByRole("heading", { level: 2, name: "Real screens." })).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
       const layout = await page.evaluate(() => {
-        const firstFigure = document.querySelector('[aria-labelledby="showcase-heading"] figure');
-        const grid = firstFigure!.closest(".grid") as HTMLElement;
-        const figures = [...grid.querySelectorAll("figure")];
+        const frame = document.querySelector(".landing-hero video")!.getBoundingClientRect();
+        const copy = document.querySelector("#hero-heading")!.getBoundingClientRect();
+        const note = document.querySelector(".landing-hero p:last-child")!.getBoundingClientRect();
         return {
-          columns: getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length,
-          figureWidths: figures.map((figure) => figure.getBoundingClientRect().width),
-          rowTops: figures.map((figure) => Math.round(figure.getBoundingClientRect().top)),
+          frameWidth: frame.width,
+          frameHeight: frame.height,
+          frameLeft: frame.left,
+          copyRight: copy.right,
+          frameTop: frame.top,
+          copyBottom: copy.bottom,
+          noteBottom: note.bottom,
           pageFits: document.documentElement.scrollWidth <= window.innerWidth,
         };
       });
-      const expectedColumns = width >= 768 ? 2 : 1;
-      expect(layout.columns, `${width}x${height} columns`).toBe(expectedColumns);
+      const sideBySide = width >= 1024;
       expect(layout.pageFits, `${width}x${height} page width`).toBe(true);
-      if (expectedColumns === 2) {
-        expect(Math.max(...layout.figureWidths) - Math.min(...layout.figureWidths), `${width}x${height} equal widths`).toBeLessThanOrEqual(1);
-        for (let i = 0; i < layout.rowTops.length; i += 2) {
-          expect(Math.abs(layout.rowTops[i]! - layout.rowTops[i + 1]!), `${width}x${height} row ${i / 2} tops`).toBeLessThanOrEqual(1);
-        }
+      expect(Math.abs(layout.frameWidth / layout.frameHeight - 16 / 9), `${width}x${height} aspect`).toBeLessThan(0.02);
+      if (sideBySide) {
+        expect(layout.frameLeft, `${width}x${height} demo right of copy`).toBeGreaterThan(layout.copyRight);
+      } else {
+        expect(layout.frameTop, `${width}x${height} demo below copy`).toBeGreaterThan(layout.noteBottom);
       }
       await ctx.close();
     }
