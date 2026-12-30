@@ -136,6 +136,49 @@ test.describe("logged out", () => {
     }
   });
 
+  test("showcase grid keeps six captures aligned in equal columns", async ({ browser }) => {
+    const baseURL = test.info().project.use.baseURL;
+    const sizes = [
+      [390, 844],
+      [1024, 768],
+      [1338, 868],
+      [1440, 900],
+    ] as const;
+    for (const [width, height] of sizes) {
+      const ctx = await browser.newContext({
+        ...(baseURL ? { baseURL } : {}),
+        viewport: { width, height },
+        storageState: { cookies: [], origins: [] },
+      });
+      const page = await ctx.newPage();
+      await page.goto("/");
+      await expect(landingHero(page)).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name: "Real screens." })).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const layout = await page.evaluate(() => {
+        const firstFigure = document.querySelector('[aria-labelledby="showcase-heading"] figure');
+        const grid = firstFigure!.closest(".grid") as HTMLElement;
+        const figures = [...grid.querySelectorAll("figure")];
+        return {
+          columns: getComputedStyle(grid).gridTemplateColumns.split(" ").filter(Boolean).length,
+          figureWidths: figures.map((figure) => figure.getBoundingClientRect().width),
+          rowTops: figures.map((figure) => Math.round(figure.getBoundingClientRect().top)),
+          pageFits: document.documentElement.scrollWidth <= window.innerWidth,
+        };
+      });
+      const expectedColumns = width >= 768 ? 2 : 1;
+      expect(layout.columns, `${width}x${height} columns`).toBe(expectedColumns);
+      expect(layout.pageFits, `${width}x${height} page width`).toBe(true);
+      if (expectedColumns === 2) {
+        expect(Math.max(...layout.figureWidths) - Math.min(...layout.figureWidths), `${width}x${height} equal widths`).toBeLessThanOrEqual(1);
+        for (let i = 0; i < layout.rowTops.length; i += 2) {
+          expect(Math.abs(layout.rowTops[i]! - layout.rowTops[i + 1]!), `${width}x${height} row ${i / 2} tops`).toBeLessThanOrEqual(1);
+        }
+      }
+      await ctx.close();
+    }
+  });
+
   test("section anchors land headings in view", async ({ page }) => {
     await page.goto("/");
     for (const id of ["jobs", "connect", "self-host", "faq", "pricing"]) {
