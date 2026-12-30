@@ -256,6 +256,7 @@ describe("pull request unit scope", () => {
     planPath: OTHER_PLAN,
     runIds: [],
   };
+  const OTHER_REPO = "acme-labs/mobile-ledger";
   const core: FollowCore = {
     ...followCore,
     plans: [...followCore.plans, otherPlan],
@@ -271,6 +272,15 @@ describe("pull request unit scope", () => {
     expect(unitForPullRequest(core, otherPr)).toEqual({ plan: otherPlan, unit: otherUnit });
     expect(unitForPullRequest(core, { ...otherPr, planPath: "docs/plans/gone.md" })).toBeNull();
     expect(unitForPullRequest(core, { ...otherPr, planPath: null })).toBeNull();
+  });
+
+  it("checks every plan that shares a path before giving up", () => {
+    const firstPlan: FollowPlan = { ...basePlan, units: [basePlan.units[0]!] };
+    const laterUnit = { ...otherUnit, title: "Later plan CSV writer" };
+    const laterPlan: FollowPlan = { ...basePlan, repo: OTHER_REPO, units: [laterUnit] };
+    const sharedPathCore: FollowCore = { ...followCore, plans: [firstPlan, laterPlan] };
+    const pr = { ...otherPr, planPath: PLAN_PATH, unitId: laterUnit.id };
+    expect(unitForPullRequest(sharedPathCore, pr)).toEqual({ plan: laterPlan, unit: laterUnit });
   });
 });
 

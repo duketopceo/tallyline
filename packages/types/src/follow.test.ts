@@ -40,10 +40,11 @@ describe("follow schemas", () => {
       runIds: [],
     };
     expect(followPullRequestSchema.safeParse(pr).success).toBe(false);
-    expect(followPullRequestSchema.safeParse({ ...pr, url: "https://github.com/acme-labs/harbor-ledger/pull/3" }).success).toBe(true);
-    const { planPath: _planPath, ...withoutPlan } = pr;
+    const validPr = { ...pr, url: "https://github.com/acme-labs/harbor-ledger/pull/3" };
+    expect(followPullRequestSchema.safeParse(validPr).success).toBe(true);
+    const { planPath: _planPath, ...withoutPlan } = validPr;
     expect(followPullRequestSchema.safeParse(withoutPlan).success).toBe(false);
-    expect(followPullRequestSchema.safeParse({ ...pr, url: "https://github.com/acme-labs/harbor-ledger/pull/3", planPath: "docs/plans/x.md" }).success).toBe(true);
+    expect(followPullRequestSchema.safeParse({ ...validPr, planPath: "docs/plans/x.md" }).success).toBe(true);
   });
 
   it("rejects an unknown CI state", () => {

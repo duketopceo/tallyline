@@ -81,15 +81,18 @@ export function pullRequestsForUnit(core: FollowCore, planPath: string, unitId: 
   return core.pullRequests.filter((p) => p.planPath === planPath && p.unitId === unitId);
 }
 
-/** The plan unit a PR carries; null when no plan and unit match both ids. */
+/** The plan unit a PR carries; null when no plan with that path has the unit. */
 export function unitForPullRequest(
   core: FollowCore,
   pr: Pick<FollowPullRequest, "planPath" | "unitId">,
 ): { plan: FollowPlan; unit: FollowUnit } | null {
   if (!pr.planPath || !pr.unitId) return null;
-  const plan = core.plans.find((p) => p.path === pr.planPath);
-  const unit = plan?.units.find((u) => u.id === pr.unitId);
-  return plan && unit ? { plan, unit } : null;
+  for (const plan of core.plans) {
+    if (plan.path !== pr.planPath) continue;
+    const unit = plan.units.find((u) => u.id === pr.unitId);
+    if (unit) return { plan, unit };
+  }
+  return null;
 }
 
 // ── Selection and deep links ─────────────────────────────────────────────
