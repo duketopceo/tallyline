@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { FollowCore, FollowPlan, FollowUnit } from "@tallyline/types";
-import { absTime, githubUrlFor, relTime, runStatus, unitStatus, selKey, type Sel } from "@/lib/follow";
+import { absTime, githubUrlFor, pullRequestsForUnit, relTime, runStatus, unitStatus, selKey, type Sel } from "@/lib/follow";
 import { IdChip, StatusBadge } from "./atoms";
 import type { RowNav } from "./panel";
 
@@ -21,7 +21,7 @@ function Fact({ k, children }: { k: string; children: React.ReactNode }) {
 export function UnitDetail({ core, plan, unit, nav }: { core: FollowCore; plan: FollowPlan; unit: FollowUnit; nav: RowNav }) {
   const [tone, label] = unitStatus(unit);
   const runs = core.runs.filter((r) => r.planPath === plan.path && r.unitId === unit.id);
-  const prs = core.pullRequests.filter((p) => p.unitId === unit.id);
+  const prs = pullRequestsForUnit(core, plan.path, unit.id);
   const source = githubUrlFor(core, { kind: "unit", planPath: plan.path, unitId: unit.id });
   const open = (sel: Sel) => ({
     href: nav.hrefFor(sel),

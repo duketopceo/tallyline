@@ -1,4 +1,4 @@
-import type { FollowCore, FollowRun } from "@tallyline/types";
+import type { FollowCore, FollowPlan, FollowRun } from "@tallyline/types";
 import { describe, expect, it } from "vitest";
 import { followCore, followCoreEmpty, followCi, followCiPermission, followVersions, MOCK_REPO, PLAN_PATH } from "./follow-test-fixtures";
 import {
@@ -17,6 +17,7 @@ import {
   parseStreamEvent,
   projectTabs,
   projectIssueKeys,
+  pullRequestsForUnit,
   readSelection,
   relTime,
   resolveDetail,
@@ -27,6 +28,7 @@ import {
   stepRow,
   summarize,
   touchesProject,
+  unitForPullRequest,
   unitStatus,
   updatedText,
 } from "./follow";
@@ -239,6 +241,46 @@ describe("status tables", () => {
     expect(ciFor(followCi, { repo: MOCK_REPO, number: 999 })).toBeNull();
     expect(ciFor(null, { repo: MOCK_REPO, number: 116 })).toBeNull();
     expect(ciFor(followCiPermission, { repo: MOCK_REPO, number: 116 })?.reason).toBe("permission");
+  });
+});
+
+describe("pull request unit scope", () => {
+  const OTHER_PLAN = "docs/plans/2026-01-03-001-feat-mobile-export-plan.md";
+  const basePlan = followCore.plans[0]!;
+  const otherUnit = { ...basePlan.units[1]!, title: "Mobile CSV writer", issueKey: "HBL-52" };
+  const otherPlan: FollowPlan = { ...basePlan, path: OTHER_PLAN, title: "Mobile export", units: [otherUnit] };
+  const otherPr = {
+    ...followCore.pullRequests[2]!,
+    number: 212,
+    title: "feat(mobile): streaming CSV writer",
+    planPath: OTHER_PLAN,
+    runIds: [],
+  };
+  const OTHER_REPO = "acme-labs/mobile-ledger";
+  const core: FollowCore = {
+    ...followCore,
+    plans: [...followCore.plans, otherPlan],
+    pullRequests: [...followCore.pullRequests, otherPr],
+  };
+
+  it("attaches only pull requests whose plan and unit ids both match", () => {
+    expect(pullRequestsForUnit(core, PLAN_PATH, "U2").map((p) => p.number)).toEqual([112]);
+    expect(pullRequestsForUnit(core, OTHER_PLAN, "U2").map((p) => p.number)).toEqual([212]);
+  });
+
+  it("resolves a pull request's unit inside the plan it names", () => {
+    expect(unitForPullRequest(core, otherPr)).toEqual({ plan: otherPlan, unit: otherUnit });
+    expect(unitForPullRequest(core, { ...otherPr, planPath: "docs/plans/gone.md" })).toBeNull();
+    expect(unitForPullRequest(core, { ...otherPr, planPath: null })).toBeNull();
+  });
+
+  it("checks every plan that shares a path before giving up", () => {
+    const firstPlan: FollowPlan = { ...basePlan, units: [basePlan.units[0]!] };
+    const laterUnit = { ...otherUnit, title: "Later plan CSV writer" };
+    const laterPlan: FollowPlan = { ...basePlan, repo: OTHER_REPO, units: [laterUnit] };
+    const sharedPathCore: FollowCore = { ...followCore, plans: [firstPlan, laterPlan] };
+    const pr = { ...otherPr, planPath: PLAN_PATH, unitId: laterUnit.id };
+    expect(unitForPullRequest(sharedPathCore, pr)).toEqual({ plan: laterPlan, unit: laterUnit });
   });
 });
 

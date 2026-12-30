@@ -352,11 +352,14 @@ export async function followCore(workspaceId: string, projectId: string): Promis
   ) => {
     const id = `${ref.repo.toLowerCase()}#${ref.number}`;
     const existing = prs.get(id);
-    const unitId = issueUnit.get(issueId)?.unitId ?? null;
+    const link = issueUnit.get(issueId);
     if (existing) {
       if (existing.state === "unknown" && state !== "unknown") existing.state = state;
       if (title && existing.title === `${ref.repo}#${ref.number}`) existing.title = title;
-      existing.unitId ??= unitId;
+      if (existing.unitId === null) {
+        existing.unitId = link?.unitId ?? null;
+        existing.planPath = link?.planPath ?? null;
+      }
       return;
     }
     prs.set(id, {
@@ -365,7 +368,8 @@ export async function followCore(workspaceId: string, projectId: string): Promis
       title: title || `${ref.repo}#${ref.number}`,
       state,
       url: pullUrl(ref.repo, ref.number),
-      unitId,
+      planPath: link?.planPath ?? null,
+      unitId: link?.unitId ?? null,
       runIds: runsByPr.get(id) ?? [],
     });
   };

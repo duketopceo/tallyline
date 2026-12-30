@@ -117,9 +117,9 @@ export const followCore: FollowCore = {
     },
   ],
   pullRequests: [
-    { repo: MOCK_REPO, number: 118, title: "feat(export): reconciliation job", state: "open", url: `https://github.com/${MOCK_REPO}/pull/118`, unitId: "U3", runIds: ["run_3"] },
-    { repo: MOCK_REPO, number: 116, title: "feat(export): export endpoint and auth", state: "open", url: `https://github.com/${MOCK_REPO}/pull/116`, unitId: "U4", runIds: ["run_4"] },
-    { repo: MOCK_REPO, number: 112, title: "feat(export): streaming CSV writer", state: "merged", url: `https://github.com/${MOCK_REPO}/pull/112`, unitId: "U2", runIds: [] },
+    { repo: MOCK_REPO, number: 118, title: "feat(export): reconciliation job", state: "open", url: `https://github.com/${MOCK_REPO}/pull/118`, planPath: PLAN_PATH, unitId: "U3", runIds: ["run_3"] },
+    { repo: MOCK_REPO, number: 116, title: "feat(export): export endpoint and auth", state: "open", url: `https://github.com/${MOCK_REPO}/pull/116`, planPath: PLAN_PATH, unitId: "U4", runIds: ["run_4"] },
+    { repo: MOCK_REPO, number: 112, title: "feat(export): streaming CSV writer", state: "merged", url: `https://github.com/${MOCK_REPO}/pull/112`, planPath: PLAN_PATH, unitId: "U2", runIds: [] },
   ],
   runsOutsidePlan: ["run_5", "run_6"],
   currentMilestoneId: "ms_1",
