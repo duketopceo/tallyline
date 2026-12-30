@@ -91,6 +91,51 @@ test.describe("logged out", () => {
     }
   });
 
+  test("connect section pairs MCP, REST, and CLI with aligned code plates", async ({ browser }) => {
+    const baseURL = test.info().project.use.baseURL;
+    const sizes = [
+      [390, 844],
+      [1024, 768],
+      [1338, 868],
+      [1440, 900],
+    ] as const;
+    for (const [width, height] of sizes) {
+      const ctx = await browser.newContext({
+        ...(baseURL ? { baseURL } : {}),
+        viewport: { width, height },
+        storageState: { cookies: [], origins: [] },
+      });
+      const page = await ctx.newPage();
+      await page.goto("/");
+      const heading = page.getByRole("heading", { level: 2, name: "Three ways in." });
+      await heading.scrollIntoViewIfNeeded();
+      await expect(heading).toHaveText("Three ways in.");
+      const captions = page.locator("#connect figcaption");
+      await expect(captions).toHaveCount(3);
+      await expect(captions.nth(0)).toContainText("MCP config for Claude Code or Cursor");
+      await expect(captions.nth(1)).toContainText("REST: create an agent and its key");
+      await expect(captions.nth(2)).toContainText("CLI: work the board");
+      const plates = page.locator("#connect pre");
+      await expect(plates.nth(0)).toContainText('"command": "tallyline-mcp"');
+      await expect(plates.nth(1)).toContainText("/agents/$ID/keys");
+      await expect(plates.nth(2)).toContainText("tallyline ready --json");
+      await page.evaluate(() => document.fonts.ready);
+      const layout = await page.evaluate(() => {
+        const pres = [...document.querySelectorAll("#connect pre")];
+        return {
+          firstBottom: pres[0]!.getBoundingClientRect().bottom,
+          lastBottom: pres[pres.length - 1]!.getBoundingClientRect().bottom,
+          pageFits: document.documentElement.scrollWidth <= window.innerWidth,
+        };
+      });
+      if (width >= 1024) {
+        expect(Math.abs(layout.firstBottom - layout.lastBottom), `${width}x${height} plate bottoms`).toBeLessThanOrEqual(1);
+      }
+      expect(layout.pageFits, `${width}x${height} page width`).toBe(true);
+      await ctx.close();
+    }
+  });
+
   test("section anchors land headings in view", async ({ page }) => {
     await page.goto("/");
     for (const id of ["jobs", "connect", "self-host", "faq", "pricing"]) {
