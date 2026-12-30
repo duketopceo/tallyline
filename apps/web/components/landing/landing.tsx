@@ -49,11 +49,15 @@ const MCP_CONFIG = `{
   }
 }`;
 
-const MINT = `# a human mints the agent and its key; the key is shown once
+const MINT = `# mint the agent and its key; the key is shown once
 curl -X POST $API/v1/workspaces/$WS/agents \\
   -d '{"name":"claude","harness":"claude-code"}'
 curl -X POST $API/v1/workspaces/$WS/agents/$ID/keys \\
   -d '{"name":"laptop","scopes":["read","write"]}'`;
+
+const CLI = `tallyline ready --json
+tallyline claim ENG-42
+tallyline done ENG-42`;
 
 function Shot({
   name,
@@ -278,7 +282,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
             <div className="grid grid-cols-1 gap-5 md:grid-cols-12 md:items-end md:gap-8">
               <Reveal className="md:col-span-7">
                 <h2 id="connect-heading" className="landing-h2 font-display font-extrabold text-ink">
-                  Three ways in for agents.
+                  Three ways in.
                 </h2>
               </Reveal>
               <Reveal className="md:col-span-5">
@@ -291,28 +295,42 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
 
             <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12">
               <Reveal className="min-w-0 lg:col-span-6">
-                <figure className="min-w-0">
-                  <figcaption className="mb-3 text-title font-semibold leading-snug text-ink">
-                    MCP config for Claude Code or Cursor
+                <figure className="flex h-full min-w-0 flex-col">
+                  <figcaption className="mb-3 flex items-baseline gap-2 text-title font-semibold leading-snug text-ink">
+                    <span className="font-mono text-micro font-normal tracking-wider text-accent">01</span>
+                    <span>MCP config for Claude Code or Cursor</span>
                   </figcaption>
                   <pre
                     tabIndex={0}
-                    className="overflow-x-auto bg-surface-1 p-4 text-left font-mono text-body leading-6 text-ink md:p-5"
+                    className="flex-1 overflow-x-auto bg-surface-1 p-4 text-left font-mono text-body leading-6 text-ink md:p-5"
                   >
                     <code>{MCP_CONFIG}</code>
                   </pre>
                 </figure>
               </Reveal>
-              <Reveal className="min-w-0 lg:col-span-6">
+              <Reveal className="flex min-w-0 flex-col gap-6 lg:col-span-6">
                 <figure className="min-w-0">
-                  <figcaption className="mb-3 text-title font-semibold leading-snug text-ink">
-                    Create an agent and its key
+                  <figcaption className="mb-3 flex items-baseline gap-2 text-title font-semibold leading-snug text-ink">
+                    <span className="font-mono text-micro font-normal tracking-wider text-accent">02</span>
+                    <span>REST: create an agent and its key</span>
                   </figcaption>
                   <pre
                     tabIndex={0}
                     className="overflow-x-auto bg-surface-1 p-4 text-left font-mono text-body leading-6 text-ink md:p-5"
                   >
                     <code>{MINT}</code>
+                  </pre>
+                </figure>
+                <figure className="min-w-0">
+                  <figcaption className="mb-3 flex items-baseline gap-2 text-title font-semibold leading-snug text-ink">
+                    <span className="font-mono text-micro font-normal tracking-wider text-accent">03</span>
+                    <span>CLI: work the board</span>
+                  </figcaption>
+                  <pre
+                    tabIndex={0}
+                    className="overflow-x-auto bg-surface-1 p-4 text-left font-mono text-body leading-6 text-ink md:p-5"
+                  >
+                    <code>{CLI}</code>
                   </pre>
                 </figure>
               </Reveal>
