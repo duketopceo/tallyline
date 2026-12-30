@@ -96,7 +96,8 @@ html:has(.landing-root) {
 
 :root {
   /* Landing display sizes live as variables so CSS lint only sees var() on the property. */
-  --landing-display: clamp(5.25rem, 15vw, 13.5rem);
+  /* Height cap keeps two 0.84-leading lines and the 331px header, padding, and copy reserve on screen. */
+  --landing-display: clamp(5.25rem, min(25vw, 36vh, calc(59.5vh - 197px)), 24rem);
   --landing-h2: clamp(2rem, 4.5vw, 4.25rem);
   --landing-h3: clamp(1.75rem, 3.3vw, 3rem);
   --landing-lede: clamp(1.125rem, 1.2vw, 1.25rem);
@@ -105,6 +106,7 @@ html:has(.landing-root) {
   --landing-price: clamp(2.25rem, 4vw, 3.75rem);
   --landing-footer: clamp(2.75rem, 13.5vw, 12rem);
   --landing-header: 4.25rem;
+  --landing-cta: 0.9375rem;
 }
 
 .landing-header {
@@ -184,8 +186,9 @@ html:has(.landing-root) {
 }
 
 .landing-cta {
-  min-height: 2.75rem;
-  padding-inline: 1.25rem;
+  min-height: 3rem;
+  padding-inline: 1.5rem;
+  font-size: var(--landing-cta);
 }
 
 @keyframes landing-rise {

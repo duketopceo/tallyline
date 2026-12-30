@@ -132,18 +132,23 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
 
       <main id="main">
         <section aria-labelledby="hero-heading" className="landing-hero flex flex-col bg-canvas">
-          <div className={`${SHELL} flex flex-1 flex-col justify-between pb-8 pt-8 md:pb-12 md:pt-10`}>
-            <h1
-              id="hero-heading"
-              aria-label="Tallyline, a self-hostable, agent-native issue tracker"
-              className="landing-display font-display font-extrabold text-ink"
-            >
-              <span className="landing-rise block">Tally</span>
-              <span className="landing-rise landing-rise-2 block text-accent">line.</span>
-            </h1>
+          <div className={`${SHELL} flex flex-1 flex-col justify-center gap-8 pb-6 pt-6 lg:justify-between lg:gap-0`}>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-12 md:gap-8">
+              <h1
+                id="hero-heading"
+                aria-label="Tallyline, a self-hostable, agent-native issue tracker"
+                className="landing-display font-display font-extrabold text-ink md:col-span-8"
+              >
+                <span className="landing-rise block">Tally</span>
+                <span className="landing-rise landing-rise-2 block text-accent">line.</span>
+              </h1>
+              <p className="hidden text-right font-mono text-micro uppercase tracking-wider text-ink-muted lg:col-span-4 lg:col-start-9 lg:block lg:pt-2">
+                {HERO.eyebrow}
+              </p>
+            </div>
 
-            <div className="mt-12 grid grid-cols-1 gap-6 md:mt-16 md:grid-cols-12 md:items-end md:gap-8">
-              <div className="md:col-span-5 md:col-start-8">
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:items-end md:gap-8 lg:mt-4">
+              <div className="md:col-span-6 md:col-start-7 xl:col-span-5 xl:col-start-8">
                 <p className="landing-rise landing-rise-3 landing-lede font-medium text-ink">{HERO.lede}</p>
                 <p className="landing-rise landing-rise-4 mt-3 text-title leading-snug text-ink">{HERO.note}</p>
                 <div className="landing-rise landing-rise-5 mt-5">
