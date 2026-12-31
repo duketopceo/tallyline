@@ -4,6 +4,7 @@ import type {
   FollowCiState,
   FollowCore,
   FollowMilestone,
+  FollowPlan,
   FollowPullRequest,
   FollowRun,
   FollowUnit,
@@ -73,6 +74,25 @@ export function ciStatus(item: Pick<FollowCiItem, "state" | "asOf">): [Tone, str
 
 export function ciFor(ci: FollowCi | null, pr: Pick<FollowPullRequest, "repo" | "number">): FollowCiItem | null {
   return ci?.items.find((i) => i.repo === pr.repo && i.number === pr.number) ?? null;
+}
+
+/** PRs carrying a unit, scoped by plan and unit id: unit ids repeat across plans. */
+export function pullRequestsForUnit(core: FollowCore, planPath: string, unitId: string): FollowPullRequest[] {
+  return core.pullRequests.filter((p) => p.planPath === planPath && p.unitId === unitId);
+}
+
+/** The plan unit a PR carries; null when no plan with that path has the unit. */
+export function unitForPullRequest(
+  core: FollowCore,
+  pr: Pick<FollowPullRequest, "planPath" | "unitId">,
+): { plan: FollowPlan; unit: FollowUnit } | null {
+  if (!pr.planPath || !pr.unitId) return null;
+  for (const plan of core.plans) {
+    if (plan.path !== pr.planPath) continue;
+    const unit = plan.units.find((u) => u.id === pr.unitId);
+    if (unit) return { plan, unit };
+  }
+  return null;
 }
 
 // ── Selection and deep links ─────────────────────────────────────────────

@@ -2,7 +2,7 @@
 
 import type { FollowCi, FollowCore, FollowPullRequest } from "@tallyline/types";
 import { Button } from "@tallyline/silver-lining/react";
-import { absTime, ciFor, githubHref, ciStatus, relTime, runStatus, type Sel } from "@/lib/follow";
+import { absTime, ciFor, githubHref, ciStatus, relTime, runStatus, unitForPullRequest, type Sel } from "@/lib/follow";
 import { IdChip, StatusBadge } from "./atoms";
 import type { RowNav } from "./panel";
 import type { PanelData } from "./use-panel";
@@ -12,7 +12,7 @@ const LINK = "text-accent hover:underline focus-visible:outline-2 focus-visible:
 /** A pull request: its checks, the unit it carries and the runs that opened it. */
 export function PrDetail({ core, pr, ci, noRepo, nav }: { core: FollowCore; pr: FollowPullRequest; ci: PanelData<FollowCi>; noRepo: boolean; nav: RowNav }) {
   const item = ci.status === "ready" ? ciFor(ci.data, pr) : null;
-  const unit = pr.unitId ? core.plans.flatMap((p) => p.units.map((u) => ({ plan: p, unit: u }))).find((x) => x.unit.id === pr.unitId) : undefined;
+  const unit = unitForPullRequest(core, pr);
   const runs = core.runs.filter((r) => pr.runIds.includes(r.id));
   const [tone, label] = item ? ciStatus(item) : noRepo ? (["neutral", "No repo bound"] as const) : ci.status === "loading" ? (["neutral", "Checking"] as const) : (["attention", "CI error"] as const);
   const open = (sel: Sel) => ({

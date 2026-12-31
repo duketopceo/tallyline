@@ -50,7 +50,11 @@ test("@keyboard review: evidence pane, held approval with undo, required note on
   await page.waitForSelector("[data-qc-ready]", { timeout: 20_000 });
   const row = page.locator(`[role="listitem"]:visible`).filter({ hasText: f.issueKey });
   await expect(row).toBeVisible();
-  await row.hover();
+  const hoverRow = async () => {
+    await row.hover();
+    await expect(row).toHaveAttribute("data-cursor", "true");
+  };
+  await hoverRow();
   const evidence = page.getByRole("region", { name: "Evidence" });
   await expect(evidence.getByRole("link", { name: "Open pull request" })).toBeVisible();
   // both the Agent summary and the Agent sessions regions can name the agent,
@@ -71,7 +75,7 @@ test("@keyboard review: evidence pane, held approval with undo, required note on
   await expect(decisionBar).toHaveClass(/scroll-mb-16/);
 
   // approve is held 8s; undo brings it back
-  await row.hover();
+  await hoverRow();
   await page.keyboard.press("a");
   await expect(row).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: "Held for 8 seconds" })).toBeVisible();
@@ -79,7 +83,7 @@ test("@keyboard review: evidence pane, held approval with undo, required note on
   await expect(row).toBeVisible();
 
   // approve for real: commits after the hold
-  await row.hover();
+  await hoverRow();
   await page.keyboard.press("a");
   await expect(row).toHaveCount(0);
   await expect.poll(async () => ((await (await page.request.get(`${w}/issues/${f.issueKey}`)).json()) as { state: string }).state, { timeout: 15_000, intervals: [1000] }).toBe("done");

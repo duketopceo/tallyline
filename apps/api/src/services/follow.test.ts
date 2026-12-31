@@ -59,7 +59,24 @@ describe("core read: plans, runs and pull requests", () => {
     expect(core.runs).toHaveLength(1);
     expect(core.runs[0]).toMatchObject({ id: s.id, group: "live", planPath: PLAN_PATH, unitId: "U2", stuck: false });
     expect(core.pullRequests).toEqual([
-      { repo: REPO, number: 112, title: "feat(export): csv writer", state: "merged", url: prUrl, unitId: "U2", runIds: [s.id] },
+      { repo: REPO, number: 112, title: "feat(export): csv writer", state: "merged", url: prUrl, planPath: PLAN_PATH, unitId: "U2", runIds: [s.id] },
+    ]);
+  });
+
+  it("scopes pull requests by plan and unit id when two plans share a unit id", async () => {
+    const p = await mkProject(A);
+    const otherPath = "docs/plans/mobile-export-plan.md";
+    await importPlan(A, p.id, THREE);
+    await importPlan(A, p.id, THREE, { path: otherPath });
+    const u2a = await issueOfUnit(A, "U2");
+    const u2b = await issueOfUnit(A, "U2", otherPath);
+    await mkSession(A, u2a.id, { pullRequests: [`https://github.com/${REPO}/pull/112`] });
+    await mkSession(A, u2b.id, { pullRequests: [`https://github.com/${REPO}/pull/212`] });
+
+    const core = await followCore(A.ws.id, p.id);
+    expect(core.pullRequests.map((x) => [x.number, x.planPath, x.unitId])).toEqual([
+      [212, otherPath, "U2"],
+      [112, PLAN_PATH, "U2"],
     ]);
   });
 

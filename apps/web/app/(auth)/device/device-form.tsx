@@ -101,8 +101,8 @@ export function DeviceForm({
   if (workspaces.length === 0) {
     return (
       <>
-        <h1 className="mt-2 text-headline font-semibold">Ask an admin to connect the CLI</h1>
-        <p className="mt-2 text-sm text-ink-subtle">
+        <h2 className="text-headline font-semibold">Ask an admin to connect the CLI</h2>
+        <p className="text-sm text-ink-subtle">
           Connecting the command line needs an admin or owner of a workspace, because it creates a
           personal access token. Ask one to approve this, or create a token yourself if you are
           allowed to in Settings.
@@ -115,9 +115,9 @@ export function DeviceForm({
     const ws = workspaces.find((w) => w.slug === step.workspace)?.name ?? step.workspace;
     return (
       <>
-        <h1 className="mt-2 text-headline font-semibold">
+        <h2 className="text-headline font-semibold">
           {step.decision === "approve" ? "You're connected" : "Request denied"}
-        </h1>
+        </h2>
         <p className="mt-2 text-sm text-ink-subtle" role="status">
           {step.decision === "approve"
             ? `The command line is now signed in to ${ws}. You can close this tab and go back to your terminal.`
@@ -132,8 +132,8 @@ export function DeviceForm({
   if (step.kind === "enter") {
     return (
       <>
-        <h1 className="mt-2 text-headline font-semibold">Connect the command line</h1>
-        <p className="mt-2 text-sm text-ink-subtle">
+        <h2 className="text-headline font-semibold">Connect the command line</h2>
+        <p className="text-sm text-ink-subtle">
           Enter the code your terminal is showing.
         </p>
         <form
@@ -168,8 +168,8 @@ export function DeviceForm({
 
   return (
     <>
-      <h1 className="mt-2 text-headline font-semibold">Connect {step.pending.clientName}?</h1>
-      <p className="mt-2 text-sm text-ink-subtle">
+      <h2 className="text-headline font-semibold">Connect {step.pending.clientName}?</h2>
+      <p className="text-sm text-ink-subtle">
         This will sign the command line in to Tallyline as you. Only continue if you just started
         this from your own terminal and the code there is{" "}
         <strong className="font-mono text-ink">{step.code}</strong>.

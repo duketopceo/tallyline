@@ -1,4 +1,5 @@
 import { api } from "@/lib/api";
+import { AuthShell } from "@/components/account/auth-shell";
 import { ConsentForm, type ConsentView } from "./consent-form";
 
 // MCP connector consent (PLAN-011). The API validated the client, redirect
@@ -14,22 +15,20 @@ export default async function ConsentPage({
   const view = request
     ? await api<ConsentView>(`/v1/oauth/consent/${encodeURIComponent(request)}`)
     : null;
+  const data = view?.data;
+  const title = !data
+    ? "This request is no longer valid"
+    : data.workspaces.length === 0
+      ? "No workspace to connect"
+      : `Connect ${data.client.name}`;
+  const description = !data
+    ? "The authorization request expired or was already used. Go back to the app that sent you here and connect again."
+    : data.workspaces.length === 0
+      ? "Your account is not a member of any workspace."
+      : "It acts in the workspace you choose, as an agent connected by you.";
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <div className="w-full max-w-md rounded-md border border-lining bg-surface-1 p-6">
-        <p className="font-mono text-xs uppercase tracking-widest text-accent">tallyline</p>
-        {view?.data ? (
-          <ConsentForm view={view.data} />
-        ) : (
-          <>
-            <h1 className="mt-2 text-headline font-semibold">This request is no longer valid</h1>
-            <p className="mt-2 text-sm text-ink-subtle">
-              The authorization request expired or was already used. Go back to the
-              app that sent you here and connect again.
-            </p>
-          </>
-        )}
-      </div>
-    </main>
+    <AuthShell wide title={title} description={description}>
+      {data ? <ConsentForm view={data} /> : null}
+    </AuthShell>
   );
 }
