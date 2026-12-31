@@ -26,29 +26,25 @@ Status: **Open**. Public pricing copy is shipped; hosted checkout and a complian
 - Self-hosted requirements: [docs/brainstorms/2026-10-28-self-hosted-linear-ios-agent-providers-cli-requirements.md](./docs/brainstorms/2026-10-28-self-hosted-linear-ios-agent-providers-cli-requirements.md)
 - Design v1 plan: [docs/plans/2026-11-29-0440-feat-design-v1-follow-agents-plan.md](./docs/plans/2026-11-29-0440-feat-design-v1-follow-agents-plan.md)
 
-Status snapshot: **2026-12-29**, main `63c2fd2`, **46 open issues**, **1 open PR**. Previous full sweep: 2026-11-27.
+Status snapshot: **2026-12-31**, main `4f6a3be`, **45 open issues**, no open pull requests besides this roadmap refresh. Previous full sweep: 2026-11-27.
 
 ## Live site and deploy
 
 `tallyline.app` auto-deploys main through [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) on the production host (self-hosted runner labels `self-hosted,tallyline-deploy`). The workflow runs [ops/deploy.sh](./ops/deploy.sh): backup, Docker build, health checks, revision-label verification, and rollback on failure. Docs-only, markdown-only, and `apps/ios/` commits are skipped.
 
-Latest deploy: [#390](https://github.com/duketopceo/tallyline/pull/390) (`63c2fd2`) [succeeded](https://github.com/duketopceo/tallyline/actions/runs/52661882879) on 2026-12-30 02:33 UTC in 13m43s. Live checks after deploy: `tallyline.app` serves the new hero eyebrow and heading; `api.tallyline.app/health` returns `ok` with Postgres reachable.
+Latest deploy: [#396](https://github.com/duketopceo/tallyline/pull/396) (`4f6a3be`) [succeeded](https://github.com/duketopceo/tallyline/actions/runs/52943355453) on 2026-12-31 10:08 UTC in 13m48s. Live checks that day: `api.tallyline.app/health` returns `ok` with Postgres reachable, and `tallyline.app` serves the new hero heading.
 
 ## In review
 
-| PR | Branch | Status | Notes |
-|---|---|---|---|
-| [#391](https://github.com/duketopceo/tallyline/pull/391) | `feat/landing-connect-section` | Open; Argus, typecheck/lint/build, Postgres tests, and dependency audit green; Playwright e2e in progress | Rebalances the landing connect section around MCP, REST, and CLI, with numeric plates 01–03, a CLI workflow example, and Playwright layout coverage. |
-
-No other open pull requests.
+Nothing besides this roadmap refresh.
 
 ## Open: buildable by agents
 
-Live queue: **46 open issues** on GitHub. Grouped by current theme:
+Live queue: **45 open issues** on GitHub. Grouped by current theme:
 
 | Theme | Open issues |
 |---|---|
-| Follow, web UI, and iOS follow-ups | [#310](https://github.com/duketopceo/tallyline/issues/310) · [#327](https://github.com/duketopceo/tallyline/issues/327) · [#328](https://github.com/duketopceo/tallyline/issues/328) · [#329](https://github.com/duketopceo/tallyline/issues/329) · [#330](https://github.com/duketopceo/tallyline/issues/330) · [#331](https://github.com/duketopceo/tallyline/issues/331) · [#332](https://github.com/duketopceo/tallyline/issues/332) · [#336](https://github.com/duketopceo/tallyline/issues/336) · [#339](https://github.com/duketopceo/tallyline/issues/339) · [#340](https://github.com/duketopceo/tallyline/issues/340) · [#341](https://github.com/duketopceo/tallyline/issues/341) · [#344](https://github.com/duketopceo/tallyline/issues/344) · [#347](https://github.com/duketopceo/tallyline/issues/347) |
+| Follow, web UI, and iOS follow-ups | [#310](https://github.com/duketopceo/tallyline/issues/310) · [#327](https://github.com/duketopceo/tallyline/issues/327) · [#329](https://github.com/duketopceo/tallyline/issues/329) · [#330](https://github.com/duketopceo/tallyline/issues/330) · [#331](https://github.com/duketopceo/tallyline/issues/331) · [#332](https://github.com/duketopceo/tallyline/issues/332) · [#336](https://github.com/duketopceo/tallyline/issues/336) · [#339](https://github.com/duketopceo/tallyline/issues/339) · [#340](https://github.com/duketopceo/tallyline/issues/340) · [#341](https://github.com/duketopceo/tallyline/issues/341) · [#344](https://github.com/duketopceo/tallyline/issues/344) · [#347](https://github.com/duketopceo/tallyline/issues/347) |
 | Design v1 debt: kits, accessibility, lint, baseline gates | [#290](https://github.com/duketopceo/tallyline/issues/290) · [#291](https://github.com/duketopceo/tallyline/issues/291) · [#292](https://github.com/duketopceo/tallyline/issues/292) · [#293](https://github.com/duketopceo/tallyline/issues/293) · [#295](https://github.com/duketopceo/tallyline/issues/295) · [#296](https://github.com/duketopceo/tallyline/issues/296) · [#297](https://github.com/duketopceo/tallyline/issues/297) · [#299](https://github.com/duketopceo/tallyline/issues/299) · [#300](https://github.com/duketopceo/tallyline/issues/300) · [#302](https://github.com/duketopceo/tallyline/issues/302) · [#303](https://github.com/duketopceo/tallyline/issues/303) · [#304](https://github.com/duketopceo/tallyline/issues/304) · [#305](https://github.com/duketopceo/tallyline/issues/305) · [#312](https://github.com/duketopceo/tallyline/issues/312) · [#314](https://github.com/duketopceo/tallyline/issues/314) · [#315](https://github.com/duketopceo/tallyline/issues/315) · [#317](https://github.com/duketopceo/tallyline/issues/317) · [#318](https://github.com/duketopceo/tallyline/issues/318) · [#319](https://github.com/duketopceo/tallyline/issues/319) · [#320](https://github.com/duketopceo/tallyline/issues/320) · [#321](https://github.com/duketopceo/tallyline/issues/321) · [#322](https://github.com/duketopceo/tallyline/issues/322) · [#323](https://github.com/duketopceo/tallyline/issues/323) · [#324](https://github.com/duketopceo/tallyline/issues/324) · [#337](https://github.com/duketopceo/tallyline/issues/337) · [#345](https://github.com/duketopceo/tallyline/issues/345) · [#349](https://github.com/duketopceo/tallyline/issues/349) |
 | API, tests, and scale | [#307](https://github.com/duketopceo/tallyline/issues/307) · [#308](https://github.com/duketopceo/tallyline/issues/308) · [#309](https://github.com/duketopceo/tallyline/issues/309) · [#334](https://github.com/duketopceo/tallyline/issues/334) · [#335](https://github.com/duketopceo/tallyline/issues/335) · [#380](https://github.com/duketopceo/tallyline/issues/380) |
 
@@ -92,7 +88,7 @@ The full open-question list is at the end of the requirements document. Ordered 
 | S6 iOS | Done | Offline cache/outbox, push routing, widgets, share sheet, App Shortcuts, accessibility (#211, #214, #215, #216, #217, #218, #281) |
 | Cloud beta | Done | Write contract C6, team moves, key aliases, web SIWA code, Settings redesign, iOS UI stack (#244–#258, #266, #278) |
 | Hosted site | Done | Auto-deploy on merge to main, backup path and env fixes (#264, #274, #279) |
-| Web chrome and landing | Done | Grouped sidebar, project switcher, public landing, project logos, pricing copy, Dispatch visual system, Art Deco Gold redesign, hero typography scale (#271, #280, #275, #276, #283, #386, #390) |
+| Web chrome and landing | Done | Grouped sidebar, project switcher, public landing, project logos, pricing copy, Dispatch visual system, Art Deco Gold redesign, hero typography scale, connect section, product demo video, Velora landing and auth layout (#271, #280, #275, #276, #283, #386, #390, #391, #393, 580bd14, #396) |
 | Account, agents, observability | Done | Profile, password, workspace rename/leave, audit, agent plugins, GlitchTip feed, pace-parity observability code (#272, #268, #269, #286) |
 | Design v1.0.0 and repo sync | Done | Follow-first redesign, Silver Lining v1.0.0 zero-tolerance gates, repo roadmap sync (#289–#354) |
 | Release v2.0.0 | Done | #159 |
