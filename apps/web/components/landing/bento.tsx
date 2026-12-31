@@ -78,9 +78,9 @@ export function BoardVisual() {
 
 export function ReviewVisual() {
   const rows = [
-    { id: "ENG-131", title: "Approve agent work", who: "claude", age: "2m", state: "Ready" },
+    { id: "ENG-131", title: "Approve agent work", who: "claude", age: "14m", state: "Ready" },
     { id: "ENG-127", title: "Session log attached", who: "codex", age: "8m", state: "Open" },
-    { id: "ENG-119", title: "Pull request 128", who: "claude", age: "14m", state: "Approved" },
+    { id: "ENG-119", title: "Pull request 128", who: "claude", age: "2m", state: "Approved" },
   ];
 
   return (

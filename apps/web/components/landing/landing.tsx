@@ -209,7 +209,7 @@ export function LandingPage({ signedIn = false }: { signedIn?: boolean }) {
                   <Reveal
                     key={capability.title}
                     {...(capability.id === "provenance" ? { id: "provenance" } : {})}
-                    className={`${span} min-w-0`}
+                    className={`${span} min-w-0${capability.id === "provenance" ? " scroll-mt-24" : ""}`}
                   >
                     <article className="sl-bezel-deco group relative flex h-full flex-col overflow-hidden rounded-lg bg-surface-1 transition-[transform,border-color] duration-(--duration-slow) ease-standard hover:-translate-y-1 motion-reduce:hover:translate-y-0 motion-reduce:transition-none">
                       <div

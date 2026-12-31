@@ -224,18 +224,54 @@ test.describe("logged out", () => {
     }
   });
 
-  test("section anchors land headings in view", async ({ page }) => {
+  test("section anchors land headings below the sticky header", async ({ page }) => {
     await page.goto("/");
+    const header = page.locator("header");
+    await expect(header).toBeVisible();
     for (const id of ["jobs", "connect", "self-host", "faq", "pricing"]) {
       await page.locator(`header nav a[href="#${id}"]`).click();
       await expect(page).toHaveURL(new RegExp(`#${id}$`));
       const heading = page.locator(`#${id} h2`).first();
       await expect(heading).toBeVisible();
       const headingBox = await heading.boundingBox();
+      const headerBox = await header.boundingBox();
       expect(headingBox).not.toBeNull();
-      expect(headingBox!.y).toBeGreaterThanOrEqual(0);
+      expect(headerBox).not.toBeNull();
+      expect(headingBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height);
       expect(headingBox!.y).toBeLessThan(260);
     }
+
+    await page.evaluate(() => {
+      window.location.hash = "#provenance";
+    });
+    await expect(page).toHaveURL(/#provenance$/);
+    const card = page.locator("#provenance article");
+    await expect(card).toBeVisible();
+    const cardBox = await card.boundingBox();
+    const headerBox = await header.boundingBox();
+    expect(cardBox).not.toBeNull();
+    expect(headerBox).not.toBeNull();
+    expect(cardBox!.y).toBeGreaterThanOrEqual(headerBox!.y + headerBox!.height);
+  });
+
+  test("hero word cycle ends on a complete word within five seconds", async ({ browser }) => {
+    const baseURL = test.info().project.use.baseURL;
+    const ctx = await browser.newContext({
+      ...(baseURL ? { baseURL } : {}),
+      reducedMotion: "no-preference",
+      storageState: { cookies: [], origins: [] },
+    });
+    const page = await ctx.newPage();
+    await page.goto("/");
+    await expect(landingHero(page)).toBeVisible();
+    const word = page.locator("[data-landing-word]");
+    await expect(word).toHaveAttribute("data-landing-word", "agents.");
+    await expect(word).toHaveAttribute("data-landing-word", "teammates.", {
+      timeout: 5_500,
+    });
+    await page.waitForTimeout(1_000);
+    await expect(word).toHaveAttribute("data-landing-word", "teammates.");
+    await ctx.close();
   });
 
   test("@hydration landing and login log no hydration warnings", async ({ page }) => {
