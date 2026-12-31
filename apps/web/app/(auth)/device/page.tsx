@@ -1,5 +1,6 @@
 import { api, type Me } from "@/lib/api";
 import { approvableWorkspaces, parseUserCode } from "@/lib/device-code";
+import { AuthShell } from "@/components/account/auth-shell";
 import { DeviceForm } from "./device-form";
 
 // Approve a sign-in started by the Tallyline CLI (`tallyline connect`), RFC 8628.
@@ -15,15 +16,16 @@ export default async function DevicePage({
   const me = await api<Me>("/v1/auth/me");
   const workspaces = approvableWorkspaces(me.data?.memberships);
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <div className="w-full max-w-md rounded-md border border-lining bg-surface-1 p-6">
-        <p className="font-mono text-xs uppercase tracking-widest text-accent">tallyline</p>
-        <DeviceForm
-          initialCode={parseUserCode(code) ?? ""}
-          workspaces={workspaces}
-          emailVerified={me.data?.emailVerified !== false}
-        />
-      </div>
-    </main>
+    <AuthShell
+      wide
+      title="Connect the command line"
+      description="Approve the sign-in your terminal started."
+    >
+      <DeviceForm
+        initialCode={parseUserCode(code) ?? ""}
+        workspaces={workspaces}
+        emailVerified={me.data?.emailVerified !== false}
+      />
+    </AuthShell>
   );
 }

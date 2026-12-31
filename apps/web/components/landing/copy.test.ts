@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { allCopy, HOSTED_PRICES, META, PRICING, REPO } from "./copy";
+import { allCopy, HOSTED_PRICES, META, NAV, PRICING, REPO } from "./copy";
 
 const landingSource = readFileSync(new URL("./landing.tsx", import.meta.url), "utf8");
 
@@ -58,6 +58,7 @@ describe("landing copy", () => {
   it("renders the pricing plans from the copy module", () => {
     expect(landingSource).toMatch(/id="pricing"/);
     expect(landingSource).toContain("PRICING.plans.map");
-    expect(landingSource).toContain('href="#pricing"');
+    expect(NAV.some((item) => item.href === "#pricing")).toBe(true);
+    expect(landingSource).toContain("NAV.map");
   });
 });

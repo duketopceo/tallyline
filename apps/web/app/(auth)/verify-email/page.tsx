@@ -37,7 +37,10 @@ function VerifyInner() {
   }
 
   return (
-    <AuthCard title="Confirm your email">
+    <AuthCard
+      title="Confirm your email"
+      description="One click confirms your address and unlocks personal access tokens and agent keys."
+    >
       <div className="mt-5 space-y-4">
         {done ? (
           <>

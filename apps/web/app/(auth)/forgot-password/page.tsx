@@ -28,7 +28,10 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <AuthCard title="Reset your password">
+    <AuthCard
+      title="Reset your password"
+      description="Enter the email you sign in with. We will send a one-time link."
+    >
       {sent ? (
         <div className="mt-5">
           <Notice tone="healthy" title="Check your email">
@@ -40,9 +43,6 @@ export default function ForgotPasswordPage() {
         </div>
       ) : (
         <form onSubmit={onSubmit}>
-          <p className="mt-2 text-body text-ink-muted">
-            Enter the email you sign in with. We will send a link to set a new password.
-          </p>
           {error && (
             <div className="mt-4">
               <Notice tone="error" title={error} />

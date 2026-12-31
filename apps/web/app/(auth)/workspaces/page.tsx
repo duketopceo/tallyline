@@ -20,7 +20,7 @@ export default async function WorkspacesPage() {
     redirect(DEFAULT_LANDING);
   }
   return (
-    <AuthCard title="Choose a workspace">
+    <AuthCard title="Choose a workspace" description="Pick where this session should land.">
       <WorkspaceChooser memberships={memberships} />
     </AuthCard>
   );

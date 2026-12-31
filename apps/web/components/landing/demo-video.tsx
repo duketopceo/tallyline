@@ -48,36 +48,49 @@ export function DemoVideo() {
 
   return (
     <figure className="min-w-0">
-      <div className="sl-bezel-deco group relative overflow-hidden bg-surface-1">
-        <video
-          ref={videoRef}
-          src={VIDEO}
-          poster={POSTER}
-          width={1600}
-          height={900}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          aria-label="Product demo"
-          aria-describedby="product-demo-caption"
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          className="block h-auto w-full bg-surface-1 transition-transform duration-(--duration-slow) ease-standard group-hover:scale-[1.01] motion-reduce:transform-none motion-reduce:transition-none"
-        />
-        <span className="absolute bottom-3 right-3">
-          <Button
-            variant="secondary"
-            size="sm"
-            sheen={false}
-            icon={playing ? <IconPause weight="fill" /> : <IconPlay weight="fill" />}
-            onClick={toggle}
-            aria-label={playing ? "Pause product demo" : "Play product demo"}
-            className="sl-glass-overlay"
-          >
-            {playing ? "Pause" : "Play"}
-          </Button>
-        </span>
+      <div className="sl-bezel-deco sl-glass-overlay group relative overflow-hidden rounded-lg">
+        <div className="flex items-center gap-2 border-b border-lining-faint bg-surface-2 px-3 py-2.5">
+          <span aria-hidden="true" className="flex gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-lining-strong" />
+            <span className="h-2 w-2 rounded-full bg-lining" />
+            <span className="h-2 w-2 rounded-full bg-lining-faint" />
+          </span>
+          <span className="mx-auto truncate rounded-pill bg-surface-1 px-3 py-0.5 font-mono text-micro text-ink-subtle">
+            tallyline.app / review
+          </span>
+          <span aria-hidden="true" className="w-8 shrink-0" />
+        </div>
+        <div className="relative bg-surface-1">
+          <video
+            ref={videoRef}
+            src={VIDEO}
+            poster={POSTER}
+            width={1600}
+            height={900}
+            muted
+            loop
+            playsInline
+            preload="metadata"
+            aria-label="Product demo"
+            aria-describedby="product-demo-caption"
+            onPlay={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            className="block h-auto w-full bg-surface-1"
+          />
+          <span className="absolute bottom-3 right-3">
+            <Button
+              variant="secondary"
+              size="sm"
+              sheen={false}
+              icon={playing ? <IconPause weight="fill" /> : <IconPlay weight="fill" />}
+              onClick={toggle}
+              aria-label={playing ? "Pause product demo" : "Play product demo"}
+              className="sl-glass-overlay"
+            >
+              {playing ? "Pause" : "Play"}
+            </Button>
+          </span>
+        </div>
       </div>
       <figcaption id="product-demo-caption" className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm leading-snug text-ink-muted">
         <span className="font-mono text-micro uppercase tracking-wider text-accent">Real seeded workspace</span>

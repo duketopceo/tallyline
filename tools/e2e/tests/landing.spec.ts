@@ -106,7 +106,7 @@ test.describe("logged out", () => {
     await movingCtx.close();
   });
 
-  test("hero keeps the copy, call to action, and demo in the first viewport", async ({ browser }) => {
+  test("hero keeps the copy and primary call to action in the first viewport", async ({ browser }) => {
     const baseURL = test.info().project.use.baseURL;
     const sizes = [
       [390, 844],
@@ -129,18 +129,15 @@ test.describe("logged out", () => {
       const box = await page.evaluate(() => {
         const hero = document.querySelector(".landing-hero")!.getBoundingClientRect();
         const cta = document.querySelector(".landing-cta")!.getBoundingClientRect();
-        const frame = document.querySelector(".landing-hero video")!.getBoundingClientRect();
         return {
-          heroBottom: hero.bottom,
+          heroTop: hero.top,
           ctaBottom: cta.bottom,
-          frameBottom: frame.bottom,
           pageFits: document.documentElement.scrollWidth <= window.innerWidth,
         };
       });
       expect(box.pageFits, `${width}x${height} page width`).toBe(true);
-      expect(box.heroBottom, `${width}x${height} hero bottom`).toBeLessThanOrEqual(height + 1);
+      expect(box.heroTop, `${width}x${height} hero top`).toBeGreaterThanOrEqual(0);
       expect(box.ctaBottom, `${width}x${height} CTA bottom`).toBeLessThanOrEqual(height);
-      expect(box.frameBottom, `${width}x${height} demo bottom`).toBeLessThanOrEqual(height);
       await ctx.close();
     }
   });
@@ -190,7 +187,7 @@ test.describe("logged out", () => {
     }
   });
 
-  test("demo sits beside the hero copy on desktop and stacks cleanly on mobile", async ({ browser }) => {
+  test("demo stacks below the centered hero in a 16:9 frame at every width", async ({ browser }) => {
     const baseURL = test.info().project.use.baseURL;
     const sizes = [
       [390, 844],
@@ -211,27 +208,18 @@ test.describe("logged out", () => {
       await page.evaluate(() => document.fonts.ready);
       const layout = await page.evaluate(() => {
         const frame = document.querySelector(".landing-hero video")!.getBoundingClientRect();
-        const copy = document.querySelector("#hero-heading")!.getBoundingClientRect();
-        const note = document.querySelector(".landing-hero p:last-child")!.getBoundingClientRect();
+        const facts = document.querySelector(".landing-hero ul")!.getBoundingClientRect();
         return {
           frameWidth: frame.width,
           frameHeight: frame.height,
-          frameLeft: frame.left,
-          copyRight: copy.right,
           frameTop: frame.top,
-          copyBottom: copy.bottom,
-          noteBottom: note.bottom,
+          factsBottom: facts.bottom,
           pageFits: document.documentElement.scrollWidth <= window.innerWidth,
         };
       });
-      const sideBySide = width >= 1024;
       expect(layout.pageFits, `${width}x${height} page width`).toBe(true);
       expect(Math.abs(layout.frameWidth / layout.frameHeight - 16 / 9), `${width}x${height} aspect`).toBeLessThan(0.02);
-      if (sideBySide) {
-        expect(layout.frameLeft, `${width}x${height} demo right of copy`).toBeGreaterThan(layout.copyRight);
-      } else {
-        expect(layout.frameTop, `${width}x${height} demo below copy`).toBeGreaterThan(layout.noteBottom);
-      }
+      expect(layout.frameTop, `${width}x${height} demo below hero copy`).toBeGreaterThan(layout.factsBottom);
       await ctx.close();
     }
   });
@@ -246,7 +234,7 @@ test.describe("logged out", () => {
       const headingBox = await heading.boundingBox();
       expect(headingBox).not.toBeNull();
       expect(headingBox!.y).toBeGreaterThanOrEqual(0);
-      expect(headingBox!.y).toBeLessThan(220);
+      expect(headingBox!.y).toBeLessThan(260);
     }
   });
 

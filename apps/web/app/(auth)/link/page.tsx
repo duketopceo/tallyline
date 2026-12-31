@@ -3,6 +3,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Button, ButtonLink, Input, Notice } from "@tallyline/silver-lining/react";
+import { AuthShell } from "@/components/account/auth-shell";
 
 // NEXT_PUBLIC_* inlines into the client bundle — the browser-reachable
 // API origin (lib/api.ts is server-only and can't be imported here)
@@ -14,7 +15,7 @@ const PUBLIC_API_URL =
 // the live session) to write the auth_identities row
 export default function LinkPage() {
   return (
-    <Suspense fallback={<main className="flex min-h-screen items-center justify-center px-6" />}>
+    <Suspense fallback={<main className="min-h-screen bg-canvas" />}>
       <LinkInner />
     </Suspense>
   );
@@ -56,46 +57,32 @@ function LinkInner() {
     // now-resolving identity completes the normal login path
     const start = `${PUBLIC_API_URL}/v1/auth/oauth/${provider}/start`;
     return (
-      <main className="flex min-h-screen items-center justify-center px-6">
-        <div className="w-full max-w-sm rounded-md border border-lining bg-surface-1 p-6">
-          <h1 className="text-headline font-semibold">Account linked</h1>
-          <p className="mt-2 text-sm text-ink-subtle">
-            Your sign-in provider is connected — continue to finish signing in.
-          </p>
-          <ButtonLink href={start} variant="primary" className="mt-5 w-full">
-            Continue
-          </ButtonLink>
-        </div>
-      </main>
+      <AuthShell
+        title="Account linked"
+        description="Your sign-in provider is connected — continue to finish signing in."
+      >
+        <ButtonLink href={start} variant="primary" className="w-full">
+          Continue
+        </ButtonLink>
+      </AuthShell>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm rounded-md border border-lining bg-surface-1 p-6"
-      >
-        <p className="font-mono text-xs uppercase tracking-widest text-accent">
-          tallyline
-        </p>
-        <h1 className="mt-2 text-headline font-semibold">Link your account</h1>
-        <p className="mt-2 text-sm text-ink-subtle">
-          An account already exists with this email — verify it's you to
-          connect the sign-in provider.
-        </p>
-
-        <div className="mt-5 flex flex-col gap-4">
-          {error && <Notice tone="error" title={error} />}
-          <Input label="Account password" id="password" name="password" type="password" autoFocus />
-          <Button type="submit" variant="primary" disabled={!code} loading={pending} loadingLabel="Verifying…" className="w-full">
-            Link account
-          </Button>
-          <Button variant="ghost" onClick={() => router.replace("/login")} className="w-full">
-            back to sign in
-          </Button>
-        </div>
+    <AuthShell
+      title="Link your account"
+      description="An account already exists with this email — verify it's you to connect the sign-in provider."
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        {error && <Notice tone="error" title={error} />}
+        <Input label="Account password" id="password" name="password" type="password" autoFocus />
+        <Button type="submit" variant="primary" disabled={!code} loading={pending} loadingLabel="Verifying…" className="w-full">
+          Link account
+        </Button>
+        <Button variant="ghost" onClick={() => router.replace("/login")} className="w-full">
+          back to sign in
+        </Button>
       </form>
-    </main>
+    </AuthShell>
   );
 }
