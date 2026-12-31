@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { AuthShell } from "@/components/account/auth-shell";
 import { ErrorState } from "@/components/error-state";
 import { captureWebException } from "@/lib/telemetry";
 
@@ -12,15 +13,13 @@ export function AuthRouteError({ label, error, reset }: { label: string; error: 
   }, [error]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm">
-        <ErrorState
-          title={`${label} failed to load`}
-          detail="Something went wrong on our side. Your account is unchanged. Retry, or come back in a few minutes."
-          actionLabel="Retry"
-          onAction={reset}
-        />
-      </div>
-    </main>
+    <AuthShell title={label}>
+      <ErrorState
+        title={`${label} failed to load`}
+        detail="Something went wrong on our side. Your account is unchanged. Retry, or come back in a few minutes."
+        actionLabel="Retry"
+        onAction={reset}
+      />
+    </AuthShell>
   );
 }

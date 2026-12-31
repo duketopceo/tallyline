@@ -20,10 +20,14 @@ test("roadmap: g p navigates, project form creates a span, j/k + enter work", as
     (r) => r.request().method() === "POST" && r.url().includes("/api/projects"),
     { timeout: 10_000 },
   );
+  const targetDate = new Date(Date.now() + 7 * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
   await page.getByPlaceholder("project name").fill(NAME);
-  await page.getByLabel("target date (optional)").fill("2026-12-31");
+  await page.getByLabel("target date (optional)").fill(targetDate);
   await page.getByRole("button", { name: "New project" }).click();
-  await created;
+  const response = await created;
+  expect(response.ok()).toBe(true);
 
   const row = page.getByRole("button", { name: new RegExp(NAME) });
   await expect(row).toBeVisible();

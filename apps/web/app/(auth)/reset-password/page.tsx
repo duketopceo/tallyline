@@ -44,7 +44,10 @@ function ResetInner() {
 
   if (!token) {
     return (
-      <AuthCard title="Set a new password">
+      <AuthCard
+        title="Set a new password"
+        description="At least 10 characters. Setting it signs you out on every device; personal access tokens keep working."
+      >
         <div className="mt-5">
           <Notice tone="error" title="This link is missing its token">
             Open the link from the email again, or{" "}
@@ -59,7 +62,10 @@ function ResetInner() {
   }
 
   return (
-    <AuthCard title="Set a new password">
+    <AuthCard
+        title="Set a new password"
+        description="At least 10 characters. Setting it signs you out on every device; personal access tokens keep working."
+      >
       {done ? (
         <div className="mt-5">
           <Notice tone="healthy" title="Password changed">
@@ -71,9 +77,6 @@ function ResetInner() {
         </div>
       ) : (
         <form onSubmit={onSubmit}>
-          <p className="mt-2 text-body text-ink-muted">
-            At least 10 characters. Setting it signs you out on every device; your personal access tokens keep working.
-          </p>
           {error && (
             <div className="mt-4">
               <Notice tone="error" title={error}>

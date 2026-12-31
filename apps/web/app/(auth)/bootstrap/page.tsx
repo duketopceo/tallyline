@@ -3,12 +3,12 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Button, Input, Notice } from "@tallyline/silver-lining/react";
-import { TallyMark } from "@/components/tally-mark";
+import { AuthShell } from "@/components/account/auth-shell";
 import { DEFAULT_LANDING } from "@/lib/landing";
 
 export default function BootstrapPage() {
   return (
-    <Suspense fallback={<main className="flex min-h-screen items-center justify-center px-6" />}>
+    <Suspense fallback={<main className="min-h-screen bg-canvas" />}>
       <BootstrapInner />
     </Suspense>
   );
@@ -106,60 +106,40 @@ function BootstrapInner() {
 
   if (oauthCode) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-6">
-        <form
-          onSubmit={onOauthSubmit}
-          className="w-full max-w-md rounded-md border border-lining bg-surface-1 p-6"
-        >
-          <div className="flex items-center gap-2">
-            <TallyMark size={24} />
-            <span className="text-title font-semibold tracking-tight">tallyline</span>
-          </div>
-          <h1 className="mt-2 text-headline font-semibold">Name your workspace</h1>
-          <p className="mt-1 text-sm text-ink-subtle">
-            You're the first user — finish setup by naming the workspace and
-            its issue prefix.
-          </p>
-          <div className="mt-4 flex flex-col gap-4">
-            {errorNotice}
-            {orgFields}
-            <Button type="submit" variant="primary" loading={pending} loadingLabel="Creating…" className="mt-2 w-full">
-              Create workspace
-            </Button>
-          </div>
+      <AuthShell
+        wide
+        title="Name your workspace"
+        description="You're the first user — name the workspace and its issue prefix."
+      >
+        <form onSubmit={onOauthSubmit} className="flex flex-col gap-4">
+          {errorNotice}
+          {orgFields}
+          <Button type="submit" variant="primary" loading={pending} loadingLabel="Creating…" className="mt-2 w-full">
+            Create workspace
+          </Button>
         </form>
-      </main>
+      </AuthShell>
     );
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-md rounded-md border border-lining bg-surface-1 p-6"
-      >
-        <div className="flex items-center gap-2">
-          <TallyMark size={24} />
-          <span className="text-title font-semibold tracking-tight">tallyline</span>
+    <AuthShell
+      wide
+      title="First-run setup"
+      description="Create the workspace, its first team, and the owner account. This screen locks after the first run."
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
+        {errorNotice}
+        {orgFields}
+        <div className="grid grid-cols-2 gap-3">
+          <Input label="Your name" id="name" name="name" required />
+          <Input label="Email" id="email" name="email" type="email" required />
         </div>
-        <h1 className="mt-2 text-headline font-semibold">First-run setup</h1>
-        <p className="mt-1 text-sm text-ink-subtle">
-          Create the workspace, its first team, and the owner account. This
-          screen locks after the first run.
-        </p>
-        <div className="mt-4 flex flex-col gap-4">
-          {errorNotice}
-          {orgFields}
-          <div className="grid grid-cols-2 gap-3">
-            <Input label="Your name" id="name" name="name" required />
-            <Input label="Email" id="email" name="email" type="email" required />
-          </div>
-          <Input label="Password (10+ chars)" id="password" name="password" type="password" required minLength={10} />
-          <Button type="submit" variant="primary" loading={pending} loadingLabel="Creating…" className="mt-2 w-full">
-            Create workspace
-          </Button>
-        </div>
+        <Input label="Password (10+ chars)" id="password" name="password" type="password" required minLength={10} />
+        <Button type="submit" variant="primary" loading={pending} loadingLabel="Creating…" className="mt-2 w-full">
+          Create workspace
+        </Button>
       </form>
-    </main>
+    </AuthShell>
   );
 }

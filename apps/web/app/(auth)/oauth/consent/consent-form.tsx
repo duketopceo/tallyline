@@ -60,25 +60,12 @@ export function ConsentForm({ view }: { view: ConsentView }) {
     setError(data?.error?.message ?? "could not complete this request");
   }
 
-  if (view.workspaces.length === 0) {
-    return (
-      <>
-        <h1 className="mt-2 text-headline font-semibold">No workspace to connect</h1>
-        <p className="mt-2 text-sm text-ink-subtle">
-          Your account is not a member of any workspace.
-        </p>
-      </>
-    );
-  }
+  if (view.workspaces.length === 0) return null;
 
   return (
     <>
-      <h1 className="mt-2 text-headline font-semibold">
-        Connect {view.client.name} to Tallyline
-      </h1>
-      <p className="mt-2 text-sm text-ink-subtle">
-        This app will act in the workspace you choose, as an agent connected by
-        you. It returns to <strong className="text-ink">{view.redirectHost}</strong>.
+      <p className="text-sm text-ink-subtle">
+        It returns to <strong className="text-ink">{view.redirectHost}</strong>.
       </p>
       {view.loopbackOnly && (
         <div className="mt-3">

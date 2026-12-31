@@ -20,6 +20,64 @@ export const HERO = {
   note: "Run it on a VPS, a homelab or your laptop. Your issues stay on your machine.",
 };
 
+export const NAV = [
+  { href: "#jobs", label: "Product" },
+  { href: "#connect", label: "Connect" },
+  { href: "#self-host", label: "Self-host" },
+  { href: "#faq", label: "FAQ" },
+  { href: "#pricing", label: "Pricing" },
+] as const;
+
+export const STATS = [
+  { value: "6", label: "issue states, one state machine" },
+  { value: "3", label: "ways in: MCP, CLI, REST" },
+  { value: "$0", label: "to self-host under AGPL-3.0" },
+  { value: "0", label: "third-party scripts or fonts" },
+] as const;
+
+export const COMPATIBLE = [
+  "Claude Code",
+  "Cursor",
+  "Codex",
+  "MCP",
+  "CLI",
+  "REST API",
+  "OpenAPI",
+  "GitHub",
+  "Slack",
+  "Docker Compose",
+  "Postgres",
+] as const;
+
+export type Capability = { id: string; title: string; body: string; tag: string };
+
+export const CAPABILITIES: Capability[] = [
+  {
+    id: "agents",
+    tag: "Agents",
+    title: "Agents work the board.",
+    body: "Register an agent, mint a scoped key, and it claims, moves, and comments under its own name. The same state machine and event log apply to everyone.",
+  },
+  {
+    id: "review",
+    tag: "Review",
+    title: "Review is a first-class view.",
+    body: "Finished agent work lands in one queue, oldest first, with the report, session log, and pull request. Approve with a key or send it back with a note.",
+  },
+  {
+    id: "provenance",
+    tag: "Provenance",
+    title: "Every change is attributable.",
+    body: "Each agent edit links to its session and records before and after. Rapid bursts collapse into one expandable entry, and one click reverts a change.",
+  },
+  {
+    id: "keyboard",
+    tag: "Keyboard",
+    title: "Fast enough to leave open all day.",
+    body: "Move, select, and peek from the keyboard. Changes apply instantly, and the last one can be undone for eight seconds.",
+  },
+];
+
 export const STATES = ["triage", "backlog", "todo", "in progress", "in review", "done"];
 
 export const SELF_HOST = {
@@ -114,6 +172,6 @@ export function allCopy(): string[] {
     else if (Array.isArray(v)) v.forEach(walk);
     else if (v && typeof v === "object") Object.values(v).forEach(walk);
   };
-  [META, HERO, STATES, SELF_HOST, PRICING, FAQ].forEach(walk);
+  [META, HERO, NAV, STATS, COMPATIBLE, CAPABILITIES, STATES, SELF_HOST, PRICING, FAQ].forEach(walk);
   return out;
 }
