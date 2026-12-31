@@ -55,7 +55,7 @@ Carried forward from the 2026-11-27 sweep unless newer evidence closes the row.
 | Item | Status | Notes |
 |---|---|---|
 | Apple console (OQ4) | Open | Enable Sign in with Apple on the iOS App ID, create the web Services ID and return URL, and set `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, and `APPLE_BUNDLE_IDS` (iOS bundle ID audience, usually `app.tallyline.ios`) on the host. Until then the web Apple button stays hidden. See [docs/auth.md](./docs/auth.md). |
-| TestFlight device check | Open | Latest tagged build is `ios-v1.3.0` (design v1). Confirm pairing and sync on a device. |
+| TestFlight device check | Open | Latest upload is 1.3.0 (build 113), [run of 2026-12-29](https://github.com/duketopceo/tallyline/actions/runs/52451099375) from `fe663f3`; later iOS changes on main are not in it. Confirm pairing and sync on a device. |
 | U2 backups | Open | Age key custody, bucket object lock, enable the timer, run the restore drill (#165, #172, #178). |
 | Observability activation | Open | Configure `SENTRY_DSN` (api, mcp-server, push-relay), `NEXT_PUBLIC_SENTRY_DSN`, `NEXT_PUBLIC_UMAMI_WEBSITE_ID`, and `METRICS_BEARER_TOKEN` on the production host. Self-hosted installs stay zero-telemetry by default. |
 | U6 production host housekeeping | Open | Confirm deletions: orphan redis volume, dangling swarm records, `.env.bak-*` files. |

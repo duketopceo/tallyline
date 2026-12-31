@@ -4,11 +4,7 @@ Heaviest open work, ordered by impact. Most items still need an input from Luke.
 
 ## Agent-buildable (no Luke input)
 
-1. **I5 agent-first iOS home** (#238)
-   - What: make `Home` the app root: active projects as cards, a compact agents-working strip, issues as a tab.
-   - Files: `apps/ios`, plan U7 in [docs/plans/2026-11-03-1600-feat-intake-helpdesk-agent-first-home-plan.md](./plans/2026-11-03-1600-feat-intake-helpdesk-agent-first-home-plan.md).
-   - Luke provides: nothing to start the build; a device check after it lands.
-   - Verify: `TALLYLINE_CORE_ONLY=1 swift test` where applicable; home orders projects by activity and has an empty state.
+Pick from the open issues grouped in [ROADMAP.md](../ROADMAP.md#open-buildable-by-agents). I5 (#238) is closed.
 
 ## Needs Luke
 
@@ -18,11 +14,11 @@ Heaviest open work, ordered by impact. Most items still need an input from Luke.
    - Luke provides: the Apple Developer / App Store Connect setup and the host env values (never commit them).
    - Verify: the web login page shows "Sign in with Apple", and a phone can sign in to `api.tallyline.app` without a pairing code.
 
-2. **S5 TestFlight: confirm 1.2.1 on a device**
-   - What: `ios-v1.2.1` is tagged on #281 (`929142b`), the only product iOS change since `ios-v1.2.0` (#278 added Apple sign-in contract fixture tests only). The `ios-release` run [succeeded](https://github.com/duketopceo/tallyline/actions/runs/43846459344) and [the GitHub release](https://github.com/duketopceo/tallyline/releases/tag/ios-v1.2.1) is published.
+2. **S5 TestFlight: confirm 1.3.0 (build 113) on a device**
+   - What: check the latest upload, 1.3.0 build 113, made by the [`ios-release` run of 2026-12-29](https://github.com/duketopceo/tallyline/actions/runs/52451099375) from `fe663f3`. iOS changes merged after that commit (#386, ef64736, #394) are not in it.
    - Files: `apps/ios`.
-   - Luke provides: a pairing and sync check of the 1.2.1 TestFlight build on a device.
-   - Verify: the build shows up in TestFlight, and it installs and pairs (and, once OQ4 is set, signs in with Apple).
+   - Luke provides: a pairing and sync check of that TestFlight build on a device.
+   - Verify: build 113 shows up in TestFlight, installs, pairs with a QR code, and an issue edited on the phone syncs to the web (once OQ4 is set, also sign in with Apple).
 
 3. **S4 production push relay**
    - What: run `apps/push-relay` in production with the Apple push key, then send one sandbox push to a test build.
@@ -89,8 +85,8 @@ Heaviest open work, ordered by impact. Most items still need an input from Luke.
 - **U3 deploys.** `.github/workflows/deploy.yml` auto-deploys tallyline.app on every push to `main` except docs, markdown, and `apps/ios/` (#264). The self-hosted runner (`self-hosted,tallyline-deploy`) runs `ops/deploy.sh` on the production host. #274 and #279 fixed the backup path and the host backup env; the deploy for #279 succeeded on 2026-11-13 at 1:46 AM MST. The first manual `ops/deploy.sh --assume-running` run is superseded. A tighter sudoers-restricted deploy user on the host is optional hardening, not a gate.
 - Cloud beta units #256 (U3/C6), #255 (U4), #253 (U5), #258 (Settings redesign), and #266 (U6 web Apple sign-in, live button still waiting on OQ4).
 - W3 public pricing copy (#283). Checkout remains off.
-- Intake, helpdesk, and the secrets-key callout (#240). Issues #232–#237 and #239 are still open and look done; they need a close/keep pass.
-- iOS 1.2.1 tag and TestFlight upload (run succeeded 2026-11-16). Device confirmation is still open.
+- Intake, helpdesk, and the secrets-key callout (#240). Issues #232–#239 are closed.
+- iOS 1.2.1 tag and TestFlight upload (run succeeded 2026-11-16). Superseded by 1.3.0 (build 113); see S5 above.
 
 ## Readiness pass 2026-11-16 (cloud beta)
 
@@ -99,12 +95,11 @@ State: `main` is at `52cda96` (#283 pricing copy). Auto-deploy is live; #283 tri
 Owner steps, in order:
 
 1. **Apple console (OQ4)** so the web button shows and a phone can sign in without pairing. Include `APPLE_BUNDLE_IDS`.
-2. **Confirm the 1.2.1 TestFlight build** on a device (tag and upload already succeeded).
+2. **Confirm the current TestFlight build** on a device (see S5 above).
 3. **Backups and restore drill** (U2).
 4. **Device checks (cloud-beta U2):** VoiceOver and on-device checks of the iOS shell, skipped for now because they need a device.
 5. **Push relay** so the Settings test notification row can be exercised.
 6. **Fill the deploy ownership table.**
-7. **Close or keep** issues #232–#237 and #239 after confirming #240 covered them.
 
 ### Day-in-the-life walkthrough (U9)
 
