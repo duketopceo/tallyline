@@ -14,12 +14,12 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "tsx": "^4.23.16"
+    "tsx": "^4.23.18"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "@sentry/node": "^11.29.0"
+    "@sentry/node": "^11.30.0"
   }
 }

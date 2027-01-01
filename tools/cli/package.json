@@ -31,11 +31,11 @@
     "prebuild": "rm -rf dist"
   },
   "devDependencies": {
-    "@clack/prompts": "1.9.0",
+    "@clack/prompts": "1.9.1",
     "@duketopceo/tallyline-mcp-server": "workspace:*",
     "@tallyline/types": "workspace:*",
     "esbuild": "^0.28.2",
-    "tsx": "^4.23.16",
+    "tsx": "^4.23.18",
     "vitest": "^5.1.2"
   },
   "license": "MIT",
